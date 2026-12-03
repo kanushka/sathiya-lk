@@ -71,6 +71,18 @@ describe('solve', () => {
     expect(r.unplaced.some((u) => u.params['reason'] === 'unallocated')).toBe(false);
   });
 
+  it('leaves lessons with no qualified teacher unplaced and still places the rest', () => {
+    const base = secondary([6], 2);
+    const ctx: SchoolContext = { ...base, teachers: base.teachers.map((t) => ({ ...t, subjectIds: t.subjectIds.filter((s) => s !== S.science) })) };
+    const r = solve({ ctx, entries: [], mode: fillAround, seed: 1, budgetMs: 0, now: once });
+    for (const cls of ctx.classes) {
+      expect(r.unplaced).toContainEqual(expect.objectContaining({ classId: cls.id, planKey: `subject:${S.science}` }));
+    }
+    expect(r.drafts.length).toBeGreaterThan(0);
+    expect(r.drafts.some((d) => d.lessons.some((l) => l.subjectId === S.science))).toBe(false);
+    expect(checkHard(ctx, [], r.drafts)).toEqual([]);
+  });
+
   it('fill around never deletes', () => {
     const ctx = secondary([6, 7], 2);
     const first = solve({ ctx, entries: [], mode: fillAround, seed: 1, budgetMs: 0, now: once });
@@ -95,6 +107,15 @@ describe('solve', () => {
     expect(kept.length).toBeGreaterThan(0);
     expect(r.drafts.every((d) => d.classIds.every((c) => g6Classes.has(c)))).toBe(true);
     expect(checkHard(ctx, kept, r.drafts)).toEqual([]);
+  });
+
+  it('start fresh replaces every lesson and fills every class', () => {
+    const ctx = secondary([6, 7], 2);
+    const entries = asEntries(solve({ ctx, entries: [], mode: fillAround, seed: 1, budgetMs: 0, now: once }).drafts);
+    const r = solve({ ctx, entries, mode: { kind: 'startFresh' }, seed: 3, budgetMs: 0, now: once });
+    expect([...r.deleteEntryIds].sort()).toEqual(entries.map((e) => e.id).sort());
+    for (const cls of ctx.classes) expect(r.drafts.some((d) => d.classIds.includes(cls.id))).toBe(true);
+    expect(checkHard(ctx, [], r.drafts)).toEqual([]);
   });
 
   it('checkHard is empty for every result', () => {

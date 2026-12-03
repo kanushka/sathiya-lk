@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 
-import { startOverDeletes, type SolveResult } from '@sathiya/core';
+import { fillModeGradeIds, startOverDeletes, type SolveResult } from '@sathiya/core';
 import { C, ctx, entries6B, G, S, T } from '@sathiya/core/fixtures';
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -125,7 +125,7 @@ function resultFor(req: SolverRequest, seed = req.seed): SolveResult {
   return {
     allocation: [{ classId: C.c6b, planKey: `subject:${S.maths}`, subjectId: S.maths, teacherId: T.perera }],
     drafts: [draft],
-    deleteEntryIds: req.mode.kind === 'startOver' ? startOverDeletes(req.ctx, req.entries, req.mode.gradeIds) : [],
+    deleteEntryIds: startOverDeletes(req.ctx, req.entries, fillModeGradeIds(req.ctx, req.mode)),
     unplaced: [],
     soft: { samePattern: 1, splitDoubles: 0, minPerWeekShort: [], stacked: 0 },
     seed,
@@ -174,6 +174,20 @@ describe('AutoFillPage flow', () => {
     expect(api.applyAutoFill).toHaveBeenCalledWith({ schoolId: 'siripura', yearId: 'y-2026', deleteEntryIds: entries6B.map((e) => e.id), drafts: [draft] });
     expect(await screen.findByText('class index')).toBeInTheDocument();
     expect(screen.getByText('Auto-fill saved 2 lessons.')).toBeInTheDocument();
+  });
+
+  it('start from scratch replaces every lesson', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await user.click(screen.getByRole('radio', { name: /Start from scratch/ }));
+    expect(screen.getByText(`${entries6B.length} lessons already in the timetable will be replaced.`)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Generate timetable' }));
+    const req = workers[0]!.posted[0]!;
+    expect(req.mode).toEqual({ kind: 'startFresh' });
+    workers[0]!.emit({ type: 'done', result: resultFor(req) });
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(api.applyAutoFill).toHaveBeenCalledWith({ schoolId: 'siripura', yearId: 'y-2026', deleteEntryIds: entries6B.map((e) => e.id), drafts: [draft] });
   });
 
   it('goes back to fill-around options after a partial save', async () => {

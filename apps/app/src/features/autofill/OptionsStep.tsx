@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 
-import { startOverDeletes, type Entry, type FillMode, type SchoolContext } from '@sathiya/core';
+import { fillModeGradeIds, startOverDeletes, type Entry, type FillMode, type SchoolContext } from '@sathiya/core';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useReadOnly } from '../../ui/AdminLayout';
@@ -28,7 +28,7 @@ export function OptionsStep({
   const { t } = useTranslation('autofill');
   const readOnly = useReadOnly();
   const grades = useMemo(() => [...ctx.grades].filter((g) => ctx.classes.some((c) => c.gradeId === g.id)).sort((a, b) => a.number - b.number), [ctx]);
-  const gradeIds = mode.kind === 'startOver' ? mode.gradeIds : [];
+  const gradeIds = useMemo(() => fillModeGradeIds(ctx, mode), [ctx, mode]);
   const replaced = useMemo(() => startOverDeletes(ctx, entries, gradeIds).length, [ctx, entries, gradeIds]);
   const option = (label: string, hint: string) => (
     <span className="flex flex-col">
@@ -44,12 +44,18 @@ export function OptionsStep({
         name="autofill-mode"
         label={t('options.label')}
         value={mode.kind}
-        onChange={(kind) => onChange(kind === 'fillAround' ? { kind } : { kind, gradeIds: [] })}
+        onChange={(kind) => onChange(kind === 'startOver' ? { kind, gradeIds: [] } : { kind })}
         options={[
           { value: 'fillAround', label: option(t('options.fillAround'), t('options.fillAroundHint')) },
+          { value: 'startFresh', label: option(t('options.startFresh'), t('options.startFreshHint')) },
           { value: 'startOver', label: option(t('options.startOver'), t('options.startOverHint')) },
         ]}
       />
+      {mode.kind === 'startFresh' && (
+        <Alert tone={replaced > 0 ? 'warning' : 'info'} className="mt-4 max-w-md">
+          {replaced > 0 ? t('options.replaceAll', { count: replaced }) : t('options.emptyTimetable')}
+        </Alert>
+      )}
       {mode.kind === 'startOver' && (
         <div className="mt-4 max-w-md">
           <MultiSelect
