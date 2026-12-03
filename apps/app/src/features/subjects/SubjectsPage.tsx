@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { hasName, nameTaken, pickName, usageCount, type Lang, type Subject } from '@sathiya/core';
+import { hasName, nameTaken, pickName, setupUses, subjectClasses, usageCount, type Lang, type Subject } from '@sathiya/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSchool, useYear } from '../../app/SchoolProvider';
 import { useReadOnly } from '../../ui/AdminLayout';
 import { Badge } from '../../ui/Badge';
-import { Button } from '../../ui/Button';
+import { Button, focusRingClass } from '../../ui/Button';
+import { Chip } from '../../ui/Chip';
 import { EmptyState } from '../../ui/EmptyState';
 import { inputClass } from '../../ui/Field';
 import { ListRow, ListSection, ListTile } from '../../ui/GroupedList';
@@ -22,9 +23,12 @@ import * as api from './api';
 import { InlineInput } from './InlineInput';
 import { SHORT_MAX } from './palette';
 import { missingDefaults } from './standard';
+import { SubjectClassesModal } from './SubjectClassesModal';
 import { SubjectModal } from './SubjectModal';
 
-type Dialog = { kind: 'add' } | { kind: 'edit'; subject: Subject } | { kind: 'import' } | { kind: 'delete'; subject: Subject } | null;
+type Dialog = { kind: 'add' } | { kind: 'edit'; subject: Subject } | { kind: 'import' } | { kind: 'delete'; subject: Subject } | { kind: 'classes'; subject: Subject } | null;
+
+const CHIPS = 5;
 
 export function SubjectsPage() {
   const { t, i18n } = useTranslation('subjects');
@@ -87,6 +91,15 @@ export function SubjectsPage() {
 
   const other: Lang = lang === 'si' ? 'en' : 'si';
   const usage = new Map(subjects.map((s) => [s.id, usageCount('subject', s.id, school, entries)]));
+  const links = new Map(subjects.map((s) => [s.id, subjectClasses(s.id, school, entries)]));
+  const activities = (id: string) => setupUses('subject', id, school, entries).activities ?? 0;
+  const linkMeta = (s: Subject) => {
+    const n = links.get(s.id)?.length ?? 0;
+    const slots = usage.get(s.id) ?? 0;
+    if (n > 0) return t('classes.meta', { classes: t('classes.classCount', { count: n }), slots: slots > 0 ? t('page.slots', { count: slots }) : t('classes.notPlaced') });
+    const other = activities(s.id);
+    return other > 0 ? t('classes.otherOnly', { count: other }) : t('classes.none');
+  };
   const phoneRow = (s: Subject) => {
     const name = pickName(s, lang);
     const missing = !(other === 'si' ? s.nameSi : s.nameEn)?.trim();
@@ -105,7 +118,7 @@ export function SubjectsPage() {
         }
         onOpen={readOnly ? undefined : () => setDialog({ kind: 'edit', subject: s })}
         openLabel={t('phone.editFor', { name })}
-        meta={used > 0 ? t('page.slots', { count: used }) : undefined}
+        meta={linkMeta(s)}
         action={
           !readOnly && used === 0
             ? { label: t('page.delete'), ariaLabel: t('phone.deleteFor', { name }), tone: 'danger', onClick: () => setDialog({ kind: 'delete', subject: s }) }
@@ -208,7 +221,7 @@ export function SubjectsPage() {
               <Th>{t('page.cols.english')}</Th>
               <Th>{t('page.cols.sinhala')}</Th>
               <Th className="w-32">{t('page.cols.short')}</Th>
-              <Th>{t('page.cols.usedIn')}</Th>
+              <Th>{t('page.cols.classes')}</Th>
               {!readOnly && <Th className="w-24">{t('page.cols.actions')}</Th>}
             </tr>
           </THead>
@@ -252,7 +265,37 @@ export function SubjectsPage() {
                     onCommit={(v) => void edit(s, { short: v })}
                   />
                 </Td>
-                <Td className="text-[13px] text-ink-soft">{t('page.slots', { count: usage.get(s.id) ?? 0 })}</Td>
+                <Td>
+                  {(links.get(s.id)?.length ?? 0) > 0 || activities(s.id) > 0 ? (
+                    <button
+                      type="button"
+                      aria-label={t('classes.open', { name: pickName(s, lang) })}
+                      onClick={() => setDialog({ kind: 'classes', subject: s })}
+                      className={cx(
+                        '-mx-2 -my-1.5 flex min-h-11 w-full flex-col items-start gap-1.5 rounded-lg border border-transparent px-2 py-1.5 text-left transition-colors hover:border-line-strong hover:bg-white',
+                        focusRingClass,
+                      )}
+                    >
+                      {(links.get(s.id)?.length ?? 0) > 0 && (
+                        <span className="flex flex-wrap gap-1">
+                          {links.get(s.id)!.slice(0, CHIPS).map((u) => (
+                            <Chip key={u.classId} color={s.color}>
+                              {u.className}
+                            </Chip>
+                          ))}
+                          {links.get(s.id)!.length > CHIPS && (
+                            <span className="inline-flex h-[26px] items-center px-1 text-[13px] font-semibold text-ink-soft">
+                              {t('classes.more', { count: links.get(s.id)!.length - CHIPS })}
+                            </span>
+                          )}
+                        </span>
+                      )}
+                      <span className="text-xs text-ink-muted">{linkMeta(s)}</span>
+                    </button>
+                  ) : (
+                    <span className="text-[13px] text-ink-muted">{linkMeta(s)}</span>
+                  )}
+                </Td>
                 {!readOnly && (
                   <Td>
                     <Button size="sm" variant="ghost" onClick={() => setDialog({ kind: 'delete', subject: s })}>
@@ -270,6 +313,14 @@ export function SubjectsPage() {
       {dialog?.kind === 'add' && <SubjectModal onClose={() => setDialog(null)} />}
       {dialog?.kind === 'edit' && <SubjectModal subject={dialog.subject} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'import' && <ImportModal onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'classes' && (
+        <SubjectClassesModal
+          name={pickName(dialog.subject, lang)}
+          uses={links.get(dialog.subject.id) ?? []}
+          activities={activities(dialog.subject.id)}
+          onClose={() => setDialog(null)}
+        />
+      )}
       {dialog?.kind === 'delete' && (
         <DeleteSetupModal
           schoolId={school.school.id}

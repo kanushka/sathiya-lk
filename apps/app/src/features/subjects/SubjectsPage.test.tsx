@@ -181,6 +181,37 @@ describe('subjects page', () => {
     expect(within(dialog).queryByText(/Timetable/)).not.toBeInTheDocument();
   });
 
+  it('shows the classes that use each subject and opens them by grade', async () => {
+    const user = userEvent.setup();
+    render();
+    const cell = screen.getByRole('button', { name: 'Show classes for Science' });
+    expect(cell).toHaveTextContent('6A6B6C');
+    expect(cell).toHaveTextContent(/3 classes · (\d+ slots?|Not placed yet)/);
+    await user.click(cell);
+    const dialog = screen.getByRole('dialog', { name: 'Science' });
+    expect(dialog).toHaveTextContent('3 classes in 1 grade.');
+    expect(within(dialog).getByRole('heading', { name: /Grade 6/ })).toBeInTheDocument();
+    expect(within(dialog).getAllByText('Grade plan · 5 periods a week')).toHaveLength(3);
+    expect(within(dialog).getByRole('link', { name: 'Open the 6A timetable' })).toHaveAttribute('href', '/s/siripura/admin/timetable/class/c-6a');
+  });
+
+  it('names a group option and a class plan override as the source', async () => {
+    const user = userEvent.setup();
+    render();
+    await user.click(screen.getByRole('button', { name: 'Show classes for Buddhism' }));
+    const dialog = screen.getByRole('dialog', { name: 'Buddhism' });
+    expect(within(dialog).getAllByText('Religion option · 3 periods a week').length).toBeGreaterThan(0);
+    expect(within(dialog).getByText('Own class plan · 8 periods a week')).toBeInTheDocument();
+  });
+
+  it('says a subject is not in any class and offers no classes button', () => {
+    const lone = { id: 's-lone', nameEn: 'Robotics', nameSi: '', short: 'Robo', color: '#E9E9E9' };
+    renderWithSchool(<SubjectsPage />, { ctx: { ...ctx, subjects: [...ctx.subjects, lone] }, entries });
+    const row = screen.getByLabelText('English name of Robotics').closest('tr')!;
+    expect(within(row).getByText('Not in any class')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Show classes for Robotics' })).not.toBeInTheDocument();
+  });
+
   it('inline edit saves a changed short name and refuses to empty the only name', async () => {
     const user = userEvent.setup();
     render();
