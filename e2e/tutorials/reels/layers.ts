@@ -4,8 +4,10 @@ import type { Page } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
 import type { Lang, Text, Tutorial } from '../kit';
 
-// A reel is 1080×1920: a text band on top, the 1080×1080 recording, then a footer.
-export const REEL = { width: 1080, height: 1920, videoTop: 430 };
+// A reel is 1080×1920: a text band, then the 1080×1080 recording. The brand and URL live on the end card.
+// Instagram and TikTok cover about the top 270px and the bottom 390px, and phones crop about 100px from each side.
+export const REEL = { width: 1080, height: 1920, videoTop: 590, videoHeight: 1080 };
+const SAFE = { top: 270, bottom: 1530, side: 110 };
 
 const TEAL = '#0E6B6A';
 const TEAL_DARK = '#094E4D';
@@ -30,29 +32,24 @@ export interface Frame {
   headline: Text;
 }
 
-function frame(f: Frame, footer: Text, lang: Lang): string {
+function frame(f: Frame, lang: Lang): string {
   return `<div style="position:fixed;inset:0;background:${TEAL};${grid};font-family:${FONT};color:${CREAM}">
-    <div style="position:absolute;left:0;right:0;top:0;height:${REEL.videoTop}px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:18px;padding:0 70px">
-      <div style="font-size:58px;font-weight:800;color:${SAFFRON};letter-spacing:.5px">${esc(f.kicker[lang])}</div>
-      <div style="font-size:${lang === 'si' ? 76 : 84}px;font-weight:800;line-height:1.25;text-wrap:balance">${esc(f.headline[lang])}</div>
+    <div style="position:absolute;left:0;right:0;top:${SAFE.top}px;height:${REEL.videoTop - SAFE.top}px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:20px;padding:0 ${SAFE.side}px">
+      <div style="font-size:56px;font-weight:800;color:${SAFFRON};letter-spacing:.5px">${esc(f.kicker[lang])}</div>
+      <div style="font-size:${lang === 'si' ? 66 : 74}px;font-weight:800;line-height:1.25;text-wrap:balance">${esc(f.headline[lang])}</div>
     </div>
-    <div style="position:absolute;left:0;right:0;top:${REEL.videoTop}px;height:1080px;background:${CREAM};box-shadow:0 0 0 6px ${SAFFRON}"></div>
-    <div style="position:absolute;left:0;right:0;bottom:0;height:${REEL.height - REEL.videoTop - 1080}px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px">
-      <div style="margin-bottom:18px">${brand(84)}</div>
-      <div style="font-size:50px;font-weight:800;background:${SAFFRON};color:${TEAL_DARK};padding:12px 38px;border-radius:18px">${URL_TEXT}</div>
-      <div style="font-size:32px;font-weight:600;opacity:.9">${esc(footer[lang])}</div>
-    </div>
+    <div style="position:absolute;left:0;right:0;top:${REEL.videoTop}px;height:${REEL.videoHeight}px;background:${CREAM};box-shadow:0 0 0 6px ${SAFFRON}"></div>
   </div>`;
 }
 
-function endCard(title: Text, sub: Text, cta: Text, lang: Lang): string {
-  return `<div style="position:fixed;inset:0;background:${TEAL};${grid};font-family:${FONT};color:${CREAM};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:54px;text-align:center;padding:0 80px">
-    ${brand(120)}
-    <div style="font-size:${lang === 'si' ? 66 : 74}px;font-weight:800;line-height:1.25">${esc(title[lang])}</div>
-    <div style="font-size:40px;line-height:1.5;opacity:.92">${esc(sub[lang])}</div>
-    <div style="display:flex;flex-direction:column;align-items:center;gap:22px;margin-top:20px">
-      <div style="font-size:40px;font-weight:700">${esc(cta[lang])}</div>
-      <div style="font-size:52px;font-weight:800;background:${SAFFRON};color:${TEAL_DARK};padding:18px 40px;border-radius:20px">${URL_TEXT}</div>
+function endCard(cta: Text, lang: Lang): string {
+  return `<div style="position:fixed;inset:0;background:${TEAL};${grid};font-family:${FONT};color:${CREAM}">
+    <div style="position:absolute;left:0;right:0;top:${SAFE.top}px;height:${SAFE.bottom - SAFE.top}px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:160px;text-align:center;padding:0 ${SAFE.side}px">
+      ${brand(150)}
+      <div style="display:flex;flex-direction:column;align-items:center;gap:60px">
+        <div style="font-size:${lang === 'si' ? 52 : 58}px;font-weight:800;line-height:1.3;text-wrap:balance">${esc(cta[lang])}</div>
+        <div style="font-size:52px;font-weight:800;background:${SAFFRON};color:${TEAL_DARK};padding:18px 40px;border-radius:22px">${URL_TEXT}</div>
+      </div>
     </div>
   </div>`;
 }
@@ -65,8 +62,7 @@ async function shoot(page: Page, html: string, path: string): Promise<void> {
 
 export interface Reel {
   frames: Frame[];
-  footer: Text;
-  end: { title: Text; sub: Text; cta: Text };
+  end: { cta: Text };
 }
 
 // From `at`, ease over ZOOM_MS to `z`× centred on (cx, cy), in 1080×1080 recording coordinates.
@@ -92,10 +88,10 @@ export async function writeReel(tut: Tutorial, reel: Reel, timeline: Timeline): 
   const layers: string[] = [];
   for (const [i, f] of reel.frames.entries()) {
     const file = `layer-${i}.png`;
-    await shoot(page, frame(f, reel.footer, tut.lang), `${tut.dir}${file}`);
+    await shoot(page, frame(f, tut.lang), `${tut.dir}${file}`);
     layers.push(file);
   }
-  await shoot(page, endCard(reel.end.title, reel.end.sub, reel.end.cta, tut.lang), `${tut.dir}end.png`);
+  await shoot(page, endCard(reel.end.cta, tut.lang), `${tut.dir}end.png`);
   await page.close();
   writeFileSync(`${tut.dir}reel.json`, JSON.stringify({ ...REEL, layers, end: 'end.png', ...timeline }, null, 1));
 }

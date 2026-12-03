@@ -1,13 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-// Builds 1080×1920 reels from e2e/tutorials/out/reel-*: <name>.<lang>.mp4 (silent) and <name>.<lang>.sfx.mp4 (UI sound effects).
+// Builds 1080×1920 reels from e2e/tutorials/out/reel-*: <name>.<lang>.mp4 (silent), <name>.<lang>.sfx.mp4 (UI sound effects)
+// and, with --music <file>, <name>.<lang>.music.mp4 (the track under the sound effects).
+// Usage: node scripts/render-reels.mjs [reel-name] [--music <file>]
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const OUT = new URL('../e2e/tutorials/out/', import.meta.url).pathname;
 const END_SECONDS = 3.5;
 const ZOOM_SECONDS = 0.6;
-const only = process.argv[2];
+const args = process.argv.slice(2);
+const at = args.indexOf('--music');
+const music = at >= 0 ? args.splice(at, 2)[1] : undefined;
+const only = args[0];
+const MUSIC_VOLUME = 0.6;
 
 const ff = (args, cwd) => execFileSync('ffmpeg', ['-nostdin', '-y', '-loglevel', 'error', ...args], { cwd, stdio: ['ignore', 'inherit', 'inherit'] });
 
@@ -56,6 +62,7 @@ for (const flow of readdirSync(OUT)) {
       }
       return expr;
     };
+    const vh = reel.videoHeight ?? reel.width;
     const Z = track('z', 1);
     const X = `clip((${track('cx', 540)})*iw/1080-iw/zoom/2,0,iw-iw/zoom)`;
     const Y = `clip((${track('cy', 540)})*ih/1080-ih/zoom/2,0,ih-ih/zoom)`;
@@ -69,12 +76,12 @@ for (const flow of readdirSync(OUT)) {
       const from = i === 0 ? 0 : sec(reel.phases[i]);
       chain.push(`[b${i}][${i + 2}:v]overlay=enable='gte(t,${from.toFixed(3)})'[b${i + 1}]`);
     }
-    chain.push(`[1:v]fps=30,zoompan=z='${Z}':x='${X}':y='${Y}':d=1:s=${reel.width}x${reel.width}:fps=30,setsar=1[rec]`);
+    chain.push(`[1:v]fps=30,zoompan=z='${Z}':x='${X}':y='${Y}':d=1:s=${reel.width}x${reel.width}:fps=30,crop=${reel.width}:${vh}:0:${(reel.width - vh) / 2},setsar=1[rec]`);
     chain.push(`[b${n}][rec]overlay=0:${reel.videoTop}:eof_action=repeat[v]`);
     ff(
       ['-f', 'lavfi', '-i', `color=c=0x0E6B6A:s=${reel.width}x${reel.height}:r=30:d=${videoSeconds.toFixed(3)}`,
         '-f', 'concat', '-safe', '0', '-i', 'frames.txt', ...reel.layers.flatMap((l) => ['-i', l]),
-        '-filter_complex', chain.join(';'), '-map', '[v]', ...x264, 'main.mp4'],
+        '-filter_complex', chain.join(';'), '-map', '[v]', '-t', videoSeconds.toFixed(3), ...x264, 'main.mp4'],
       dir,
     );
     ff(['-loop', '1', '-framerate', '30', '-t', String(END_SECONDS), '-i', reel.end, '-vf', 'setsar=1,fade=t=in:d=0.35', ...x264, 'end.mp4'], dir);
@@ -84,7 +91,7 @@ for (const flow of readdirSync(OUT)) {
     ff(
       ['-i', 'main.mp4', '-i', 'end.mp4', '-f', 'lavfi', '-t', total.toFixed(3), '-i', 'anullsrc=r=48000:cl=stereo',
         '-filter_complex', '[0:v][1:v]concat=n=2:v=1:a=0[v]', '-map', '[v]', '-map', '2:a',
-        ...x264, '-c:a', 'aac', '-shortest', '-movflags', '+faststart', silent],
+        '-t', total.toFixed(3), ...x264, '-c:a', 'aac', '-movflags', '+faststart', silent],
       dir,
     );
 
@@ -106,12 +113,19 @@ for (const flow of readdirSync(OUT)) {
       return `[e${i}]`;
     });
     for (const s of sounds) if (used[s] === 0) graph.push(`[${s}0]anullsink`);
-    graph.push(`${mixed.join('')}amix=inputs=${mixed.length}:normalize=0,apad=whole_dur=${total.toFixed(3)},atrim=end=${total.toFixed(3)},aformat=channel_layouts=stereo[a]`);
-    ff(
-      ['-i', silent, '-filter_complex', graph.join(';'), '-map', '0:v', '-map', '[a]',
-        '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', `${dir}${name}.${lang}.sfx.mp4`],
-      dir,
-    );
+    graph.push(`${mixed.join('')}amix=inputs=${mixed.length}:normalize=0,apad,aformat=channel_layouts=stereo[a]`);
+    // Lengths are cut with -t on the outputs: atrim after amix drops audio in this ffmpeg build.
+    const encode = ['-map', '0:v', '-map', '[a]', '-t', total.toFixed(3), '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart'];
+    ff(['-i', silent, '-filter_complex', graph.join(';'), ...encode, `${dir}${name}.${lang}.sfx.mp4`], dir);
+    if (music) {
+      const end = total.toFixed(3);
+      const bed = `[1:a]atrim=end=${end},asetpts=PTS-STARTPTS,aformat=sample_rates=48000:channel_layouts=stereo,volume=${MUSIC_VOLUME},afade=t=in:d=0.5,afade=t=out:st=${(total - 1.5).toFixed(3)}:d=1.5[m]`;
+      const withMusic = graph.join(';').replace(/\[a\]$/, '[s]') + `;${bed};[s][m]amix=inputs=2:normalize=0:duration=longest[a]`;
+      // loudnorm shifts timestamps inside a filter graph, so it runs as a separate pass on the mixed track.
+      ff(['-i', silent, '-i', music, '-filter_complex', withMusic, '-map', '[a]', '-t', end, 'mix.wav'], dir);
+      ff(['-i', 'mix.wav', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000', 'mix-norm.wav'], dir);
+      ff(['-i', silent, '-i', 'mix-norm.wav', '-map', '0:v', '-map', '1:a', '-t', end, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', `${dir}${name}.${lang}.music.mp4`], dir);
+    }
     console.log(`${flow} ${lang}: ${silent}`);
   }
 }

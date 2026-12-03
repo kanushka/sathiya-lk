@@ -99,13 +99,7 @@ test('auto-fill reel', async ({ page, lang, tutorial }) => {
         headline: { en: 'A4 sheet, ready to print.', si: 'A4 පත්‍රිකාව මුද්‍රණයට සූදානම්.' },
       },
     ],
-    footer: { en: 'Free for Sri Lankan schools', si: 'ශ්‍රී ලාංකීය පාසල් සඳහා නොමිලේ' },
     end: {
-      title: { en: 'Free timetable app for Sri Lankan schools', si: 'ශ්‍රී ලාංකීය පාසල් සඳහා නොමිලේ කාලසටහන් යෙදුම' },
-      sub: {
-        en: 'Auto-fill · A4 printouts · Every teacher’s week on their phone',
-        si: 'ස්වයංක්‍රීය පිරවීම · A4 මුද්‍රණ · ගුරුවරුන්ට තම සතිය දුරකථනයෙන්',
-      },
       cta: { en: 'Register your school today', si: 'ඔබේ පාසල අදම ලියාපදිංචි කරන්න' },
     },
   }, tl);
