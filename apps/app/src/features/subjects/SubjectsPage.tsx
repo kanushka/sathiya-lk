@@ -8,6 +8,7 @@ import { useReadOnly } from '../../ui/AdminLayout';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/EmptyState';
+import { inputClass } from '../../ui/Field';
 import { ListRow, ListSection, ListTile } from '../../ui/GroupedList';
 import { LoadingState } from '../../ui/LoadingState';
 import { PageHeader } from '../../ui/PageHeader';
@@ -35,8 +36,11 @@ export function SubjectsPage() {
   const toast = useToast();
   const [dialog, setDialog] = useState<Dialog>(null);
   const [loading, setLoading] = useState(false);
+  const [search, setSearch] = useState('');
 
   const subjects = [...school.subjects].sort((a, b) => pickName(a, lang).localeCompare(pickName(b, lang)));
+  const q = search.trim().toLowerCase();
+  const rows = q ? subjects.filter((s) => [s.nameEn, s.nameSi ?? '', s.short].some((v) => v.toLowerCase().includes(q))) : subjects;
 
   async function loadStandard() {
     setLoading(true);
@@ -110,8 +114,19 @@ export function SubjectsPage() {
       />
     );
   };
-  const unused = subjects.filter((s) => usage.get(s.id) === 0);
-  const inUse = subjects.filter((s) => (usage.get(s.id) ?? 0) > 0);
+  const unused = rows.filter((s) => usage.get(s.id) === 0);
+  const inUse = rows.filter((s) => (usage.get(s.id) ?? 0) > 0);
+
+  const searchBox = (
+    <input
+      type="search"
+      aria-label={t('page.search')}
+      placeholder={t('page.search')}
+      className={inputClass}
+      value={search}
+      onChange={(e) => setSearch(e.target.value)}
+    />
+  );
 
   return (
     <div>
@@ -120,17 +135,20 @@ export function SubjectsPage() {
         subtitle={t('page.intro')}
         phoneActions={readOnly || !hasSubjects ? null : add}
         actions={
-          !readOnly && (
-            <>
-              {hasSubjects && (
-                <Button onClick={() => void loadStandard()} loading={loading}>
-                  {t('page.loadStandard')}
-                </Button>
-              )}
-              <Button onClick={() => setDialog({ kind: 'import' })}>{t('import:open')}</Button>
-              {hasSubjects && add}
-            </>
-          )
+          <>
+            {subjects.length > 0 && <div className="w-[220px]">{searchBox}</div>}
+            {!readOnly && (
+              <>
+                {hasSubjects && (
+                  <Button onClick={() => void loadStandard()} loading={loading}>
+                    {t('page.loadStandard')}
+                  </Button>
+                )}
+                <Button onClick={() => setDialog({ kind: 'import' })}>{t('import:open')}</Button>
+                {hasSubjects && add}
+              </>
+            )}
+          </>
         }
       />
 
@@ -146,6 +164,8 @@ export function SubjectsPage() {
           </Button>
         </div>
       )}
+
+      {isPhone && subjects.length > 0 && <div className="mb-4 [&_input]:h-11">{searchBox}</div>}
 
       {school.loading ? (
         <LoadingState />
@@ -165,6 +185,8 @@ export function SubjectsPage() {
             )
           }
         />
+      ) : rows.length === 0 ? (
+        <EmptyState icon="search" title={t('page.noMatch')} />
       ) : isPhone ? (
         <>
           {unused.length > 0 && (
@@ -191,7 +213,7 @@ export function SubjectsPage() {
             </tr>
           </THead>
           <TBody>
-            {subjects.map((s) => (
+            {rows.map((s) => (
               <Tr key={s.id}>
                 <Td>
                   <span
