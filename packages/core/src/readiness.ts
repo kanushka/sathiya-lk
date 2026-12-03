@@ -29,8 +29,12 @@ const CODE_ORDER: ReadinessCode[] = [
   'no-specialist', 'class-teacher-no-daily-subject', 'class-teacher-wrong-grade',
   'capacity-short', 'min-per-week-unreachable',
 ];
-// A teacher may hold no lessons (principal, librarian), so these only flag possibly forgotten setup.
-const WARNING_CODES = new Set<ReadinessCode>(['teacher-no-subjects', 'teacher-no-grades', 'capacity-short', 'min-per-week-unreachable']);
+// Setup can be done in steps: a teacher may hold no lessons (principal, librarian), a grade may not have
+// classes yet, and lessons with no qualified teacher come back as unplaced instead of failing the run.
+const WARNING_CODES = new Set<ReadinessCode>([
+  'grade-no-classes', 'no-qualified-teacher',
+  'teacher-no-subjects', 'teacher-no-grades', 'capacity-short', 'min-per-week-unreachable',
+]);
 
 const slotLengths = (t: PeriodTemplate, day: DayIndex): number[] =>
   periodsFor(t, day).map((p) => toMinutes(p.end) - toMinutes(p.start));
@@ -186,9 +190,10 @@ export function readiness(ctx: SchoolContext, _entries: Entry[]): { blocking: Re
   if (minNeeded > lessonDemand) add('min-per-week-unreachable', 'school', '', { needed: minNeeded, available: lessonDemand });
 
   const order = (i: ReadinessIssue): number => CODE_ORDER.indexOf(i.code);
+  const gradeOrder = (i: ReadinessIssue): number => (typeof i.params.grade === 'number' ? i.params.grade : 0);
   const sorted = issues
     .map((issue, idx) => ({ issue, idx }))
-    .sort((a, b) => order(a.issue) - order(b.issue) || (a.issue.ref.id < b.issue.ref.id ? -1 : a.issue.ref.id > b.issue.ref.id ? 1 : 0) || a.idx - b.idx)
+    .sort((a, b) => order(a.issue) - order(b.issue) || gradeOrder(a.issue) - gradeOrder(b.issue) || (a.issue.ref.id < b.issue.ref.id ? -1 : a.issue.ref.id > b.issue.ref.id ? 1 : 0) || a.idx - b.idx)
     .map((x) => x.issue);
   return { blocking: sorted.filter((i) => !WARNING_CODES.has(i.code)), warnings: sorted.filter((i) => WARNING_CODES.has(i.code)) };
 }
