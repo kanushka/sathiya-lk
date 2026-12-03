@@ -16,7 +16,7 @@ export interface CopyPlanModalProps {
   target: Grade;
   grades: Grade[];
   subjects: Subject[];
-  onCopy: (source: Grade, targets: Grade[]) => Promise<void>;
+  onCopy: (source: Grade, targets: Grade[]) => Promise<boolean>;
   onClose: () => void;
 }
 
@@ -44,8 +44,8 @@ export function CopyPlanModal({ target, grades, subjects, onCopy, onClose }: Cop
   async function copy() {
     if (!source || saving) return;
     setSaving(true);
-    await onCopy(source, targets);
-    onClose();
+    if (await onCopy(source, targets)) onClose();
+    else setSaving(false);
   }
 
   return (

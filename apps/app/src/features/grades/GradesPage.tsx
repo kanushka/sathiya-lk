@@ -243,12 +243,21 @@ export function GradesPage() {
           target={grade}
           grades={grades}
           subjects={school.subjects}
-          onCopy={(source, targets) =>
-            guard(async () => {
+          onCopy={async (source, targets) => {
+            const issue = planIssues(source.plan)[0];
+            if (issue) {
+              toast.show(t(`plan.errors.${issue.issue}`), 'error');
+              return false;
+            }
+            try {
               await api.copyGradePlan(sid, source.plan, targets.map((g) => g.id));
-              toast.show(t('copyPlan.done', { grades: targets.map((g) => t('rail.grade', { n: g.number })).join(', ') }), 'success');
-            })
-          }
+            } catch {
+              toast.show(t('page.saveFailed'), 'error');
+              return false;
+            }
+            toast.show(t('copyPlan.done', { grades: targets.map((g) => t('rail.grade', { n: g.number })).join(', ') }), 'success');
+            return true;
+          }}
           onClose={() => setDialog(null)}
         />
       )}

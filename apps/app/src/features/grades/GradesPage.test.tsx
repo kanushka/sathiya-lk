@@ -210,6 +210,18 @@ describe('grades page', () => {
     expect(await screen.findByText('Plan copied to Grade 6, Grade 12.')).toBeInTheDocument();
   });
 
+  it('keeps the copy dialog open with its choices when the write fails', async () => {
+    vi.mocked(api.copyGradePlan).mockRejectedValueOnce(new Error('offline'));
+    const user = await openGrade6();
+    await user.click(screen.getByRole('button', { name: 'Copy from another grade' }));
+    const dialog = screen.getByRole('dialog', { name: 'Copy plan to Grade 6' });
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Grade 12' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Copy plan' }));
+    expect(await screen.findByText('Could not save the change. Try again.')).toBeInTheDocument();
+    expect(within(dialog).getByRole('checkbox', { name: 'Grade 12' })).toBeChecked();
+    expect(within(dialog).getByRole('button', { name: 'Copy plan' })).toBeEnabled();
+  });
+
   it('has the page title and a primary + Add grade at the top right', async () => {
     await openGrade6();
     expect(screen.getByRole('heading', { level: 1, name: 'Grades & classes' })).toBeInTheDocument();
