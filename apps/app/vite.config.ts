@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 
+import { sentryVitePlugin } from '@sentry/vite-plugin';
 import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
@@ -20,10 +21,25 @@ function buildEnvFile(): Plugin {
   };
 }
 
+const uploadSourceMaps = !!process.env.SENTRY_AUTH_TOKEN;
+
 export default defineConfig({
-  plugins: [react(), buildEnvFile()],
+  plugins: [
+    react(),
+    buildEnvFile(),
+    uploadSourceMaps &&
+      sentryVitePlugin({
+        org: process.env.SENTRY_ORG,
+        project: process.env.SENTRY_PROJECT,
+        authToken: process.env.SENTRY_AUTH_TOKEN,
+        release: { name: process.env.VITE_SENTRY_RELEASE },
+        sourcemaps: { filesToDeleteAfterUpload: ['./dist/**/*.map'] },
+        telemetry: false,
+      }),
+  ],
   worker: { format: 'es' },
   build: {
+    sourcemap: uploadSourceMaps ? 'hidden' : false,
     rollupOptions: {
       output: {
         manualChunks(id) {

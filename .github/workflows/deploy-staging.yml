@@ -68,6 +68,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter functions build
       - run: pnpm build:staging
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+          VITE_SENTRY_RELEASE: ${{ github.sha }}
       - name: Require App Check site key unless enforcement is off
         env:
           GCLOUD_PROJECT: sathiya-lk-staging

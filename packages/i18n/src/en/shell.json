@@ -56,6 +56,11 @@
     "more": "+{{count}}"
   },
   "loading": "Loading…",
+  "crashed": {
+    "title": "Something went wrong",
+    "body": "The page hit an error. We have been notified. Reload the page to try again.",
+    "reload": "Reload page"
+  },
   "notFound": {
     "title": "Page not found",
     "body": "The page you are looking for does not exist or has moved.",

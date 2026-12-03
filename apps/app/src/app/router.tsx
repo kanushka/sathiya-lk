@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, Outlet, createBrowserRouter, useParams, type RouteObject } from 'react-router-dom';
 import { AdminLayout } from '../ui/AdminLayout';
+import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { LoadingState } from '../ui/LoadingState';
 import { PhoneNotice } from '../ui/PhoneNotice';
@@ -75,6 +76,23 @@ export function NotFound() {
           <Link to="/" className="font-semibold text-brand underline underline-offset-2">
             {t('notFound.home')}
           </Link>
+        }
+      />
+    </div>
+  );
+}
+
+export function RouteError() {
+  const { t } = useTranslation('shell');
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-ground px-4">
+      <EmptyState
+        title={t('crashed.title')}
+        body={t('crashed.body')}
+        action={
+          <Button variant="primary" onClick={() => window.location.reload()}>
+            {t('crashed.reload')}
+          </Button>
         }
       />
     </div>
@@ -193,4 +211,4 @@ export function buildRoutes(featureRoutes: RouteObject[]): RouteObject[] {
   ];
 }
 
-export const router = createBrowserRouter(buildRoutes(collectFeatureRoutes()));
+export const router = createBrowserRouter([{ errorElement: <RouteError />, children: buildRoutes(collectFeatureRoutes()) }]);
