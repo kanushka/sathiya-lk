@@ -190,7 +190,12 @@ export function readiness(ctx: SchoolContext, _entries: Entry[]): { blocking: Re
   if (minNeeded > lessonDemand) add('min-per-week-unreachable', 'school', '', { needed: minNeeded, available: lessonDemand });
 
   const order = (i: ReadinessIssue): number => CODE_ORDER.indexOf(i.code);
-  const gradeOrder = (i: ReadinessIssue): number => (typeof i.params.grade === 'number' ? i.params.grade : 0);
+  const gradeOrder = (i: ReadinessIssue): number => {
+    if (typeof i.params.grade === 'number') return i.params.grade;
+    if (i.ref.kind !== 'class') return 0;
+    const cls = ctx.classes.find((c) => c.id === i.ref.id);
+    return (cls && gradeOf(ctx, cls)?.number) ?? 0;
+  };
   const sorted = issues
     .map((issue, idx) => ({ issue, idx }))
     .sort((a, b) => order(a.issue) - order(b.issue) || gradeOrder(a.issue) - gradeOrder(b.issue) || (a.issue.ref.id < b.issue.ref.id ? -1 : a.issue.ref.id > b.issue.ref.id ? 1 : 0) || a.idx - b.idx)

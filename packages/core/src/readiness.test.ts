@@ -51,6 +51,20 @@ describe('readiness', () => {
     expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
   });
 
+  it('lists class issues in grade order', () => {
+    const g2: Grade = { ...ctx.grades.find((g) => g.id === G.g6)!, id: 'g-2', number: 2 };
+    const g10: Grade = { ...g2, id: 'g-10', number: 10 };
+    const base = ctx.classes.find((k) => k.id === C.c6a)!;
+    const c: SchoolContext = {
+      ...ctx,
+      school: { ...ctx.school, grades: [...ctx.school.grades, 2, 10] },
+      grades: [...ctx.grades, g2, g10],
+      classes: [...ctx.classes, { ...base, id: 'class-10', name: '10A', gradeId: 'g-10', classTeacherId: undefined }, { ...base, id: 'class-2', name: '2A', gradeId: 'g-2', classTeacherId: undefined }],
+    };
+    const ids = readiness(c, []).blocking.filter((i) => i.code === 'class-no-teacher').map((i) => i.ref.id);
+    expect(ids.indexOf('class-2')).toBeLessThan(ids.indexOf('class-10'));
+  });
+
   it('warns about a grade number with no grade doc', () => {
     const c: SchoolContext = { ...ctx, school: { ...ctx.school, grades: [...ctx.school.grades, 7] } };
     expect(find(c, 'grade-no-classes')[0]?.ref).toEqual({ kind: 'grade', id: '7' });
