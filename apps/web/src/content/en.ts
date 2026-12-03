@@ -104,7 +104,7 @@ export const en = {
     english: 'English',
   },
   hero: {
-    pill: 'Free for every Sri Lankan school. No limits.',
+    pill: 'Free for every Sri Lankan school.',
     title: "Your whole school's week, planned in one place.",
     sub: 'මුළු පාසලේම සතියේ කාලසටහන, එකම තැනකින් පහසුවෙන්.',
     subLang: 'si',

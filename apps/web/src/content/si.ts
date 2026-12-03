@@ -105,7 +105,7 @@ export const si: Content = {
     english: 'English',
   },
   hero: {
-    pill: 'සියලු ශ්‍රී ලාංකීය පාසල් සඳහා සම්පූර්ණයෙන්ම නොමිලේ. කිසිදු සීමාවක් නැත.',
+    pill: 'සියලු ශ්‍රී ලාංකීය පාසල් සඳහා සම්පූර්ණයෙන්ම නොමිලේ.',
     title: 'මුළු පාසලේම සතියේ කාලසටහන, එකම තැනකින් පහසුවෙන් සකසන්න.',
     sub: "Your whole school's week, planned in one place.",
     subLang: 'en',
