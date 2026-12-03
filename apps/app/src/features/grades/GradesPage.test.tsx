@@ -196,6 +196,20 @@ describe('grades page', () => {
     expect(saved.find((p) => p.kind === 'group' && p.key === 'aesthetic')).toMatchObject({ optionSubjectIds: [S.music, S.dancing, S.art, S.pali] });
   });
 
+  it('copies another grade plan into this grade and the ticked grades', async () => {
+    const user = await openGrade6();
+    await user.click(screen.getByRole('button', { name: 'Copy from another grade' }));
+    const dialog = screen.getByRole('dialog', { name: 'Copy plan to Grade 6' });
+    expect(within(dialog).getByText(/Grade 1 · \d+ items/)).toBeInTheDocument();
+    expect(within(dialog).queryByRole('checkbox', { name: 'Grade 1' })).toBeNull();
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Grade 12' }));
+    expect(within(dialog).getByText(/replaces the plan of Grade 6, Grade 12\./)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Copy plan' }));
+    const grade1 = ctx.grades.find((g) => g.id === G.g1)!;
+    expect(api.copyGradePlan).toHaveBeenCalledWith(expect.any(String), grade1.plan, [G.g6, G.g12]);
+    expect(await screen.findByText('Plan copied to Grade 6, Grade 12.')).toBeInTheDocument();
+  });
+
   it('has the page title and a primary + Add grade at the top right', async () => {
     await openGrade6();
     expect(screen.getByRole('heading', { level: 1, name: 'Grades & classes' })).toBeInTheDocument();
@@ -241,6 +255,7 @@ describe('grades page', () => {
     expect(screen.queryByRole('button', { name: /Add subject|Add group/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Custom plan' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Copy from another grade' })).toBeNull();
     expect(screen.queryByRole('combobox', { name: /^Add option to Aesthetic/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Remove .* from Aesthetic/ })).toBeNull();
     ['Music', 'Dancing', 'Art'].forEach((n) => expect(screen.getByText(n, { selector: 'span.truncate' })).toBeInTheDocument());

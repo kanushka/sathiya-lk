@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 import { formatAmount, pickName, type Lang, type PlanItem, type Subject } from '@sathiya/core';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '../../ui/Badge';
 import { LinkButton } from '../../ui/LinkButton';
@@ -25,6 +25,7 @@ export interface PlanEditorProps {
   onChange: (plan: PlanItem[]) => void;
   /** Phone layout: each subject on one line, group options as chips with Edit. */
   compact?: boolean;
+  action?: ReactNode;
 }
 
 const fitColor: Record<PlanFit, string> = {
@@ -34,7 +35,7 @@ const fitColor: Record<PlanFit, string> = {
   over: 'text-danger',
 };
 
-export function PlanEditor({ plan, capacity, subjects, readOnly, onChange, compact = false }: PlanEditorProps) {
+export function PlanEditor({ plan, capacity, subjects, readOnly, onChange, compact = false, action }: PlanEditorProps) {
   const base = useAdminBase();
   const { t, i18n } = useTranslation('grades');
   const lang = i18n.language as Lang;
@@ -56,7 +57,10 @@ export function PlanEditor({ plan, capacity, subjects, readOnly, onChange, compa
   return (
     <div>
       <div className={compact ? 'px-4 pb-3 pt-4' : 'mb-1.5 flex flex-wrap items-end justify-between gap-3'}>
-        <h3 className={compact ? 'm-0 text-[15px] font-bold' : 'm-0 text-[17px] font-bold'}>{t('plan.title')}</h3>
+        <div className="flex flex-wrap items-center gap-3">
+          <h3 className={compact ? 'm-0 text-[15px] font-bold' : 'm-0 text-[17px] font-bold'}>{t('plan.title')}</h3>
+          {action}
+        </div>
         <p className="m-0 text-sm">
           {showPeriods && (
             <>
