@@ -24,8 +24,8 @@
       "english": "English",
       "sinhala": "සිංහල",
       "short": "Short",
-      "usedIn": "Used in",
-      "actions": "Actions"
+      "actions": "Actions",
+      "classes": "Classes"
     },
     "fields": {
       "english": "English name of {{name}}",
@@ -67,5 +67,38 @@
     "used": "In the timetable",
     "editFor": "Edit {{name}}",
     "deleteFor": "Delete {{name}}"
+  },
+  "classes": {
+    "open": "Show classes for {{name}}",
+    "more": "+{{count}}",
+    "classCount_one": "{{count}} class",
+    "classCount_other": "{{count}} classes",
+    "gradeCount_one": "{{count}} grade",
+    "gradeCount_other": "{{count}} grades",
+    "meta": "{{classes}} · {{slots}}",
+    "notPlaced": "Not placed yet",
+    "none": "Not in any class",
+    "otherOnly_one": "No classes · {{count}} other place",
+    "otherOnly_other": "No classes · {{count}} other places",
+    "summary": "{{classes}} in {{grades}}.",
+    "empty": "No class uses this subject.",
+    "grade": "Grade {{number}}",
+    "noGrade": "No grade",
+    "src": {
+      "grade": "Grade plan · {{amount}} a week",
+      "class": "Own class plan · {{amount}} a week",
+      "group": "{{group}} option · {{amount}} a week",
+      "timetable": "On the timetable, not in the plan"
+    },
+    "periods_one": "{{count}} period",
+    "periods_other": "{{count}} periods",
+    "placed": "{{pair}} placed",
+    "unplaced": "Not placed",
+    "openClass": "Open the {{name}} timetable",
+    "otherTitle": "Other places",
+    "activities_one": "Period templates: {{count}} activity row",
+    "activities_other": "Period templates: {{count}} activity rows",
+    "openTemplates": "Open",
+    "close": "Close"
   }
 }

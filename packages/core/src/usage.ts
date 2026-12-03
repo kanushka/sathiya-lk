@@ -6,7 +6,8 @@ import { DAYS, gradeOf, templateOf } from './lookup';
 import { pickName } from './names';
 import { effectivePlan } from './plan';
 import { classPlacement } from './progress';
-import { windowOf } from './time';
+import { rowsFor, windowOf } from './time';
+import { DAY_INDEXES } from './templateValidate';
 import type { DayIndex, Entry, PlanItem, SchoolContext } from './types';
 
 export interface Warning { kind: 'over-limit' | 'over-target' | 'group-no-teacher' | 'orphaned'; refId: string; classId?: string; day?: DayIndex; detail: string; planKey?: string }
@@ -31,6 +32,34 @@ export function usageCount(kind: 'teacher' | 'subject' | 'class' | 'template', i
       return ctx.classes.filter((c) => c.templateId === id).length;
   }
 }
+
+export type SetupUse = 'slots' | 'gradePlans' | 'classPlans' | 'activities' | 'classTeacher' | 'templateClasses' | 'defaultTemplate';
+export type SetupUses = Partial<Record<SetupUse, number>>;
+
+const planUses = (plan: PlanItem[] | undefined, subjectId: string): number =>
+  (plan ?? []).filter((p) => (p.kind === 'subject' ? p.subjectId === subjectId : p.optionSubjectIds.includes(subjectId))).length;
+
+export function setupUses(kind: 'teacher' | 'subject' | 'class' | 'template', id: string, ctx: SchoolContext, entries: Entry[]): SetupUses {
+  const all: SetupUses = {};
+  if (kind === 'template') {
+    all.templateClasses = usageCount('template', id, ctx, entries);
+    all.defaultTemplate = ctx.templates.some((t) => t.id === id && t.isDefault) ? 1 : 0;
+  } else {
+    all.slots = usageCount(kind, id, ctx, entries);
+  }
+  if (kind === 'subject') {
+    all.gradePlans = ctx.grades.filter((g) => planUses(g.plan, id) > 0).length;
+    all.classPlans = ctx.classes.filter((c) => planUses(c.planOverride, id) > 0).length;
+    all.activities = ctx.templates.reduce<number>(
+      (n, t) => n + DAY_INDEXES.reduce<number>((m, d) => m + rowsFor(t, d).filter((r) => r.type === 'activity' && r.subjectId === id).length, 0),
+      0,
+    );
+  }
+  if (kind === 'teacher') all.classTeacher = ctx.classes.filter((c) => c.classTeacherId === id).length;
+  return Object.fromEntries(Object.entries(all).filter(([, n]) => n > 0)) as SetupUses;
+}
+
+export const totalUses = (uses: SetupUses): number => Object.values(uses).reduce((n, v) => n + v, 0);
 
 export function orphanedClassIds(e: Entry, ctx: SchoolContext): string[] {
   return e.classIds.filter((id) => {

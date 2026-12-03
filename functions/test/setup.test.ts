@@ -12,7 +12,7 @@ describe('deleteSetupItem', () => {
     await putEntries(sid, [entry('e1', 0, 1, [C.c6a], [[S.pali, T.ananda]]), entry('e2', 1, 1, [C.c6a], [[S.pali, T.ananda]])]);
     const res = await admin.call('deleteSetupItem', { schoolId: sid, kind: 'subject', id: S.pali });
     // 2 entries + the 12A plan override.
-    expect(res).toEqual({ deleted: false, usedIn: 3 });
+    expect(res).toMatchObject({ deleted: false, usedIn: 3 });
     expect((await adminDb.doc(`${paths.subjects(sid)}/${S.pali}`).get()).exists).toBe(true);
   });
 
@@ -21,7 +21,7 @@ describe('deleteSetupItem', () => {
     await adminDb.doc(`${paths.years(sid)}/zz-old`).set({ label: '2026', status: 'published' });
     await putEntries(sid, [entry('old', 0, 1, [C.c6a], [[S.maths, T.fonseka]])], 'zz-old');
     await putEntries(sid, [entry('new', 0, 1, [C.c6a], [[S.pts, T.fonseka]])]);
-    expect(await admin.call('deleteSetupItem', { schoolId: sid, kind: 'teacher', id: T.fonseka })).toEqual({ deleted: false, usedIn: 1 });
+    expect(await admin.call('deleteSetupItem', { schoolId: sid, kind: 'teacher', id: T.fonseka })).toMatchObject({ deleted: false, usedIn: 1 });
 
     // A teacher used only in an older year can be deleted.
     await putEntries(sid, [entry('old2', 1, 1, [C.c6a], [[S.maths, T.jayawardena]])], 'zz-old');
@@ -31,9 +31,9 @@ describe('deleteSetupItem', () => {
   it('refuses a subject that is only in a grade plan, a group option or a class plan override', async () => {
     const { admin, sid } = await seededSchool();
     // Science: grade 6 and 12 plans.
-    expect(await admin.call('deleteSetupItem', { schoolId: sid, kind: 'subject', id: S.science })).toEqual({ deleted: false, usedIn: 2 });
+    expect(await admin.call('deleteSetupItem', { schoolId: sid, kind: 'subject', id: S.science })).toMatchObject({ deleted: false, usedIn: 2, uses: { gradePlans: 2 } });
     // Islam: religion group option of grades 1 and 6.
-    expect(await admin.call('deleteSetupItem', { schoolId: sid, kind: 'subject', id: S.islam })).toEqual({ deleted: false, usedIn: 2 });
+    expect(await admin.call('deleteSetupItem', { schoolId: sid, kind: 'subject', id: S.islam })).toMatchObject({ deleted: false, usedIn: 2 });
   });
 
   it('refuses a subject referenced by activity rows in any day', async () => {
@@ -42,17 +42,17 @@ describe('deleteSetupItem', () => {
     const act = { type: 'activity', start: '07:15', end: '07:45', nameEn: 'Assembly', subjectId: 's-act' };
     const rows = [act, { type: 'period', start: '07:45', end: '08:30' }];
     await adminDb.doc(`${paths.templates(sid)}/tpl-act`).set({ name: 'Act', isDefault: false, mode: 'perDay', rows, days: { 0: rows, 1: rows, 2: [{ type: 'period', start: '07:45', end: '08:30' }], 3: rows, 4: rows } });
-    expect(await admin.call('deleteSetupItem', { schoolId: sid, kind: 'subject', id: 's-act' })).toEqual({ deleted: false, usedIn: 4 });
+    expect(await admin.call('deleteSetupItem', { schoolId: sid, kind: 'subject', id: 's-act' })).toMatchObject({ deleted: false, usedIn: 4, uses: { activities: 4 } });
     expect((await adminDb.doc(`${paths.subjects(sid)}/s-act`).get()).exists).toBe(true);
   });
 
   it('refuses a class teacher, the default template and a template in use', async () => {
     const { admin, sid } = await seededSchool();
-    expect(await admin.call('deleteSetupItem', { schoolId: sid, kind: 'teacher', id: T.bandara })).toEqual({ deleted: false, usedIn: 1 });
+    expect(await admin.call('deleteSetupItem', { schoolId: sid, kind: 'teacher', id: T.bandara })).toMatchObject({ deleted: false, usedIn: 1 });
     const def = await admin.call('deleteSetupItem', { schoolId: sid, kind: 'template', id: TPL.default });
     expect(def.deleted).toBe(false);
     expect(def.usedIn).toBeGreaterThanOrEqual(1);
-    expect(await admin.call('deleteSetupItem', { schoolId: sid, kind: 'template', id: TPL.primary })).toEqual({ deleted: false, usedIn: 1 });
+    expect(await admin.call('deleteSetupItem', { schoolId: sid, kind: 'template', id: TPL.primary })).toMatchObject({ deleted: false, usedIn: 1 });
     expect((await adminDb.doc(`${paths.templates(sid)}/${TPL.default}`).get()).exists).toBe(true);
   });
 
@@ -107,7 +107,7 @@ describe('deleteSetupItem', () => {
     await adminDb.doc(`${paths.years(sid)}/zz-old`).set({ label: '2026', status: 'published' });
     await putEntries(sid, [entry('old', 0, 1, [C.c6a], [[S.maths, T.fonseka]])], 'zz-old');
     await putEntries(sid, [entry('new', 0, 1, [C.c6b], [[S.maths, T.fonseka]]), entry('new2', 1, 1, [C.c6b], [[S.maths, T.fonseka]])]);
-    expect(await admin.call('deleteSetupItem', { schoolId: sid, kind: 'grade', id: G.g6 })).toEqual({ deleted: false, usedIn: 3 });
+    expect(await admin.call('deleteSetupItem', { schoolId: sid, kind: 'grade', id: G.g6 })).toMatchObject({ deleted: false, usedIn: 3 });
     expect((await adminDb.doc(`${paths.grades(sid)}/${G.g6}`).get()).exists).toBe(true);
     expect((await adminDb.doc(`${paths.classes(sid)}/${C.c6a}`).get()).exists).toBe(true);
   });

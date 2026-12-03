@@ -214,12 +214,15 @@ describe('teachers page', () => {
   it('shows the usage on the first delete dialog and offers no delete button when in use', async () => {
     const user = userEvent.setup();
     const used = ctx.teachers.find((t) => usageCount('teacher', t.id, ctx, entries) > 0)!;
-    const count = usageCount('teacher', used.id, ctx, entries) + ctx.classes.filter((c) => c.classTeacherId === used.id).length;
+    const slots = usageCount('teacher', used.id, ctx, entries);
+    const ct = ctx.classes.filter((c) => c.classTeacherId === used.id).length;
     render();
     const row = screen.getByText(used.staffId).closest('tr')!;
     await user.click(within(row).getByRole('button', { name: 'Delete' }));
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText(new RegExp(`Used in ${count} slots`))).toBeInTheDocument();
+    expect(within(dialog).getByText('Still in use. Clear these first:')).toBeInTheDocument();
+    expect(within(dialog).getByText(`Timetable: ${slots} slot${slots === 1 ? '' : 's'}`)).toBeInTheDocument();
+    if (ct > 0) expect(within(dialog).getByText(`Class teacher of ${ct} class${ct === 1 ? '' : 'es'}`)).toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
     expect(call).not.toHaveBeenCalled();
   });

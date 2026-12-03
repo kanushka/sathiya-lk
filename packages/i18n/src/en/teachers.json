@@ -86,6 +86,23 @@
       "subject": "Used in {{count}} slots. Remove them from the timetable first.",
       "class": "Used in {{count}} slots. Remove them from the timetable first.",
       "template": "Used by {{count}} classes. Move those classes to another template first."
+    },
+    "uses": {
+      "lead": "Still in use. Clear these first:",
+      "slots_one": "Timetable: {{count}} slot",
+      "slots_other": "Timetable: {{count}} slots",
+      "gradePlans_one": "Grades: subject plan of {{count}} grade",
+      "gradePlans_other": "Grades: subject plans of {{count}} grades",
+      "classPlans_one": "Classes: custom plan of {{count}} class",
+      "classPlans_other": "Classes: custom plans of {{count}} classes",
+      "activities_one": "Period templates: {{count}} activity row",
+      "activities_other": "Period templates: {{count}} activity rows",
+      "classTeacher_one": "Class teacher of {{count}} class",
+      "classTeacher_other": "Class teacher of {{count}} classes",
+      "templateClasses_one": "Used by {{count}} class",
+      "templateClasses_other": "Used by {{count}} classes",
+      "defaultTemplate_one": "It is the default template. Set another template as default.",
+      "defaultTemplate_other": "It is the default template. Set another template as default."
     }
   },
   "status": {

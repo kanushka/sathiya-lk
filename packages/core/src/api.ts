@@ -4,6 +4,7 @@
 import type { MoeSchool } from './moe';
 import type { ImportRow, SubjectColumn, TeacherColumn } from './importSheet';
 import type { TemplatePatch } from './templateValidate';
+import type { SetupUses } from './usage';
 import type { AuthEmailKind, EntryDraft, Lang, Leave, Relief, ReportReason, School, Teacher, TeacherTitle } from './types';
 
 export const callables = {
@@ -74,7 +75,7 @@ export interface PublishYearRes { classes: number; teachers: number }
 export interface SetSchoolStatusReq { schoolId: string; status: 'active' | 'disabled' }
 export interface SetSchoolStatusRes { ok: true }
 export interface DeleteSetupItemReq { schoolId: string; kind: 'teacher' | 'subject' | 'class' | 'template' | 'grade'; id: string }
-export interface DeleteSetupItemRes { deleted: boolean; usedIn: number }
+export interface DeleteSetupItemRes { deleted: boolean; usedIn: number; uses?: SetupUses }
 export interface SaveTemplateReq { schoolId: string; templateId: string; patch: TemplatePatch; dryRun?: boolean }
 export interface SaveTemplateRes { moved: number; blocked: number; orphaned: number }
 export interface ReportSchoolReq { schoolId: string; reason: ReportReason; details?: string; email?: string }
