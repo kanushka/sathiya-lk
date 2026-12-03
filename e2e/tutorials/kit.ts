@@ -66,10 +66,10 @@ export class Tutorial {
     return Date.now() - this.t0;
   }
 
-  async start(): Promise<void> {
+  async start(width?: number): Promise<void> {
     this.t0 = Date.now();
     const vp = this.page.viewportSize() ?? { width: 1280, height: 720 };
-    const scale = (vp.width > vp.height ? 1920 : 1080) / vp.width;
+    const scale = (width ?? (vp.width > vp.height ? 1920 : 1080)) / vp.width;
     this.size = { width: Math.round(vp.width * scale / 2) * 2, height: Math.round(vp.height * scale / 2) * 2 };
     await this.page.screencast.start({
       size: this.size,
