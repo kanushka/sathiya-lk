@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { formatAmount, pickName, teacherDisplayName, teacherLoad, teacherNameMissing, usageCount, type Lang, type Teacher } from '@sathiya/core';
+import { formatAmount, pickName, teacherDisplayName, teacherLoad, teacherNameMissing, setupUses, type Lang, type Teacher } from '@sathiya/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -52,7 +52,6 @@ export function TeachersPage() {
   const { school, teachers, subjects, classes } = state;
   const { entries, years, yearId } = useYear();
   const latestYearId = [...years].sort((a, b) => b.label.localeCompare(a.label, 'en', { numeric: true }))[0]?.id;
-  const slotUsage = (teacherId: string) => (yearId === latestYearId ? usageCount('teacher', teacherId, state, entries) : 0);
   const readOnly = useReadOnly();
   const isPhone = useMediaQuery(PHONE_QUERY);
   const pending = useSchoolPending();
@@ -351,7 +350,7 @@ export function TeachersPage() {
           kind="teacher"
           id={dialog.teacher.id}
           name={teacherDisplayName(dialog.teacher, lang)}
-          knownUsedIn={slotUsage(dialog.teacher.id) + classes.filter((c) => c.classTeacherId === dialog.teacher.id).length}
+          knownUses={setupUses('teacher', dialog.teacher.id, state, yearId === latestYearId ? entries : [])}
           {...(isSelf(dialog.teacher) && {
             body: (
               <>

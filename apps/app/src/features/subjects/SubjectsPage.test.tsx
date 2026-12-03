@@ -167,6 +167,20 @@ describe('subjects page', () => {
     expect(within(dialog).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
   });
 
+  it('names each place a subject is still used when the server returns a breakdown', async () => {
+    const user = userEvent.setup();
+    vi.mocked(call).mockResolvedValue({ deleted: false, usedIn: 2, uses: { gradePlans: 1, activities: 1 } });
+    render();
+    const row = screen.getByLabelText('English name of Mathematics').closest('tr')!;
+    await user.click(within(row).getByRole('button', { name: 'Delete' }));
+    const dialog = screen.getByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Still in use. Clear these first:');
+    expect(within(dialog).getByText('Grades: subject plan of 1 grade')).toBeInTheDocument();
+    expect(within(dialog).getByText('Period templates: 1 activity row')).toBeInTheDocument();
+    expect(within(dialog).queryByText(/Timetable/)).not.toBeInTheDocument();
+  });
+
   it('inline edit saves a changed short name and refuses to empty the only name', async () => {
     const user = userEvent.setup();
     render();

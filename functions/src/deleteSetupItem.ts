@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { DAY_INDEXES, paths, rowsFor, usageCount, type DeleteSetupItemReq, type DeleteSetupItemRes, type PlanItem, type SchoolContext } from '@sathiya/core';
+import { paths, setupUses, totalUses, type DeleteSetupItemReq, type DeleteSetupItemRes } from '@sathiya/core';
 import { FieldValue, type DocumentSnapshot, type QuerySnapshot } from 'firebase-admin/firestore';
 import { onCall } from 'firebase-functions/v2/https';
 import { auth, db } from './lib/admin';
@@ -13,27 +13,6 @@ import { latestYearEntries } from './lib/yearEntries';
 
 type Kind = DeleteSetupItemReq['kind'];
 const KINDS: Record<Kind, (sid: string) => string> = { teacher: paths.teachers, subject: paths.subjects, class: paths.classes, template: paths.templates, grade: paths.grades };
-
-const planUses = (plan: PlanItem[] | undefined, subjectId: string): number =>
-  (plan ?? []).filter((p) => (p.kind === 'subject' ? p.subjectId === subjectId : p.optionSubjectIds.includes(subjectId))).length;
-
-const activityUses = (ctx: SchoolContext, subjectId: string): number =>
-  ctx.templates.reduce<number>((n, t) => n + DAY_INDEXES.reduce<number>((m, d) => m + rowsFor(t, d).filter((r) => r.type === 'activity' && r.subjectId === subjectId).length, 0), 0);
-
-// References outside entries that core usageCount does not see.
-function setupRefs(kind: Kind, id: string, ctx: SchoolContext): number {
-  switch (kind) {
-    case 'subject':
-      return ctx.grades.reduce((n, g) => n + planUses(g.plan, id), 0) + ctx.classes.reduce((n, c) => n + planUses(c.planOverride, id), 0) + activityUses(ctx, id);
-    case 'teacher':
-      return ctx.classes.filter((c) => c.classTeacherId === id).length;
-    case 'template':
-      return ctx.templates.some((t) => t.id === id && t.isDefault) ? 1 : 0;
-    case 'class':
-    case 'grade':
-      return 0;
-  }
-}
 
 const IN_LIMIT = 30;
 
@@ -54,7 +33,7 @@ async function deleteGrade(sid: string, id: string): Promise<DeleteSetupItemRes>
       years.docs.flatMap((y) => chunks.map((ids) => tx.get(db.collection(paths.entries(sid, y.id)).where('classIds', 'array-contains-any', ids)))),
     );
     const usedIn = new Set(snaps.flatMap((s) => s.docs.map((d) => d.ref.path))).size;
-    if (usedIn > 0) return { deleted: false, usedIn };
+    if (usedIn > 0) return { deleted: false, usedIn, uses: { slots: usedIn } };
     tx.delete(gradeRef);
     for (const c of classes.docs) tx.delete(c.ref);
     return { deleted: true, usedIn: 0 };
@@ -73,8 +52,9 @@ export const deleteSetupItem = onCall(callOpts, async (req): Promise<DeleteSetup
   if (!snap.exists) fail('not-found', 'invalid', `Unknown ${kind}`);
 
   const [ctx, entries] = await Promise.all([loadContext(sid), kind === 'template' ? Promise.resolve([]) : latestYearEntries(sid)]);
-  const usedIn = usageCount(kind, id, ctx, entries) + setupRefs(kind, id, ctx);
-  if (usedIn > 0) return { deleted: false, usedIn };
+  const uses = setupUses(kind, id, ctx, entries);
+  const usedIn = totalUses(uses);
+  if (usedIn > 0) return { deleted: false, usedIn, uses };
 
   if (kind !== 'teacher') {
     await ref.delete();
