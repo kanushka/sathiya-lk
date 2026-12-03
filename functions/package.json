@@ -14,6 +14,9 @@
     "firebase-admin": "^14.5.1",
     "firebase-functions": "^7.4.0"
   },
+  "overrides": {
+    "websocket-driver": "^0.8.2"
+  },
   "devDependencies": {
     "@types/node": "^22.20.5",
     "esbuild": "^0.28.2",
