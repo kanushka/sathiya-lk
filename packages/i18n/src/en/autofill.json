@@ -106,6 +106,12 @@
     "discard": "Discard",
     "save": "Save",
     "saving": "Saving…",
+    "confirm": {
+      "title": "Save with lessons left out?",
+      "body_one": "Existing lessons will be replaced, but {{count}} item cannot be placed. Those classes will have gaps until you fill them by hand.",
+      "body_other": "Existing lessons will be replaced, but {{count}} items cannot be placed. Those classes will have gaps until you fill them by hand.",
+      "save": "Save anyway"
+    },
     "saved_one": "Auto-fill saved {{count}} lesson.",
     "saved_other": "Auto-fill saved {{count}} lessons.",
     "clash": "The timetable changed since you generated this — run again.",

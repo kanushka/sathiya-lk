@@ -12,6 +12,7 @@ import { ApiError, isSchoolDisabled } from '../../lib/callable';
 import { useReadOnly } from '../../ui/AdminLayout';
 import { Alert } from '../../ui/Alert';
 import { Button } from '../../ui/Button';
+import { Modal } from '../../ui/Modal';
 import { PageHeader } from '../../ui/PageHeader';
 import { tabId, tabPanelId, Tabs } from '../../ui/Tabs';
 import { useToast } from '../../ui/Toast';
@@ -65,6 +66,8 @@ export function PreviewPage({
   const [edits, setEdits] = useState<Map<string, string>>(new Map());
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<SaveError | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const leftOut = result.unplaced.filter((u) => u.missing > 0).length;
   const stale = edits.size > 0;
 
   const { kept, added } = useMemo(() => {
@@ -108,7 +111,13 @@ export function PreviewPage({
 
   const edited = (): Allocation[] => result.allocation.filter((a) => edits.has(allocationKey(a))).map((a) => ({ ...a, teacherId: edits.get(allocationKey(a))! }));
 
+  function requestSave() {
+    if (result.deleteEntryIds.length > 0 && leftOut > 0) setConfirming(true);
+    else void save();
+  }
+
   async function save() {
+    setConfirming(false);
     if (result.drafts.length > APPLY_AUTOFILL_MAX_ITEMS || result.deleteEntryIds.length > APPLY_AUTOFILL_MAX_ITEMS) {
       setError({ kind: 'tooMany' });
       return;
@@ -211,11 +220,27 @@ export function PreviewPage({
           (pending ? (
             <LockedButton>{t('preview.save')}</LockedButton>
           ) : (
-            <Button variant="primary" onClick={save} disabled={stale || saving || error?.kind === 'partial'} loading={saving} loadingLabel={t('preview.saving')}>
+            <Button variant="primary" onClick={requestSave} disabled={stale || saving || error?.kind === 'partial'} loading={saving} loadingLabel={t('preview.saving')}>
               {t('preview.save')}
             </Button>
           ))}
       </div>
+      <Modal
+        open={confirming}
+        title={t('preview.confirm.title')}
+        width={460}
+        onClose={() => setConfirming(false)}
+        footer={
+          <>
+            <Button onClick={() => setConfirming(false)}>{t('buttons.cancel', { ns: 'common' })}</Button>
+            <Button variant="primary" onClick={() => void save()}>
+              {t('preview.confirm.save')}
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-ink-soft">{t('preview.confirm.body', { count: leftOut })}</p>
+      </Modal>
     </div>
   );
 }

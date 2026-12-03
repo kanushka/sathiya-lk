@@ -39,6 +39,11 @@ function makeApi(apply: TimetableApi['applyAutoFill'] = vi.fn(async () => ({ wri
   return { saveEntry: vi.fn(), deleteEntry: vi.fn(), applyAutoFill: apply };
 }
 
+async function saveAnyway() {
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save anyway' }));
+}
+
 function setup(api = makeApi(), res: SolveResult = result, context: SchoolContext = ctx) {
   const onRerun = vi.fn();
   const onTryAgain = vi.fn();
@@ -128,15 +133,39 @@ describe('PreviewPage', () => {
 
   it('Save calls applyAutoFill with drafts and deleteEntryIds', async () => {
     const { api } = setup();
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await saveAnyway();
     expect(api.applyAutoFill).toHaveBeenCalledWith({ schoolId: 'siripura', yearId: 'y-2026', deleteEntryIds: ['e-6b-0-1'], drafts: [draft] });
     expect(await screen.findByText('class view')).toBeInTheDocument();
     expect(screen.getByText('Auto-fill saved 1 lesson.')).toBeInTheDocument();
   });
 
+  it('asks before saving a replace that leaves lessons out, and Cancel saves nothing', async () => {
+    const { api } = setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText(/1 item cannot be placed/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(api.applyAutoFill).not.toHaveBeenCalled();
+  });
+
+  it('saves without asking when everything is placed', async () => {
+    const { api } = setup(makeApi(), { ...result, unplaced: [] });
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(api.applyAutoFill).toHaveBeenCalled();
+  });
+
+  it('saves without asking when nothing is replaced', async () => {
+    const { api } = setup(makeApi(), { ...result, deleteEntryIds: [] });
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(api.applyAutoFill).toHaveBeenCalled();
+  });
+
   it('offers a re-run when the timetable changed', async () => {
     const { onRerun } = setup(makeApi(vi.fn(async () => Promise.reject(new ApiError('clash', 'clash', { conflicts: [] })))));
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await saveAnyway();
     expect(await screen.findByText(/The timetable changed since you generated this/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Run again' }));
     expect(onRerun).toHaveBeenCalledWith([]);
@@ -144,7 +173,7 @@ describe('PreviewPage', () => {
 
   it('shows the busy message', async () => {
     setup(makeApi(vi.fn(async () => Promise.reject(new ApiError('busy', 'busy')))));
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await saveAnyway();
     expect(await screen.findByText(/Someone else is saving/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
   });
@@ -173,14 +202,14 @@ describe('PreviewPage', () => {
 
   it('offers a re-run when an entry to replace is gone', async () => {
     const { onRerun } = setup(makeApi(vi.fn(async () => Promise.reject(new ApiError('clash', 'gone', { stale: true })))));
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await saveAnyway();
     await userEvent.click(await screen.findByRole('button', { name: 'Run again' }));
     expect(onRerun).toHaveBeenCalledWith([]);
   });
 
   it('after a partial save, blocks Save and offers fill-around', async () => {
     const { onFillAround } = setup(makeApi(vi.fn(async () => Promise.reject(new ApiError('invalid', 'part-way', { written: 2, deleted: 1 })))));
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await saveAnyway();
     expect(await screen.findByText(/Saving stopped part-way/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Back to options' }));
@@ -189,7 +218,7 @@ describe('PreviewPage', () => {
 
   it('refuses to save more lessons than one save allows', async () => {
     const { api } = setup(makeApi(), { ...result, drafts: Array.from({ length: 3001 }, () => draft) });
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await saveAnyway();
     expect(await screen.findByText(/Too many lessons to save at once/)).toBeInTheDocument();
     expect(api.applyAutoFill).not.toHaveBeenCalled();
   });
