@@ -29,6 +29,21 @@ describe('subjects page', () => {
     expect(within(screen.getByTestId('page-header')).getAllByRole('button').map((b) => b.textContent)).toEqual(['Load standard Sri Lankan list', 'Import', '+ Add subject']);
   });
 
+  it('search filters by English, Sinhala or short name and shows a no-match state', async () => {
+    const user = userEvent.setup();
+    render();
+    const box = screen.getByRole('searchbox', { name: 'Search subjects' });
+    await user.type(box, 'buddh');
+    expect(screen.getByDisplayValue('Buddhism')).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('Music')).not.toBeInTheDocument();
+    await user.clear(box);
+    await user.type(box, 'සංගීත');
+    expect(screen.getByDisplayValue('Music')).toBeInTheDocument();
+    await user.clear(box);
+    await user.type(box, 'zzz');
+    expect(screen.getByText('No subjects match your search')).toBeInTheDocument();
+  });
+
   it('add requires an English or a Sinhala name', async () => {
     const user = userEvent.setup();
     render();
