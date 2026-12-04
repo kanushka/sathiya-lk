@@ -4,12 +4,17 @@ import { expect, test } from '@playwright/test';
 import { ADMIN } from '../../scripts/seed';
 import { loginAdmin } from '../helpers';
 
-const analyticsHost = /googletagmanager\.com|google-analytics\.com|analytics\.google\.com|firebase\.googleapis\.com\/v1alpha\/projects\/-\/apps\/.*\/webConfig/;
+const analyticsHost = /(^|\.)(googletagmanager\.com|google-analytics\.com|analytics\.google\.com)$/;
+
+function isAnalytics(raw: string): boolean {
+  const { hostname, pathname } = new URL(raw);
+  return analyticsHost.test(hostname) || (hostname === 'firebase.googleapis.com' && pathname.endsWith('/webConfig'));
+}
 
 test('e2e runs never load analytics or ask for consent', async ({ page }) => {
   const hits: string[] = [];
   page.on('request', (req) => {
-    if (analyticsHost.test(req.url())) hits.push(req.url());
+    if (isAnalytics(req.url())) hits.push(req.url());
   });
 
   await page.goto('/login');

@@ -135,6 +135,39 @@ describe('setConsent', () => {
     expect(ga.setAnalyticsCollectionEnabled).toHaveBeenLastCalledWith({ id: 'analytics' }, false);
   });
 
+  it('abandons a start when consent is withdrawn mid-way', async () => {
+    stubProd();
+    setConsent('granted');
+    setConsent('denied');
+    await flush();
+    expect(ga.getAnalytics).not.toHaveBeenCalled();
+    setConsent('granted');
+    await flush();
+    expect(ga.getAnalytics).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears a stored grant when a denial cannot be saved', () => {
+    localStorage.setItem(CONSENT_KEY, 'granted');
+    const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
+    setConsent('denied');
+    set.mockRestore();
+    expect(localStorage.getItem(CONSENT_KEY)).toBeNull();
+    expect(readConsent()).toBe('denied');
+  });
+
+  it('follows a choice made in another tab', async () => {
+    stubProd();
+    setConsent('granted');
+    await flush();
+    localStorage.setItem(CONSENT_KEY, 'denied');
+    window.dispatchEvent(new StorageEvent('storage', { key: CONSENT_KEY, newValue: 'denied' }));
+    await flush();
+    expect(readConsent()).toBe('denied');
+    expect(ga.setAnalyticsCollectionEnabled).toHaveBeenLastCalledWith({ id: 'analytics' }, false);
+  });
+
   it('never starts analytics outside production', async () => {
     setConsent('granted');
     await flush();

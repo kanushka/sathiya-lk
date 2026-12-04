@@ -28,12 +28,14 @@ export const analyticsEnabled = (): boolean =>
 
 let memory: Consent | null = null;
 
+const parse = (v: string | null): Consent | null => (v === 'granted' || v === 'denied' ? v : null);
+
 export function readConsent(): Consent | null {
+  if (memory) return memory;
   try {
-    const v = localStorage.getItem(CONSENT_KEY);
-    return v === 'granted' || v === 'denied' ? v : memory;
+    return parse(localStorage.getItem(CONSENT_KEY));
   } catch {
-    return memory;
+    return null;
   }
 }
 
@@ -49,7 +51,11 @@ let instance: Promise<Analytics | null> | null = null;
 
 async function start(): Promise<Analytics | null> {
   const mod = await import('firebase/analytics');
-  if (!(await mod.isSupported())) return null;
+  const supported = await mod.isSupported();
+  if (!supported || readConsent() !== 'granted') {
+    instance = null;
+    return null;
+  }
   mod.setConsent({
     analytics_storage: 'granted',
     ad_storage: 'denied',
@@ -81,12 +87,31 @@ export function setConsent(choice: Consent): void {
   try {
     localStorage.setItem(CONSENT_KEY, choice);
   } catch {
-    // Storage blocked: the choice lasts for this page view only.
+    // A stale stored grant must not outlive a denial on reload.
+    try {
+      if (choice === 'denied') localStorage.removeItem(CONSENT_KEY);
+    } catch {
+      // Storage blocked: the choice lasts for this page view only.
+    }
   }
   reopened = false;
+  apply(choice);
+  notify();
+}
+
+function apply(choice: Consent): void {
   if (instance) toggle(choice === 'granted');
   else if (choice === 'granted' && analyticsEnabled()) instance = start().catch(() => null);
-  notify();
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key !== CONSENT_KEY) return;
+    const choice = parse(e.newValue);
+    memory = choice;
+    apply(choice ?? 'denied');
+    notify();
+  });
 }
 
 export function reopenConsent(from?: HTMLElement): void {
