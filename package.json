@@ -10,6 +10,7 @@
     "build": "pnpm -r --if-present build",
     "build:staging": "pnpm --filter app build:staging && pnpm --filter web build:staging",
     "test": "vitest run --passWithNoTests",
+    "test:coverage": "vitest run --coverage",
     "test:emulators": "pnpm --filter functions build && firebase emulators:exec --only auth,firestore,storage,functions --project sathiya-lk \"pnpm --filter functions --if-present test && pnpm --filter rules --if-present test\"",
     "lint": "pnpm -r --if-present lint",
     "typecheck": "pnpm -r --if-present typecheck",
@@ -25,6 +26,7 @@
   },
   "devDependencies": {
     "@sathiya/core": "workspace:*",
+    "@vitest/coverage-v8": "^5.1.1",
     "firebase-admin": "^14.5.1",
     "firebase-tools": "^15.37.0",
     "tsx": "^4.19.0",
