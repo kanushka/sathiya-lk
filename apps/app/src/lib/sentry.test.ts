@@ -4,7 +4,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const init = vi.fn();
-vi.mock('@sentry/react', () => ({ init, reactErrorHandler: vi.fn() }));
+vi.mock('@sentry/react', () => ({
+  init,
+  reactErrorHandler: vi.fn(),
+  wrapCreateBrowserRouterV7: (f: unknown) => f,
+  reactRouterV7BrowserTracingIntegration: vi.fn(() => ({ name: 'tracing' })),
+  consoleLoggingIntegration: vi.fn(() => ({ name: 'logs' })),
+  replayIntegration: vi.fn((o: unknown) => ({ name: 'replay', o })),
+}));
 
 const { initSentry } = await import('./sentry');
 
@@ -31,6 +38,23 @@ describe('initSentry', () => {
         dataCollection: { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [], urlQueryParams: false },
       }),
     );
+  });
+
+  it('samples 10% of traces and replays only error sessions, fully masked', () => {
+    initSentry(env({ VITE_SENTRY_DSN: 'https://k@o.ingest.sentry.io/1' }));
+    expect(init).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tracesSampleRate: 0.1,
+        replaysSessionSampleRate: 0,
+        replaysOnErrorSampleRate: 1.0,
+        integrations: expect.arrayContaining([{ name: 'replay', o: { maskAllText: true, maskAllInputs: true, blockAllMedia: true } }]),
+      }),
+    );
+  });
+
+  it('tags local dev as development and traces everything', () => {
+    initSentry(env({ VITE_SENTRY_DSN: 'https://k@o.ingest.sentry.io/1', DEV: true }));
+    expect(init).toHaveBeenCalledWith(expect.objectContaining({ environment: 'development', tracesSampleRate: 1.0 }));
   });
 
   it('defaults the environment to production', () => {

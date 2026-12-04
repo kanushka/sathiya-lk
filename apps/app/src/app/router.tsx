@@ -4,7 +4,8 @@
 import { schoolIds } from '@sathiya/core';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, Outlet, createBrowserRouter, useParams, type RouteObject } from 'react-router-dom';
+import { Link, Navigate, Outlet, useParams, type RouteObject } from 'react-router-dom';
+import { sentryCreateBrowserRouter } from '../lib/sentry';
 import { AdminLayout } from '../ui/AdminLayout';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
@@ -211,4 +212,4 @@ export function buildRoutes(featureRoutes: RouteObject[]): RouteObject[] {
   ];
 }
 
-export const router = createBrowserRouter([{ errorElement: <RouteError />, children: buildRoutes(collectFeatureRoutes()) }]);
+export const router = sentryCreateBrowserRouter([{ errorElement: <RouteError />, children: buildRoutes(collectFeatureRoutes()) }]);
