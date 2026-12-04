@@ -90,3 +90,10 @@ jobs:
           export GOOGLE_APPLICATION_CREDENTIALS="$key"
           pnpm exec firebase deploy -P default --only hosting:app --non-interactive
           pnpm exec firebase deploy -P default --only hosting:web,functions,firestore,storage --non-interactive
+      - name: Smoke-check live sites
+        run: |
+          for url in https://sathiya-lk.web.app/ https://sathiya-lk.web.app/favicon.svg https://sathiya-lk-portal.web.app/ https://sathiya-lk-portal.web.app/favicon.svg; do
+            code="$(curl -s -o /dev/null -w '%{http_code}' "$url")"
+            echo "$url $code"
+            [ "$code" = "200" ] || { echo "Live site check failed for $url" >&2; exit 1; }
+          done
