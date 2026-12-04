@@ -14,6 +14,7 @@ import { allocationKey } from './AllocationTab';
 import { OptionsStep } from './OptionsStep';
 import { PreviewPage } from './PreviewPage';
 import { ReadinessList } from './ReadinessList';
+import { SolvingChips } from './SolvingChips';
 import { useSolver } from './useSolver';
 
 type Step = 'readiness' | 'options' | 'solve';
@@ -101,6 +102,7 @@ function Flow() {
       <section role="status" className="rounded-xl border border-line bg-white p-4">
         <h2 className="m-0 text-base font-bold text-ink">{t('running.title')}</h2>
         <p className="m-0 mt-1 text-sm text-ink-soft">{t('running.hint')}</p>
+        <SolvingChips subjects={ctx.subjects} best={unplaced} />
         {solver.progress ? (
           <p className="m-0 mt-3 text-sm text-ink">
             <span>{t('running.attempt', { attempt: solver.progress.attempt })}</span>
