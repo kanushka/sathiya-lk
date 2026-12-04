@@ -28,6 +28,7 @@ export * from './subjectClasses';
 export * from './remap';
 export * from './templateValidate';
 export * from './publish';
+export * from './exportSheet';
 export * from './now';
 export * from './pin';
 export * from './units';

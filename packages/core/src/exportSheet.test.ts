@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Kanushka Gayan
+
+import { describe, expect, it } from 'vitest';
+import { chooseSnapshots, timetableSheets, uniqueSheetNames, type SheetCell, type SheetOptions, type SheetText } from './exportSheet';
+import { C, ctx, entries, T } from './fixtures';
+import { buildSnapshots } from './publish';
+import type { Year } from './types';
+
+const year: Year = { id: 'y-2026', label: '2026', status: 'draft' };
+const snaps = buildSnapshots(ctx, entries, year);
+
+const text: SheetText = {
+  days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+  period: 'Period',
+  classTitle: (g, n) => `Grade ${g} · ${n}`,
+  teacherTitle: (n, id) => `${n} · ${id}`,
+  subtitle: (y) => `Timetable ${y}`,
+  classTeacher: (n) => `Class teacher ${n}`,
+  interval: (s, e) => `Interval · ${s} – ${e}`,
+  group: 'Group',
+  groupWith: (c) => `Group · with ${c}`,
+  joined: (c) => `⧉ ${c}`,
+  joinedWithTeacher: (c, t) => `⧉ ${c} · ${t}`,
+  cellTime: (s, t) => `${s} · ${t}`,
+};
+const en: SheetOptions = { lang: 'en', text, subjects: ctx.subjects };
+
+const texts = (row: (SheetCell | null)[] | undefined) => (row ?? []).map((c) => c?.text ?? null);
+
+describe('chooseSnapshots', () => {
+  it('picks all classes in grade then name order', () => {
+    const r = chooseSnapshots(snaps, { kind: 'classes' });
+    expect(r.teachers).toEqual([]);
+    expect(r.classes.map((c) => c.className)).toEqual(['1A', '6A', '6B', '6C', '12A']);
+  });
+
+  it('picks all teachers by name', () => {
+    const r = chooseSnapshots(snaps, { kind: 'teachers' });
+    expect(r.classes).toEqual([]);
+    expect(r.teachers).toHaveLength(ctx.teachers.length);
+    const names = r.teachers.map((t) => t.name);
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+  });
+
+  it('picks classes of the chosen grades', () => {
+    expect(chooseSnapshots(snaps, { kind: 'grades', grades: [6, 12] }).classes.map((c) => c.className)).toEqual(['6A', '6B', '6C', '12A']);
+    expect(chooseSnapshots(snaps, { kind: 'grades', grades: [] }).classes).toEqual([]);
+  });
+
+  it('picks the chosen teachers', () => {
+    const r = chooseSnapshots(snaps, { kind: 'someTeachers', teacherIds: [T.perera, T.rizan] });
+    expect(r.classes).toEqual([]);
+    expect(r.teachers.map((t) => t.teacherId).sort()).toEqual([T.perera, T.rizan].sort());
+  });
+});
+
+describe('timetableSheets', () => {
+  const pick = (classIds: string[]) => ({ classes: snaps.classes.filter((c) => classIds.includes(c.classId)), teachers: [] });
+
+  it('lays a class out like the print sheet: header, days across, periods and interval down', () => {
+    const [sheet] = timetableSheets(pick([C.c6b]), en);
+    expect(sheet!.name).toBe('6B');
+    const rows = sheet!.rows;
+    expect(rows[0]![0]).toEqual({ text: 'Siripura Central College', kind: 'school', span: 6 });
+    expect(rows[1]![0]!.text).toBe('Grade 6 · 6B');
+    expect(rows[2]![0]!.text).toBe('Timetable 2026 · Class teacher Mrs. N. Perera');
+    expect(rows[3]).toEqual([]);
+    expect(texts(rows[4])).toEqual(['Period', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']);
+    expect(rows).toHaveLength(5 + 9);
+    expect(rows[5]![0]!.text).toBe('1\n07:45–08:30');
+    expect(rows[9]![0]).toEqual({ text: 'Interval · 10:30 – 10:50', kind: 'band', span: 6 });
+    expect(rows[9]!.slice(1)).toEqual([null, null, null, null, null]);
+    expect(rows[10]![0]!.text).toBe('5\n10:50–11:30');
+  });
+
+  it('uses full subject names and the teacher in class cells', () => {
+    const rows = timetableSheets(pick([C.c6b]), en)[0]!.rows;
+    expect(rows[5]![1]).toEqual({ text: 'Mathematics\nMrs. N. Perera', kind: 'lesson', fill: '#D4ECEA' });
+  });
+
+  it('shows a group by its name and the classes it joins', () => {
+    const rows = timetableSheets(pick([C.c6b]), en)[0]!.rows;
+    expect(rows[6]![3]!.text).toBe('Religion\nGroup · with 6A');
+  });
+
+  it('leaves empty slots free and missing days blank', () => {
+    const sixC = timetableSheets(pick([C.c6c]), en)[0]!.rows;
+    const last = sixC[sixC.length - 1]!;
+    expect(last[1]).toEqual({ text: '', kind: 'free' });
+    expect(last[5]).toEqual({ text: '', kind: 'none' });
+  });
+
+  it('writes Sinhala names when the language is Sinhala', () => {
+    const rows = timetableSheets(pick([C.c6b]), { ...en, lang: 'si' })[0]!.rows;
+    expect(rows[0]![0]!.text).toBe('සිරිපුර මධ්‍ය විද්‍යාලය');
+    expect(rows[5]![1]!.text.split('\n')[0]).toBe('ගණිතය');
+  });
+
+  it('builds teacher sheets with class and full subject name', () => {
+    const perera = snaps.teachers.filter((t) => t.teacherId === T.perera);
+    const [sheet] = timetableSheets({ classes: [], teachers: perera }, en);
+    expect(sheet!.name).toBe(`${perera[0]!.name} (${perera[0]!.staffId})`.slice(0, 31));
+    expect(sheet!.rows[1]![0]!.text).toBe(`${perera[0]!.name} · ${perera[0]!.staffId}`);
+    expect(sheet!.rows[5]![1]).toEqual({ text: '6B\nMathematics', kind: 'lesson', fill: '#D4ECEA' });
+  });
+
+  it('puts classes first, then teachers', () => {
+    const sheets = timetableSheets({ classes: snaps.classes.slice(0, 2), teachers: snaps.teachers.slice(0, 1) }, en);
+    expect(sheets).toHaveLength(3);
+    expect(sheets[2]!.rows[1]![0]!.kind).toBe('title');
+  });
+});
+
+describe('uniqueSheetNames', () => {
+  it('drops characters Excel refuses and keeps names within 31', () => {
+    const [a, b] = uniqueSheetNames([{ base: 'A/L: Science [1]?' }, { base: 'Mrs. Kumudu Wickramasinghe-Jayawardena', suffix: 'SCC-0001' }]);
+    expect(a).toBe('A L Science 1');
+    expect(b!.length).toBeLessThanOrEqual(31);
+    expect(b!.endsWith(' (SCC-0001)')).toBe(true);
+  });
+
+  it('numbers repeats, ignoring case', () => {
+    expect(uniqueSheetNames([{ base: '6A' }, { base: '6a' }, { base: '6A' }])).toEqual(['6A', '6a 2', '6A 3']);
+  });
+
+  it('falls back when a name is empty', () => {
+    expect(uniqueSheetNames([{ base: '???' }])).toEqual(['Sheet 1']);
+  });
+});
