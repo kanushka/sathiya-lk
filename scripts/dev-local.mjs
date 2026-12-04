@@ -94,7 +94,8 @@ if ((await run('seed', ['seed']).done) !== 0) await stop(1);
 run('app', ['--filter', 'app', 'exec', 'vite', '--port', String(APP_PORT), '--strictPort'], {
   env: { VITE_USE_EMULATORS: 'true', VITE_APPCHECK_SITE_KEY: '', VITE_WEB_URL: WEB_URL },
 });
-run('web', ['--filter', 'web', 'exec', 'astro', 'dev', '--port', String(WEB_PORT)], {
+// --ignore-lock stops astro from moving to the background when it detects an AI agent, which would end this script.
+run('web', ['--filter', 'web', 'exec', 'astro', 'dev', '--port', String(WEB_PORT), '--ignore-lock'], {
   env: { PUBLIC_APP_URL: APP_URL },
 });
 
