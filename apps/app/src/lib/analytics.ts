@@ -18,9 +18,20 @@ export interface AnalyticsEnv {
 // Firebase auth-action links carry a live reset code in the query string.
 const PRIVATE_PATHS = ['/auth/action'];
 
+function normalizePath(path: string): string {
+  let decoded = path;
+  try {
+    decoded = decodeURIComponent(path);
+  } catch {
+    // Malformed escapes: match the raw path.
+  }
+  return decoded.toLowerCase().replace(/\/{2,}/g, '/');
+}
+
 export function analyticsAllowed(env: AnalyticsEnv, nav: { webdriver?: boolean } | undefined, path = ''): boolean {
   if (!env.PROD) return false;
-  if (PRIVATE_PATHS.some((p) => path.startsWith(p))) return false;
+  const normalized = normalizePath(path);
+  if (PRIVATE_PATHS.some((p) => normalized.startsWith(p))) return false;
   if (env.VITE_FIREBASE_ENV === 'staging') return false;
   if (env.VITE_USE_EMULATORS === 'true') return false;
   if (nav?.webdriver) return false;
@@ -144,6 +155,7 @@ export function logSignUp(): void {
   void instance.then(async (analytics) => {
     if (!analytics) return;
     const { logEvent } = await import('firebase/analytics');
+    if (readConsent() !== 'granted' || !analyticsEnabled()) return;
     logEvent(analytics, 'sign_up', { method: 'register_school' });
   });
 }

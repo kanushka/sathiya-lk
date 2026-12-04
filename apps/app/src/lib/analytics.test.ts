@@ -65,6 +65,10 @@ describe('analyticsAllowed', () => {
 
   it('blocks the auth-action page, whose URL carries a reset code', () => {
     expect(analyticsAllowed(prod, {}, '/auth/action')).toBe(false);
+    expect(analyticsAllowed(prod, {}, '/AUTH/Action')).toBe(false);
+    expect(analyticsAllowed(prod, {}, '/auth/%61ction')).toBe(false);
+    expect(analyticsAllowed(prod, {}, '//auth//action')).toBe(false);
+    expect(analyticsAllowed(prod, {}, '/auth/action%E0')).toBe(false);
     expect(analyticsAllowed(prod, {}, '/login')).toBe(true);
   });
 
@@ -199,6 +203,16 @@ describe('logSignUp', () => {
     logSignUp();
     await flush();
     expect(ga.logEvent).toHaveBeenCalledWith({ id: 'analytics' }, 'sign_up', { method: 'register_school' });
+  });
+
+  it('sends nothing after consent is withdrawn', async () => {
+    stubProd();
+    setConsent('granted');
+    await flush();
+    setConsent('denied');
+    logSignUp();
+    await flush();
+    expect(ga.logEvent).not.toHaveBeenCalled();
   });
 
   it('sends nothing without consent', async () => {
