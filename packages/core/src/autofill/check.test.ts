@@ -54,8 +54,12 @@ describe('checkHard', () => {
     expect(rules(readyCtx, drafts.slice(0, 2)).filter(([r]) => r === 'over-target')).toEqual([]);
   });
 
-  it('detects first-slot not taken by the class teacher', () => {
-    expect(has(readyCtx, [d(0, 1, C.c6a, S.sinhala, T.ranasinghe)], 'first-slot', 0)).toBe(true);
+  it('detects first-slot not taken by a class teacher who holds a daily subject', () => {
+    expect(has(readyCtx, [d(0, 1, C.c6a, S.sinhala, T.ranasinghe), d(0, 2, C.c6a, S.maths, T.bandara)], 'first-slot', 0)).toBe(true);
+  });
+
+  it('frees the first slot when the class teacher holds no daily subject in the class', () => {
+    expect(rules(readyCtx, [d(0, 1, C.c6a, S.sinhala, T.ranasinghe)]).filter(([r]) => r === 'first-slot')).toEqual([]);
   });
 
   it('frees the first slot when the class teacher only teaches group options', () => {

@@ -32,30 +32,22 @@ function reasonText(u: Unplaced, ctx: SchoolContext, lang: Lang, t: TFunction<'a
       return { text: teacher ? t('unplaced.reason.subject-cap', { teacher }) : t('unplaced.reason.subject-cap-any'), fix: 'teachers' };
     case 'duplicate-option-teacher':
       return { text: t('unplaced.reason.duplicate-option-teacher'), fix: 'teachers' };
-    case 'class-teacher-no-daily-subject':
-      return { text: '', fix: 'teachers' };
   }
 }
 
-export function UnplacedTab({ ctx, unplaced, lang }: { ctx: SchoolContext; unplaced: Unplaced[]; lang: Lang }) {
+export function UnplacedItems({ ctx, items, lang, className = 'divide-line' }: { ctx: SchoolContext; items: Unplaced[]; lang: Lang; className?: string }) {
   const { t } = useTranslation('autofill');
   const { t: tc } = useTranslation('common');
   const base = useAdminBase();
-  if (unplaced.length === 0) return <p className="m-0 text-sm text-ink-soft">{t('unplaced.empty')}</p>;
   return (
-    <ul className="m-0 list-none divide-y divide-line p-0">
-      {unplaced.map((u, i) => {
-        const cls = ctx.classes.find((c) => c.id === u.classId);
+    <ul className={`m-0 list-none divide-y p-0 ${className}`}>
+      {items.map((u, i) => {
         const { text, fix } = reasonText(u, ctx, lang, t, tc);
         const missing = u.unit === 'minutes' ? formatAmount(u.missing, 'minutes', lang) : t('periods', { count: u.missing });
         const to = fix === 'class' ? `${base}/timetable/class/${u.classId}` : `${base}/${fix}`;
-        const classTeacher = ctx.teachers.find((x) => x.id === u.params['teacherId']);
-        const line =
-          u.reason === 'class-teacher-no-daily-subject'
-            ? t('unplaced.classTeacher', { class: cls?.name ?? u.classId, teacher: classTeacher ? teacherDisplayName(classTeacher, lang) : '' })
-            : `${t('unplaced.line', { class: cls?.name ?? u.classId, item: itemLabel(ctx, u.classId, u.planKey, lang), missing })} ${text}`;
+        const line = `${t('unplaced.line', { item: itemLabel(ctx, u.classId, u.planKey, lang), missing })} ${text}`;
         return (
-          <li key={`${u.classId}|${u.planKey}|${i}`} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2 text-sm text-ink">
+          <li key={`${u.planKey}|${i}`} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2 text-sm text-ink">
             <span className="min-w-0">{line}</span>
             <Link to={to} target="_blank" rel="noopener" className="shrink-0 font-semibold text-brand">
               {t(`unplaced.fix.${fix}`)}
@@ -64,5 +56,28 @@ export function UnplacedTab({ ctx, unplaced, lang }: { ctx: SchoolContext; unpla
         );
       })}
     </ul>
+  );
+}
+
+export function UnplacedTab({ ctx, unplaced, lang }: { ctx: SchoolContext; unplaced: Unplaced[]; lang: Lang }) {
+  const { t } = useTranslation('autofill');
+  const { t: tt } = useTranslation('timetable');
+  if (unplaced.length === 0) return <p className="m-0 text-sm text-ink-soft">{t('unplaced.empty')}</p>;
+  const byClass = new Map<string, Unplaced[]>();
+  for (const u of unplaced) byClass.set(u.classId, [...(byClass.get(u.classId) ?? []), u]);
+  return (
+    <>
+      {[...byClass].map(([classId, items]) => {
+        const cls = ctx.classes.find((c) => c.id === classId);
+        const grade = cls && ctx.grades.find((g) => g.id === cls.gradeId);
+        const title = cls ? tt('classView.classOption', { grade: grade?.number ?? '', name: cls.name }) : classId;
+        return (
+          <section key={classId} className="mb-5">
+            <h3 className="mb-1 text-sm font-bold text-ink">{title}</h3>
+            <UnplacedItems ctx={ctx} items={items} lang={lang} />
+          </section>
+        );
+      })}
+    </>
   );
 }

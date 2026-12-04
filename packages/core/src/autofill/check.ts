@@ -6,7 +6,7 @@ import { findConflicts, withTeacherIds } from '../clash';
 import { DAYS, findClass, gradeOf, templateOf } from '../lookup';
 import { classPlacement } from '../progress';
 import { effectivePlan, entryPlanKey, planKey } from '../plan';
-import { isMinutes, staffingFor } from '../staffing';
+import { isDaily, isMinutes, staffingFor } from '../staffing';
 import { rowsFor, slotMinutes, toMinutes, windowOf } from '../time';
 import type { DayIndex, Entry, EntryDraft, PlanItem, SchoolClass, SchoolContext } from '../types';
 
@@ -21,10 +21,11 @@ function activityMinutesOn(cls: SchoolClass, ctx: SchoolContext, day: DayIndex, 
   return rowsFor(tpl, day).reduce((n, r) => (r.type === 'activity' && r.subjectId === subjectId ? n + toMinutes(r.end) - toMinutes(r.start) : n), 0);
 }
 
-function onlyGroupQualified(cls: SchoolClass, plan: PlanItem[], ctx: SchoolContext, gradeNumber: number): boolean {
-  const teacher = ctx.teachers.find((t) => t.id === cls.classTeacherId);
-  if (!teacher) return false;
-  return !plan.some((i) => i.kind === 'subject' && teachesSubject(teacher, i.subjectId, gradeNumber));
+function leadsDay(cls: SchoolClass, plan: PlanItem[], all: Entry[]): boolean {
+  const ct = cls.classTeacherId;
+  if (ct === undefined) return false;
+  const daily = new Set(plan.filter(isDaily).map((i) => i.subjectId));
+  return all.some((e) => e.groupKey === undefined && e.classIds.includes(cls.id) && e.lessons.some((l) => l.teacherId === ct && daily.has(l.subjectId)));
 }
 
 export function checkHard(ctx: SchoolContext, kept: Entry[], drafts: EntryDraft[]): HardViolation[] {
@@ -92,7 +93,7 @@ export function checkHard(ctx: SchoolContext, kept: Entry[], drafts: EntryDraft[
     }
 
     const ctId = cls.classTeacherId;
-    const freeFirst = mode === 'subjectTeachers' && onlyGroupQualified(cls, plan, ctx, grade.number);
+    const freeFirst = mode === 'subjectTeachers' && !leadsDay(cls, plan, all);
     for (const { d, i } of classDrafts) {
       if (d.period === 1 && windowOf(tpl, d.day, 1) !== null && ctId !== undefined && !freeFirst && !d.teacherIds.includes(ctId)) add('first-slot', i);
 

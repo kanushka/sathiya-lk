@@ -112,6 +112,20 @@ describe('AutoFillPage', () => {
     expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
   });
 
+  it('groups warnings with missing teachers first and unfinished setup last', () => {
+    mocked.result = {
+      blocking: [],
+      warnings: [
+        { code: 'teacher-no-subjects', ref: { kind: 'teacher', id: T.herath }, params: {} },
+        { code: 'capacity-short', ref: { kind: 'subject', id: S.maths }, params: { subjectId: S.maths, needed: 30, capacity: 20 } },
+        { code: 'no-qualified-teacher', ref: { kind: 'class', id: C.c6a }, params: { classId: C.c6a, grade: 6, subjectId: S.history } },
+      ],
+    };
+    setup();
+    const headings = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+    expect(headings).toEqual(['No teacher', 'Not enough teacher time', 'Unfinished setup']);
+  });
+
   it('shows the ready state with nothing to fix', () => {
     mocked.result = { blocking: [], warnings: [] };
     setup();
@@ -211,6 +225,7 @@ describe('AutoFillPage flow', () => {
     await user.click(screen.getByRole('button', { name: 'Generate timetable' }));
     const first = workers[0]!.posted[0]!;
     workers[0]!.emit({ type: 'done', result: resultFor(first) });
+    await user.click(screen.getByRole('tab', { name: 'Allocation' }));
     await pickOption(user, screen.getByRole('combobox', { name: /^Teacher for Mathematics in 6B/ }), /Bandara/);
     await user.click(screen.getByRole('button', { name: 'Re-run placement' }));
     const second = workers[1]!.posted[0]!;
@@ -229,6 +244,7 @@ describe('AutoFillPage flow', () => {
     await user.click(screen.getByRole('button', { name: 'Continue' }));
     await user.click(screen.getByRole('button', { name: 'Generate timetable' }));
     workers[0]!.emit({ type: 'done', result: resultFor(workers[0]!.posted[0]!) });
+    await user.click(screen.getByRole('tab', { name: 'Allocation' }));
     await pickOption(user, screen.getByRole('combobox', { name: /^Teacher for Mathematics in 6B/ }), /Bandara/);
     await user.click(screen.getByRole('button', { name: 'Re-run placement' }));
     expect(workers[1]!.posted[0]!.overrides).toHaveLength(1);
@@ -245,6 +261,7 @@ describe('AutoFillPage flow', () => {
     await user.click(screen.getByRole('button', { name: 'Generate timetable' }));
     const first = workers[0]!.posted[0]!;
     workers[0]!.emit({ type: 'done', result: resultFor(first) });
+    await user.click(screen.getByRole('tab', { name: 'Allocation' }));
     await pickOption(user, screen.getByRole('combobox', { name: /^Teacher for Mathematics in 6B/ }), /Bandara/);
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     const second = workers[1]!.posted[0]!;

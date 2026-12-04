@@ -67,7 +67,6 @@ describe('solve', () => {
     const dup = [S.buddhism, S.catholicism].map((subjectId) => ({ classId: cls.id, planKey: 'group:religion', subjectId, teacherId: other }));
     const r = solve({ ctx, entries: [], mode: fillAround, seed: 1, budgetMs: 0, now: once, overrides: [...daily, ...dup] });
     expect(r.unplaced).toContainEqual(expect.objectContaining({ classId: cls.id, planKey: 'group:religion', reason: 'duplicate-option-teacher' }));
-    expect(r.unplaced).toContainEqual(expect.objectContaining({ classId: cls.id, planKey: 'class-teacher', missing: 0, reason: 'class-teacher-no-daily-subject', params: { teacherId: cls.classTeacherId } }));
     expect(r.unplaced.some((u) => u.params['reason'] === 'unallocated')).toBe(false);
   });
 

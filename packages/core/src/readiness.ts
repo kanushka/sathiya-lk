@@ -13,7 +13,7 @@ export type ReadinessCode =
   | 'grade-no-classes' | 'class-no-teacher' | 'class-teacher-twice' | 'class-no-template' | 'plan-empty' | 'plan-zero-target'
   | 'teacher-no-subjects' | 'teacher-no-grades' | 'teacher-no-max'
   | 'plan-exceeds-template' | 'per-day-unbuildable' | 'no-qualified-teacher'
-  | 'no-specialist' | 'class-teacher-no-daily-subject' | 'class-teacher-wrong-grade'
+  | 'no-specialist' | 'class-teacher-wrong-grade'
   | 'capacity-short' | 'min-per-week-unreachable';
 
 export interface ReadinessIssue {
@@ -26,7 +26,7 @@ const CODE_ORDER: ReadinessCode[] = [
   'grade-no-classes', 'class-no-teacher', 'class-teacher-twice', 'class-no-template', 'plan-empty', 'plan-zero-target',
   'teacher-no-subjects', 'teacher-no-grades', 'teacher-no-max',
   'plan-exceeds-template', 'per-day-unbuildable', 'no-qualified-teacher',
-  'no-specialist', 'class-teacher-no-daily-subject', 'class-teacher-wrong-grade',
+  'no-specialist', 'class-teacher-wrong-grade',
   'capacity-short', 'min-per-week-unreachable',
 ];
 // Setup can be done in steps: a teacher may hold no lessons (principal, librarian), a grade may not have
@@ -144,18 +144,6 @@ export function readiness(ctx: SchoolContext, _entries: Entry[]): { blocking: Re
     if (mode !== 'subjectTeachers' && cls.classTeacherId !== undefined && hasTeacher(cls.classTeacherId)) {
       const ct = ctx.teachers.find((t) => t.id === cls.classTeacherId)!;
       if (!ct.grades.includes(grade.number)) add('class-teacher-wrong-grade', 'class', cls.id, { classId: cls.id, teacherId: ct.id, grade: grade.number });
-    }
-
-    if (mode === 'subjectTeachers' && hasTeacher(cls.classTeacherId)) {
-      const teacher = ctx.teachers.find((t) => t.id === cls.classTeacherId)!;
-      const daily = plan.filter((item) => item.kind === 'subject' && (isMinutes(item) ? item.perDay !== undefined : item.perWeek >= 5));
-      const subjectItems = plan.filter((item) => item.kind === 'subject');
-      const onlyGroups =
-        !subjectItems.some((item) => item.kind === 'subject' && teachesSubject(teacher, item.subjectId, grade.number)) &&
-        plan.some((item) => item.kind === 'group' && item.optionSubjectIds.some((id) => teachesSubject(teacher, id, grade.number)));
-      if (!onlyGroups && !daily.some((item) => item.kind === 'subject' && teachesSubject(teacher, item.subjectId, grade.number))) {
-        add('class-teacher-no-daily-subject', 'class', cls.id, { classId: cls.id, teacherId: teacher.id });
-      }
     }
 
     if (!template) continue;

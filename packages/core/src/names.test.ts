@@ -83,6 +83,7 @@ describe('teacherDisplayName', () => {
       expect(si).toContain(TEACHER_TITLE_LABELS.si[title]);
       expect(TEACHER_TITLE_LABELS.si[title].trim()).not.toBe('');
     }
+    expect(TEACHER_TITLE_LABELS.si.Ms).toBe('මහත්මිය');
     expect(teacherDisplayName({ name: 'Mrs. N. Perera' }, 'si')).toBe('Mrs. N. Perera');
     expect(teacherDisplayName({ name: 'N. Perera' }, 'si')).toBe('N. Perera');
   });

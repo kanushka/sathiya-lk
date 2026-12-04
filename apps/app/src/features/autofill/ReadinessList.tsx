@@ -18,7 +18,6 @@ const AREA: Record<ReadinessCode, Area> = {
   'class-no-template': 'grades',
   'plan-empty': 'grades',
   'plan-zero-target': 'grades',
-  'class-teacher-no-daily-subject': 'teachers',
   'class-teacher-wrong-grade': 'grades',
   'teacher-no-subjects': 'teachers',
   'teacher-no-grades': 'teachers',
@@ -32,6 +31,13 @@ const AREA: Record<ReadinessCode, Area> = {
 };
 
 const AREAS: Area[] = ['grades', 'teachers', 'templates'];
+
+type Urgency = 'noTeacher' | 'shortTeacher' | 'setup';
+
+const URGENCIES: Urgency[] = ['noTeacher', 'shortTeacher', 'setup'];
+
+const urgencyOf = (code: ReadinessCode): Urgency =>
+  code === 'no-qualified-teacher' || code === 'no-specialist' ? 'noTeacher' : code === 'capacity-short' ? 'shortTeacher' : 'setup';
 
 interface Entry {
   key: string;
@@ -110,8 +116,6 @@ function describe(entry: Entry, ctx: SchoolContext, lang: Lang, t: TFunction<'au
     case 'class-no-template':
     case 'plan-empty':
       return t(`messages.${issue.code}`, { class: cls() });
-    case 'class-teacher-no-daily-subject':
-      return t('messages.class-teacher-no-daily-subject', { class: cls(), teacher: teacherName(str('teacherId')) });
     case 'plan-zero-target':
       return t('messages.plan-zero-target', { classes: classList(), item: itemName(str('classId'), str('planKey')) });
     case 'class-teacher-twice':
@@ -163,33 +167,27 @@ function IssueItem({ entry }: { entry: Entry }) {
   );
 }
 
-export function ReadinessList({ issues, grouped }: { issues: ReadinessIssue[]; grouped: boolean }) {
+export function ReadinessList({ issues, groupBy }: { issues: ReadinessIssue[]; groupBy: 'area' | 'urgency' }) {
   const { t } = useTranslation('autofill');
-  if (!grouped) {
-    return (
-      <ul className="m-0 list-none divide-y divide-line p-0">
-        {groupIssues(issues).map((entry) => (
-          <IssueItem key={entry.key} entry={entry} />
-        ))}
-      </ul>
-    );
-  }
+  const sections =
+    groupBy === 'area'
+      ? AREAS.map((area) => ({ key: area, title: t(`groups.${area}`), items: groupIssues(issues.filter((i) => AREA[i.code] === area)) }))
+      : URGENCIES.map((u) => ({ key: u, title: t(`warnings.groups.${u}`), items: groupIssues(issues.filter((i) => urgencyOf(i.code) === u)) }));
+  const Heading = groupBy === 'area' ? 'h2' : 'h3';
   return (
     <>
-      {AREAS.map((area) => {
-        const items = groupIssues(issues.filter((i) => AREA[i.code] === area));
-        if (items.length === 0) return null;
-        return (
-          <section key={area} className="mb-5">
-            <h2 className="mb-1 text-base font-bold text-ink">{t(`groups.${area}`)}</h2>
+      {sections.map(({ key, title, items }) =>
+        items.length === 0 ? null : (
+          <section key={key} className="mb-5">
+            <Heading className={`mb-1 font-bold text-ink ${groupBy === 'area' ? 'text-base' : 'text-sm'}`}>{title}</Heading>
             <ul className="m-0 list-none divide-y divide-line p-0">
               {items.map((entry) => (
                 <IssueItem key={entry.key} entry={entry} />
               ))}
             </ul>
           </section>
-        );
-      })}
+        ),
+      )}
     </>
   );
 }
