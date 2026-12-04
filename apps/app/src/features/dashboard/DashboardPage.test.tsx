@@ -155,6 +155,22 @@ describe('dashboard while the school is pending review', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('disables Export to Excel with the same approval note', async () => {
+    const user = userEvent.setup();
+    renderWithSchool(<DashboardPage />, { ctx: { ...ctx, school: { ...ctx.school, status: 'pending' } }, entries });
+    const exportButton = screen.getByRole('button', { name: 'Export to Excel' });
+    expect(exportButton).toBeDisabled();
+    expect(exportButton).toHaveAccessibleDescription('Available after Sathiya approves your school.');
+    await user.click(exportButton);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('opens the export dialog for an active school', async () => {
+    const user = setup();
+    await user.click(screen.getByRole('button', { name: 'Export to Excel' }));
+    expect(screen.getByRole('dialog', { name: 'Export to Excel' })).toBeInTheDocument();
+  });
+
   it('keeps Publish enabled for an active school', () => {
     setup();
     expect(screen.getByRole('button', { name: 'Publish to teachers' })).toBeEnabled();
