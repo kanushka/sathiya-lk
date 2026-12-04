@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../app/AuthProvider';
+import { AnalyticsSettingsLink } from '../app/ConsentBanner';
 import { useMaybeLang } from '../app/LangProvider';
 import { useSchool, useYear } from '../app/SchoolProvider';
 import { SuperAdminLink } from '../features/superadmin/SuperAdminLink';
@@ -262,6 +263,10 @@ export function Sidebar({ basePath: baseProp, readOnly = false }: SidebarProps) 
           <Icon name="help" size={collapsed ? 20 : 18} />
           {!collapsed && t('sidebar.guides')}
         </a>
+        <AnalyticsSettingsLink
+          compact={collapsed}
+          className={cx(linkBase, collapsed ? 'h-11 w-11 justify-center' : 'gap-2.5 px-3 py-[9px]')}
+        />
         <SuperAdminLink
           compact={collapsed}
           className={cx(linkBase, collapsed ? 'h-11 w-11 justify-center' : 'gap-2.5 px-3 py-[9px]')}
