@@ -20,6 +20,7 @@ import { isUnverifiedPasswordUser, registerFailure } from './errors';
 import * as api from './api';
 import { defaultBrand, emptyAccount, emptySchool, gradeList, listedDraft, type AccountDraft, type BrandDraft, type SchoolDraft } from './model';
 import { toApiError } from '../../lib/callable';
+import { clearSignupSource, readSignupSource } from '../../lib/signupSource';
 
 type Step = 1 | 2 | 3;
 type Mode = 'entry' | 'listed' | 'registered' | 'unlisted';
@@ -163,6 +164,7 @@ export function RegisterPage() {
     let schoolId: string;
     try {
       const termsVersion = await api.currentTermsVersion();
+      const signup = readSignupSource();
       schoolId = await api.registerSchool({
         school: {
           type: school.type,
@@ -181,6 +183,7 @@ export function RegisterPage() {
         },
         adminName: account.adminName.trim(),
         acceptedTermsVersion: termsVersion,
+        ...(signup ? { signup } : {}),
       });
     } catch (err) {
       const failure = registerFailure(err);
@@ -207,6 +210,7 @@ export function RegisterPage() {
       return;
     }
 
+    clearSignupSource();
     await refreshClaims().catch(() => undefined);
     if (brand.logo) {
       try {

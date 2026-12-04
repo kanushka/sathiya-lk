@@ -86,6 +86,26 @@ describe('registerSchool', () => {
     expect(doc.createdAt).toBeGreaterThan(1);
   });
 
+  it('records the signup source, trimmed and limited to known keys', async () => {
+    const c = await signUp();
+    const before = Date.now();
+    const signup = { source: ' youtube ', campaign: 'tt2027', content: 'x'.repeat(300), referrer: 'www.youtube.com', medium: '  ', evil: 'x', at: 1 };
+    const req = schoolReq();
+    const school = { ...req.school, signup: { source: 'forged' } } as typeof req.school;
+    const { schoolId } = await c.call('registerSchool', { ...req, school, signup } as RegisterSchoolInput);
+    const doc = (await adminDb.doc(paths.school(schoolId)).get()).data()!;
+    expect(doc.signup).toEqual({ source: 'youtube', campaign: 'tt2027', content: 'x'.repeat(100), referrer: 'www.youtube.com', at: expect.any(Number) });
+    expect(doc.signup.at).toBeGreaterThanOrEqual(before);
+  });
+
+  it('leaves signup off when none or junk is sent', async () => {
+    for (const signup of [undefined, 'youtube', ['youtube'], { source: 42, medium: '' }]) {
+      const c = await signUp();
+      const { schoolId } = await c.call('registerSchool', { ...schoolReq(), signup } as RegisterSchoolInput);
+      expect((await adminDb.doc(paths.school(schoolId)).get()).get('signup')).toBeUndefined();
+    }
+  });
+
   it('requires the current terms version from platform/config', async () => {
     const c = await signUp();
     const config = adminDb.doc(paths.platform.config);
