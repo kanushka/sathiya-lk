@@ -69,7 +69,7 @@ const list: Guide[] = [
           },
           {
             title: 'Add your logo and colours',
-            body: 'Upload a square PNG or SVG logo (optional) and pick two school colours. The preview shows how timetables will look. Click "Next: your account".',
+            body: 'Upload a square PNG, JPEG or WebP logo up to 1 MB (optional) and pick two school colours. The preview shows how timetables will look. Click "Next: your account".',
             image: 'brand',
           },
           {
@@ -105,7 +105,7 @@ const list: Guide[] = [
           },
           {
             title: 'ලාංඡනය සහ වර්ණ එක් කරන්න',
-            body: 'සමචතුරස්‍ර PNG හෝ SVG ලාංඡනයක් උඩුගත කර (අනිවාර්ය නොවේ) පාසල් වර්ණ දෙකක් තෝරන්න. කාලසටහන් පෙනෙන ආකාරය පෙරදසුනේ දැකිය හැක. "ඊළඟ: ඔබේ ගිණුම" ක්ලික් කරන්න.',
+            body: '1 MB දක්වා සමචතුරස්‍ර PNG, JPEG හෝ WebP ලාංඡනයක් උඩුගත කර (අනිවාර්ය නොවේ) පාසල් වර්ණ දෙකක් තෝරන්න. කාලසටහන් පෙනෙන ආකාරය පෙරදසුනේ දැකිය හැක. "ඊළඟ: ඔබේ ගිණුම" ක්ලික් කරන්න.',
             image: 'brand',
           },
           {

@@ -87,12 +87,12 @@ test('register a school', async ({ page, lang, tutorial }) => {
 
   await expect(page.getByRole('heading', { name: t('brand.title') })).toBeVisible();
   await tut.say({
-    en: 'Step 2: add your school logo. This is optional. Use a square PNG or SVG.',
-    si: 'දෙවන පියවර: පාසල් ලාංඡනය එක් කරන්න. මෙය අනිවාර්ය නොවේ. සමචතුරස්‍ර PNG හෝ SVG එකක් භාවිත කරන්න.',
+    en: 'Step 2: add your school logo. This is optional. Use a square PNG, JPEG or WebP up to 1 MB.',
+    si: 'දෙවන පියවර: පාසල් ලාංඡනය එක් කරන්න. මෙය අනිවාර්ය නොවේ. 1 MB දක්වා සමචතුරස්‍ර PNG, JPEG හෝ WebP එකක් භාවිත කරන්න.',
   }, 2400);
   const chooser = page.waitForEvent('filechooser');
   await tut.click(page.getByRole('button', { name: t('logo.choose') }), 200);
-  await (await chooser).setFiles(new URL('../assets/demo-logo.svg', import.meta.url).pathname);
+  await (await chooser).setFiles(new URL('../assets/demo-logo.png', import.meta.url).pathname);
   await page.waitForTimeout(900);
 
   await tut.say({
