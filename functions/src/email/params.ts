@@ -5,7 +5,7 @@ import { defineString } from 'firebase-functions/params';
 // Override per project in functions/.env.<project>. functions/.env holds the same defaults so the CLI doesn't prompt for them.
 // `.value()` is empty when the code runs outside a deployed/emulated function (unit tests), so the defaults are applied here too.
 const DEFAULTS = {
-  MAIL_FROM: 'Sathiya <noreply@sathiya.kanushka.com>',
+  MAIL_FROM: 'Sathiya - සතිය <noreply@sathiya.kanushka.com>',
   MAIL_REPLY_TO: 'sathiya@kanushka.com',
   APP_URL: 'https://app.sathiya.kanushka.com',
   WEB_URL: 'https://sathiya.kanushka.com',

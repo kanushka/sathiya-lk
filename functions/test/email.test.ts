@@ -14,7 +14,7 @@ const APP_URL = 'https://app.sathiya.kanushka.com';
 const esc = (v: string) => v.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 const actionHref = (mode: string) =>
   new RegExp(`href="${esc(APP_URL)}/auth/action\\?mode=${mode}&amp;oobCode=[^"&]+&amp;apiKey=[^"&]+&amp;lang=en&amp;continueUrl=${esc(encodeURIComponent(`${APP_URL}/login`))}"`);
-const FROM = 'Sathiya <noreply@sathiya.kanushka.com>';
+const FROM = 'Sathiya - සතිය <noreply@sathiya.kanushka.com>';
 const REPLY_TO = 'sathiya@kanushka.com';
 
 const mailsTo = async (to: string) => (await adminDb.collection('mail').where('to', 'array-contains', to.toLowerCase()).get()).docs.map((d) => d.data());
