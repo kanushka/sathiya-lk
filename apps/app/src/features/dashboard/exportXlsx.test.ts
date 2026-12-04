@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { buildSnapshots, chooseSnapshots, timetableSheets } from '@sathiya/core';
+import { buildSnapshots, chooseSnapshots, timetableSheets, type SheetCell } from '@sathiya/core';
 import { ctx, entries } from '@sathiya/core/fixtures';
 import { createI18n } from '@sathiya/i18n';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readImportFile } from '../import/readFile';
 import { exportFileName, sheetText, timetableXlsx } from './exportXlsx';
 
@@ -34,6 +34,23 @@ describe('timetableXlsx', () => {
     const rows = read[0]!.rows.filter((r) => r.some((v) => v !== null));
     expect(rows[3]![1]).toBe('සඳුදා');
     expect(String(rows[4]![1]).split('\n')[0]).toBe('ගණිතය');
+  });
+});
+
+describe('row heights', () => {
+  it('makes room for a long subject name that wraps', async () => {
+    const written: { data: { height?: number }[][] }[][] = [];
+    vi.doMock('write-excel-file/browser', async (orig) => {
+      const real = await orig<typeof import('write-excel-file/browser')>();
+      return { default: ((sheets: never) => (written.push(sheets), real.default(sheets))) as unknown as typeof real.default };
+    });
+    const { timetableXlsx: write } = await import('./exportXlsx');
+    const lesson = (text: string): SheetCell => ({ text, kind: 'lesson' });
+    await write([{ name: 's', rows: [[lesson('Maths\nMrs. N. Perera')], [lesson('Information & Communication Technology\nMr. A. Jayasuriya')]] }]);
+    vi.doUnmock('write-excel-file/browser');
+    const [short, long] = written[0]![0]!.data;
+    expect(short![0]!.height).toBe(36);
+    expect(long![0]!.height).toBe(51);
   });
 });
 

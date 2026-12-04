@@ -58,14 +58,18 @@ function cell(c: SheetCell | null) {
   };
 }
 
+const DAY_WIDTH = 26;
+// A width-26 column fits about 24 characters before Excel wraps the line.
+const wrappedLines = (text: string) => text.split('\n').reduce((n, line) => n + Math.max(1, Math.ceil([...line].length / (DAY_WIDTH - 2))), 0);
+
 function rowHeight(row: (SheetCell | null)[]): number | undefined {
-  const lines = Math.max(0, ...row.map((c) => (c && c.kind !== 'school' && c.kind !== 'title' ? c.text.split('\n').length : 0)));
+  const lines = Math.max(0, ...row.map((c) => (c && !c.span ? wrappedLines(c.text) : 0)));
   return lines > 1 ? lines * 15 + 6 : undefined;
 }
 
 export async function timetableXlsx(sheets: TimetableSheet[]): Promise<Blob> {
   const { default: writeXlsxFile } = await import('write-excel-file/browser');
-  const columns = [{ width: 14 }, ...Array.from({ length: SHEET_COLUMNS - 1 }, () => ({ width: 26 }))];
+  const columns = [{ width: 14 }, ...Array.from({ length: SHEET_COLUMNS - 1 }, () => ({ width: DAY_WIDTH }))];
   return writeXlsxFile(
     sheets.map((s) => ({
       sheet: s.name,

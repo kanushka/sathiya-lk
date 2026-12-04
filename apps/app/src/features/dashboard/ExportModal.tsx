@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 import { buildSnapshots, chooseSnapshots, timetableSheets, type Entry, type ExportChoice, type Lang, type SchoolContext, type Year } from '@sathiya/core';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
@@ -29,6 +29,13 @@ export function ExportModal({ ctx, entries, year, onClose }: ExportModalProps) {
   const [grades, setGrades] = useState<string[]>([]);
   const [teacherIds, setTeacherIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
 
   const snaps = useMemo(() => buildSnapshots(ctx, entries, year), [ctx, entries, year]);
   const choice: ExportChoice =
@@ -49,7 +56,10 @@ export function ExportModal({ ctx, entries, year, onClose }: ExportModalProps) {
     setSaving(true);
     try {
       const sheets = timetableSheets(chosen, { lang, text: sheetText(i18n, lang), subjects: ctx.subjects });
-      downloadBlob(await timetableXlsx(sheets), exportFileName(year.label, chosen.classes.length ? 'classes' : 'teachers'));
+      const blob = await timetableXlsx(sheets);
+      // The dashboard unmounts this dialog when the school stops being active, so a late file is dropped.
+      if (!open.current) return;
+      downloadBlob(blob, exportFileName(year.label, chosen.classes.length ? 'classes' : 'teachers'));
       onClose();
     } catch {
       toast.show(t('export.failed'), 'error');

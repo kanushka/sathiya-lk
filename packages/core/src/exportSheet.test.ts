@@ -91,6 +91,16 @@ describe('timetableSheets', () => {
     expect(last[5]).toEqual({ text: '', kind: 'none' });
   });
 
+  it('adds each day\'s own time when a period runs at different times across the week', () => {
+    const sixB = snaps.classes.find((c) => c.classId === C.c6b)!;
+    const friday = sixB.rows[4].map((r) => (r.type === 'period' && r.start === '07:45' ? { ...r, start: '08:00', end: '08:45' } : r));
+    const rows = timetableSheets({ classes: [{ ...sixB, rows: { ...sixB.rows, 4: friday } }], teachers: [] }, en)[0]!.rows;
+    expect(rows[5]![0]!.text).toBe('1\n07:45–08:30');
+    expect(rows[5]![1]!.text).toBe('07:45–08:30\nMathematics\nMrs. N. Perera');
+    expect(rows[5]![5]!.text.split('\n')[0]).toBe('08:00–08:45');
+    expect(rows[6]![1]!.text.split('\n')[0]).toBe('Science');
+  });
+
   it('writes Sinhala names when the language is Sinhala', () => {
     const rows = timetableSheets(pick([C.c6b]), { ...en, lang: 'si' })[0]!.rows;
     expect(rows[0]![0]!.text).toBe('සිරිපුර මධ්‍ය විද්‍යාලය');
@@ -118,6 +128,10 @@ describe('uniqueSheetNames', () => {
     expect(a).toBe('A L Science 1');
     expect(b!.length).toBeLessThanOrEqual(31);
     expect(b!.endsWith(' (SCC-0001)')).toBe(true);
+  });
+
+  it('trims leading and trailing quotes, which Excel refuses', () => {
+    expect(uniqueSheetNames([{ base: "''6A'" }, { base: "'".repeat(5000) }])).toEqual(['6A', 'Sheet 2']);
   });
 
   it('numbers repeats, ignoring case', () => {

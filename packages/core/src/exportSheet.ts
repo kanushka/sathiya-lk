@@ -125,6 +125,7 @@ function grid(snap: Snap, opts: SheetOptions): (SheetCell | null)[][] {
       out.push([{ text: rowLabel(first), kind: 'band', span: SHEET_COLUMNS }, ...DAYS.map(() => null)]);
       continue;
     }
+    const sameTimes = !labelDay || present.every((p) => p.row.start === labelDay.row.start && p.row.end === labelDay.row.end);
     const line: (SheetCell | null)[] = [
       labelDay ? { text: `${periodNumber(rows[labelDay.d]!, i)}\n${labelDay.row.start}–${labelDay.row.end}`, kind: 'period' } : { text: '', kind: 'period' },
     ];
@@ -141,10 +142,11 @@ function grid(snap: Snap, opts: SheetOptions): (SheetCell | null)[][] {
       const cells = byKey.get(`${d}-${periodNumber(rows[d]!, i)}`) ?? [];
       const stacked = cells.length > 1;
       const fill = sameFill(cells);
+      const time = sameTimes ? [] : [`${row.start}–${row.end}`];
       line.push(
         cells.length === 0
-          ? { text: '', kind: 'free' }
-          : { text: cells.map((c) => lessonText(snap, c, row, stacked, opts, subjects)).join('\n\n'), kind: 'lesson', ...(fill ? { fill } : {}) },
+          ? { text: time.join(''), kind: 'free' }
+          : { text: [...time, cells.map((c) => lessonText(snap, c, row, stacked, opts, subjects)).join('\n\n')].join('\n'), kind: 'lesson', ...(fill ? { fill } : {}) },
       );
     }
     out.push(line);
@@ -175,8 +177,16 @@ function sheetRows(snap: Snap, opts: SheetOptions): (SheetCell | null)[][] {
 
 const NAME_MAX = 31;
 
+function trimQuotes(name: string): string {
+  let start = 0;
+  let end = name.length;
+  while (start < end && name[start] === "'") start++;
+  while (end > start && name[end - 1] === "'") end--;
+  return name.slice(start, end);
+}
+
 function cleanName(raw: string): string {
-  return raw.replace(/[:\\/?*[\]]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^'+|'+$/g, '');
+  return trimQuotes(raw.replace(/[:\\/?*[\]]/g, ' ').replace(/\s+/g, ' ').trim());
 }
 
 function fit(base: string, suffix: string): string {
