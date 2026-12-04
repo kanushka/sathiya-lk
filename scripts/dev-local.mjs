@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 import { spawn } from 'node:child_process';
-import { closeSync, constants, ftruncateSync, openSync, readFileSync, rmSync, writeSync } from 'node:fs';
+import { closeSync, constants, existsSync, ftruncateSync, openSync, readFileSync, rmSync, writeSync } from 'node:fs';
 
 const APP_PORT = 5173;
 const WEB_PORT = 4321;
 const APP_URL = `http://localhost:${APP_PORT}`;
 const WEB_URL = `http://localhost:${WEB_PORT}`;
+const PROD_DATA = process.argv.includes('--prod');
+const PROD_DIR = '.emulator-data/prod';
 const children = [];
 let stopping = false;
 
@@ -84,17 +86,23 @@ if ((await run('build', ['--filter', 'functions', 'build']).done) !== 0) await s
 
 let ready;
 const emulatorsReady = new Promise((r) => (ready = r));
-run('emu', ['exec', 'firebase', 'emulators:start', '--only', 'auth,firestore,storage,functions', '--project', 'sathiya-lk'], {
+if (PROD_DATA && !existsSync(PROD_DIR)) {
+  console.error(`${PROD_DIR} is missing. Run pnpm clone:prod first.`);
+  await stop(1);
+}
+const emuArgs = ['exec', 'firebase', 'emulators:start', '--only', 'auth,firestore,storage,functions', '--project', 'sathiya-lk'];
+if (PROD_DATA) emuArgs.push('--import', PROD_DIR);
+run('emu', emuArgs, {
   onLine: (l) => l.includes('All emulators ready') && ready(),
 });
 await emulatorsReady;
 
-if ((await run('seed', ['seed']).done) !== 0) await stop(1);
+if (!PROD_DATA && (await run('seed', ['seed']).done) !== 0) await stop(1);
 
 run('app', ['--filter', 'app', 'exec', 'vite', '--port', String(APP_PORT), '--strictPort'], {
   env: { VITE_USE_EMULATORS: 'true', VITE_APPCHECK_SITE_KEY: '', VITE_WEB_URL: WEB_URL },
 });
-run('web', ['--filter', 'web', 'exec', 'astro', 'dev', '--port', String(WEB_PORT)], {
+run('web', ['--filter', 'web', 'exec', 'astro', 'dev', '--port', String(WEB_PORT), '--ignore-lock'], {
   env: { PUBLIC_APP_URL: APP_URL },
 });
 

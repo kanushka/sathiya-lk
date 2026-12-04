@@ -21,6 +21,8 @@
     "seed": "tsx scripts/seed.ts",
     "moe:build": "tsx scripts/moe-schools/build.mjs",
     "dev:local": "node scripts/dev-local.mjs",
+    "dev:prod-data": "node scripts/dev-local.mjs --prod",
+    "clone:prod": "node scripts/clone-prod.mjs",
     "e2e": "pnpm --filter functions build && firebase emulators:exec --only auth,firestore,storage,functions --project sathiya-lk \"pnpm --filter e2e test\"",
     "tutorials": "pnpm --filter functions build && node e2e/tutorials/demo-moe.mjs && firebase emulators:exec --only auth,firestore,storage,functions --project sathiya-lk \"pnpm --filter e2e tutorials\" && node scripts/render-tutorials.mjs"
   },

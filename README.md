@@ -83,6 +83,17 @@ The other teachers are not linked. The seed prints the school invite link (`/joi
 
 The seeded year is a draft, so teachers see "Not published yet" until the admin publishes it from the dashboard. `pnpm seed` re-seeds running emulators (it wipes their data first).
 
+### Local copy of production data
+
+```bash
+pnpm clone:prod       # needs gcloud and firebase CLI logins with access to sathiya-lk
+pnpm dev:prod-data
+```
+
+`pnpm clone:prod` exports production Firestore and Auth into `.emulator-data/prod` (git-ignored). It only reads the database. The Firestore export goes through a temporary folder in `gs://sathiya-lk-backups/_emulator-clone/` (override with `CLONE_BUCKET`), which it deletes afterwards. Every cloned user can sign in with email and the password `dev-pass-1` (override with `CLONE_PASSWORD`).
+
+`pnpm dev:prod-data` is `pnpm dev:local` with that data imported and no seed. Changes are not saved, so each start begins from the clone again. Run `pnpm clone:prod` again to refresh it. The data holds real names and emails, so keep it on your machine.
+
 ## Testing
 
 ```bash
