@@ -47,9 +47,29 @@ describe('initSentry', () => {
         tracesSampleRate: 0.1,
         replaysSessionSampleRate: 0,
         replaysOnErrorSampleRate: 1.0,
-        integrations: expect.arrayContaining([{ name: 'replay', o: { maskAllText: true, maskAllInputs: true, blockAllMedia: true } }]),
+        integrations: expect.arrayContaining([
+          { name: 'replay', o: expect.objectContaining({ maskAllText: true, maskAllInputs: true, blockAllMedia: true }) },
+        ]),
       }),
     );
+  });
+
+  it('never records Replay on auth-action pages, which carry reset codes in the URL', () => {
+    const replayOptions = () => {
+      const call = init.mock.calls.at(-1)![0] as { integrations: { name: string; o?: { beforeErrorSampling: () => boolean } }[] };
+      return call.integrations.find((i) => i.name === 'replay')?.o;
+    };
+    window.history.pushState({}, '', '/auth/action?mode=resetPassword&oobCode=secret');
+    initSentry(env({ VITE_SENTRY_DSN: 'https://k@o.ingest.sentry.io/1' }));
+    expect(replayOptions()).toBeUndefined();
+
+    window.history.pushState({}, '', '/login');
+    initSentry(env({ VITE_SENTRY_DSN: 'https://k@o.ingest.sentry.io/1' }));
+    const replay = replayOptions()!;
+    expect(replay.beforeErrorSampling()).toBe(true);
+    window.history.pushState({}, '', '/auth/action?oobCode=secret');
+    expect(replay.beforeErrorSampling()).toBe(false);
+    window.history.pushState({}, '', '/');
   });
 
   it('tags local dev as development and traces everything', () => {

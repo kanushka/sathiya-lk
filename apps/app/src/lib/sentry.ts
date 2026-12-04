@@ -5,6 +5,13 @@ import * as Sentry from '@sentry/react';
 import { useEffect } from 'react';
 import { createBrowserRouter, createRoutesFromChildren, matchRoutes, useLocation, useNavigationType } from 'react-router-dom';
 
+// Firebase auth-action links carry a live reset code in the query string, and Replay records page URLs unmasked.
+const AUTH_ACTION_PATH = '/auth/action';
+
+function onAuthAction(): boolean {
+  return window.location.pathname.startsWith(AUTH_ACTION_PATH);
+}
+
 export function initSentry(env: ImportMetaEnv = import.meta.env): boolean {
   if (!env.VITE_SENTRY_DSN || env.VITE_USE_EMULATORS === 'true') return false;
   Sentry.init({
@@ -15,7 +22,16 @@ export function initSentry(env: ImportMetaEnv = import.meta.env): boolean {
     integrations: [
       Sentry.reactRouterV7BrowserTracingIntegration({ useEffect, useLocation, useNavigationType, createRoutesFromChildren, matchRoutes }),
       Sentry.consoleLoggingIntegration({ levels: ['warn', 'error'] }),
-      Sentry.replayIntegration({ maskAllText: true, maskAllInputs: true, blockAllMedia: true }),
+      ...(onAuthAction()
+        ? []
+        : [
+            Sentry.replayIntegration({
+              maskAllText: true,
+              maskAllInputs: true,
+              blockAllMedia: true,
+              beforeErrorSampling: () => !onAuthAction(),
+            }),
+          ]),
     ],
     tracesSampleRate: env.DEV ? 1.0 : 0.1,
     // Pages show student and teacher names: record only sessions that hit an error, fully masked.
