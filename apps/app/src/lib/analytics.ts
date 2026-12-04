@@ -15,8 +15,12 @@ export interface AnalyticsEnv {
   VITE_USE_EMULATORS?: string;
 }
 
-export function analyticsAllowed(env: AnalyticsEnv, nav: { webdriver?: boolean } | undefined): boolean {
+// Firebase auth-action links carry a live reset code in the query string.
+const PRIVATE_PATHS = ['/auth/action'];
+
+export function analyticsAllowed(env: AnalyticsEnv, nav: { webdriver?: boolean } | undefined, path = ''): boolean {
   if (!env.PROD) return false;
+  if (PRIVATE_PATHS.some((p) => path.startsWith(p))) return false;
   if (env.VITE_FIREBASE_ENV === 'staging') return false;
   if (env.VITE_USE_EMULATORS === 'true') return false;
   if (nav?.webdriver) return false;
@@ -24,7 +28,11 @@ export function analyticsAllowed(env: AnalyticsEnv, nav: { webdriver?: boolean }
 }
 
 export const analyticsEnabled = (): boolean =>
-  analyticsAllowed(import.meta.env, typeof navigator === 'undefined' ? undefined : navigator);
+  analyticsAllowed(
+    import.meta.env,
+    typeof navigator === 'undefined' ? undefined : navigator,
+    typeof location === 'undefined' ? '' : location.pathname,
+  );
 
 let memory: Consent | null = null;
 
@@ -52,7 +60,7 @@ let instance: Promise<Analytics | null> | null = null;
 async function start(): Promise<Analytics | null> {
   const mod = await import('firebase/analytics');
   const supported = await mod.isSupported();
-  if (!supported || readConsent() !== 'granted') {
+  if (!supported || readConsent() !== 'granted' || !analyticsEnabled()) {
     instance = null;
     return null;
   }
@@ -106,8 +114,13 @@ function apply(choice: Consent): void {
 
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (e) => {
-    if (e.key !== CONSENT_KEY) return;
-    const choice = parse(e.newValue);
+    if (e.key !== CONSENT_KEY && e.key !== null) return;
+    let choice: Consent | null;
+    try {
+      choice = parse(localStorage.getItem(CONSENT_KEY));
+    } catch {
+      return;
+    }
     memory = choice;
     apply(choice ?? 'denied');
     notify();

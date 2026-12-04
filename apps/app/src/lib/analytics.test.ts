@@ -63,6 +63,11 @@ describe('analyticsAllowed', () => {
     expect(analyticsAllowed({ ...prod, VITE_USE_EMULATORS: 'true' }, {})).toBe(false);
   });
 
+  it('blocks the auth-action page, whose URL carries a reset code', () => {
+    expect(analyticsAllowed(prod, {}, '/auth/action')).toBe(false);
+    expect(analyticsAllowed(prod, {}, '/login')).toBe(true);
+  });
+
   it('blocks automated browsers', () => {
     expect(analyticsAllowed(prod, { webdriver: true })).toBe(false);
   });
@@ -163,6 +168,17 @@ describe('setConsent', () => {
     await flush();
     localStorage.setItem(CONSENT_KEY, 'denied');
     window.dispatchEvent(new StorageEvent('storage', { key: CONSENT_KEY, newValue: 'denied' }));
+    await flush();
+    expect(readConsent()).toBe('denied');
+    expect(ga.setAnalyticsCollectionEnabled).toHaveBeenLastCalledWith({ id: 'analytics' }, false);
+  });
+
+  it('trusts stored consent over a stale storage event', async () => {
+    stubProd();
+    setConsent('granted');
+    await flush();
+    setConsent('denied');
+    window.dispatchEvent(new StorageEvent('storage', { key: CONSENT_KEY, newValue: 'granted' }));
     await flush();
     expect(readConsent()).toBe('denied');
     expect(ga.setAnalyticsCollectionEnabled).toHaveBeenLastCalledWith({ id: 'analytics' }, false);
