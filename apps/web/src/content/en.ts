@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 
-import { CONTACT_EMAIL, SITE_HOST } from '../site';
+import { APP_HOST, CONTACT_EMAIL, SITE_HOST } from '../site';
 
 export const en = {
   brand: 'Sathiya',
@@ -350,9 +350,10 @@ export const en = {
         ],
       },
       {
-        title: 'Website analytics and fonts',
+        title: 'Analytics and fonts',
         body: [
           `This website (${SITE_HOST}) uses Google Analytics only after you click "Allow analytics". You can change your choice at any time with "Analytics settings" at the bottom of every page.`,
+          `The Sathiya app (${APP_HOST}) asks the same question the first time you open it. It uses Google Analytics only after you click "Allow analytics". It then counts visits and the moment a school finishes registering. It does not send your name, email address or timetable data to Google Analytics. You can change your choice at any time with "Analytics settings" in the app menu.`,
           "The website's fonts are loaded from Google Fonts, so your browser contacts Google's servers on every visit, whatever your analytics choice.",
         ],
       },

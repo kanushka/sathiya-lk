@@ -9,6 +9,7 @@ import { cx } from '../../ui/cx';
 import { LoadingState } from '../../ui/LoadingState';
 import { useToast } from '../../ui/Toast';
 import { BrandLockup, LanguageToggle } from '../auth/AuthChrome';
+import { logSignUp } from '../../lib/analytics';
 import { useDocumentTitle } from '../../lib/brand';
 import { ReportSchoolModal } from '../auth/ReportSchoolModal';
 import { StepAccount } from './StepAccount';
@@ -219,6 +220,7 @@ export function RegisterPage() {
         toast.show(t('errors.logoUpload'), 'error');
       }
     }
+    logSignUp();
     navigate(`/s/${schoolId}/admin`, { replace: true });
   }
 

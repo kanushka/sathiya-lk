@@ -5,6 +5,7 @@ import { pickName, teacherIdOf, type Lang } from '@sathiya/core';
 import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../app/AuthProvider';
+import { AnalyticsSettingsLink } from '../app/ConsentBanner';
 import { useMaybeLang } from '../app/LangProvider';
 import { useSchool, useYear } from '../app/SchoolProvider';
 import { SuperAdminLink } from '../features/superadmin/SuperAdminLink';
@@ -112,6 +113,7 @@ export function PhoneMenu({ basePath: baseProp, readOnly, onClose }: PhoneMenuPr
           <Icon name="help" size={20} />
           {t('sidebar.guides')}
         </a>
+        <AnalyticsSettingsLink iconSize={20} onOpen={onClose} className={cx(linkBase, item)} />
         <SuperAdminLink className={cx(linkBase, item)} />
         {langCtl && (
           <button
