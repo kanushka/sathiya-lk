@@ -12,7 +12,12 @@
   },
   "warnings": {
     "title": "Warnings",
-    "hint": "These will not stop auto-fill, but the result may fall short."
+    "hint": "These will not stop auto-fill, but the result may fall short.",
+    "groups": {
+      "noTeacher": "No teacher",
+      "shortTeacher": "Not enough teacher time",
+      "setup": "Unfinished setup"
+    }
   },
   "continue": "Continue",
   "continueHelp": "Fix the problems above to continue.",
@@ -44,7 +49,6 @@
     "per-day-unbuildable": "{{class}}: {{item}} needs {{minutes}} on {{days}}, which the periods that day cannot add up to.",
     "no-qualified-teacher": "No teacher with Grade {{grade}} in their grades teaches {{subject}} ({{classes}}).",
     "no-specialist": "{{subject}} needs a teacher other than the class teacher ({{classes}}).",
-    "class-teacher-no-daily-subject": "{{teacher}}, class teacher of {{class}}, must teach a subject here with at least 5 periods a week (so they can take the first period every day).",
     "class-teacher-wrong-grade": "{{teacher}} is class teacher of {{class}} but is not assigned to grade {{grade}}.",
     "capacity-short": "{{subject}} needs {{needed}} periods a week, but teachers can cover only {{capacity}}.",
     "min-per-week-unreachable": "Teachers' minimum weekly lessons add up to {{needed}}, but only {{available}} lessons are planned.",
@@ -129,11 +133,13 @@
     "pick": "Class",
     "legend": "Outlined lessons are new. The others are already in the timetable.",
     "empty": "No class gets new lessons.",
-    "newCell": "New: {{title}} {{sub}} — {{day}}, period {{n}}, {{time}}"
+    "newCell": "New: {{title}} {{sub}} — {{day}}, period {{n}}, {{time}}",
+    "unplaced_one": "{{count}} item not placed",
+    "unplaced_other": "{{count}} items not placed"
   },
   "unplaced": {
     "empty": "Everything was placed.",
-    "line": "{{class}} · {{item}}: {{missing}} not placed.",
+    "line": "{{item}}: {{missing}} not placed.",
     "reason": {
       "unallocated": "No teacher is allocated.",
       "staffing": "The staffing rules leave no teacher for it.",
@@ -153,7 +159,6 @@
       "class": "Open class",
       "teachers": "Open Teachers",
       "templates": "Open Templates"
-    },
-    "classTeacher": "{{class}}: {{teacher}}, the class teacher, has no subject here with a lesson every day, so cannot take the first period."
+    }
   }
 }

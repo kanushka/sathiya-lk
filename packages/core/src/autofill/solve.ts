@@ -63,11 +63,6 @@ function withProblems(ctx: SchoolContext, unplaced: Unplaced[], problems: Alloca
     const { reason: _unallocated, ...params } = u.params;
     return { ...u, reason, params };
   });
-  for (const p of problems) {
-    if (p.reason !== 'class-teacher-no-daily-subject') continue;
-    const teacherId = ctx.classes.find((c) => c.id === p.classId)?.classTeacherId;
-    out.push({ classId: p.classId, planKey: p.planKey, missing: 0, unit: 'periods', reason: p.reason, params: teacherId === undefined ? {} : { teacherId } });
-  }
   return out;
 }
 

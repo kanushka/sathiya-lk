@@ -72,6 +72,7 @@ describe('PreviewPage', () => {
     const user = userEvent.setup();
     const { onRerun } = setup();
     expect(screen.queryByRole('button', { name: 'Re-run placement' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Allocation' }));
     await pickOption(user, screen.getByRole('combobox', { name: /^Teacher for Mathematics in 6B/ }), /Bandara/);
     expect(screen.getByText(/Re-run placement to see/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
@@ -88,6 +89,7 @@ describe('PreviewPage', () => {
   it('Try again passes pending allocation edits', async () => {
     const user = userEvent.setup();
     const { onTryAgain } = setup();
+    await user.click(screen.getByRole('tab', { name: 'Allocation' }));
     await pickOption(user, screen.getByRole('combobox', { name: /^Teacher for Mathematics in 6B/ }), /Bandara/);
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(onTryAgain).toHaveBeenCalledWith([{ classId: C.c6b, planKey: `subject:${S.maths}`, subjectId: S.maths, teacherId: T.bandara }]);
@@ -112,14 +114,19 @@ describe('PreviewPage', () => {
     setup();
     await userEvent.click(screen.getByRole('tab', { name: 'Classes' }));
     expect(screen.getByRole('button', { name: /^New: Maths/ })).toBeInTheDocument();
+    expect(screen.getAllByText(/Class teacher:/).length).toBeGreaterThan(0);
+    expect(screen.getByRole('heading', { level: 4, name: '1 item not placed' })).toBeInTheDocument();
+    expect(screen.getByText(/Geography: 1 period not placed/)).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /Wednesday/ }).filter((b) => /^New/.test(b.getAttribute('aria-label') ?? ''))).toHaveLength(1);
   });
 
   it('explains unplaced items with a fix link', async () => {
     setup();
     await userEvent.click(screen.getByRole('tab', { name: /Unplaced/ }));
-    const item = within(screen.getByRole('tabpanel')).getByRole('listitem');
-    expect(item).toHaveTextContent('6B · Geography: 1 period not placed.');
+    const panel = screen.getByRole('tabpanel');
+    expect(within(panel).getByRole('heading', { level: 3 })).toHaveTextContent('6B');
+    const item = within(panel).getByRole('listitem');
+    expect(item).toHaveTextContent('Geography: 1 period not placed.');
     expect(item).toHaveTextContent(/K\. Herath reaches the daily limit on Thursday/);
     expect(within(item).getByRole('link')).toHaveAttribute('href', '/s/siripura/admin/teachers');
     expect(within(item).getByRole('link')).toHaveAttribute('target', '_blank');
@@ -159,7 +166,6 @@ describe('PreviewPage', () => {
       { classId: C.c6b, planKey: `subject:${S.geography}`, missing: 2, unit: 'periods', reason: 'subject-cap', params: { subjectId: S.geography, teacherId: T.herath } },
       { classId: C.c6b, planKey: `subject:${S.history}`, missing: 2, unit: 'periods', reason: 'subject-cap', params: {} },
       { classId: C.c6b, planKey: 'group:religion', missing: 2, unit: 'periods', reason: 'duplicate-option-teacher', params: {} },
-      { classId: C.c6b, planKey: 'class-teacher', missing: 0, unit: 'periods', reason: 'class-teacher-no-daily-subject', params: { teacherId: T.perera } },
     ];
     setup(makeApi(), { ...result, unplaced });
     await userEvent.click(screen.getByRole('tab', { name: /Unplaced/ }));
@@ -167,8 +173,6 @@ describe('PreviewPage', () => {
     expect(items[0]).toHaveTextContent('Mr. K. Herath would teach more than two subjects in this class.');
     expect(items[1]).toHaveTextContent('Every teacher who can take it already teaches two subjects in this class.');
     expect(items[2]).toHaveTextContent('Two options of the block have the same teacher.');
-    expect(items[3]).toHaveTextContent('6B: Mrs. N. Perera, the class teacher, has no subject here with a lesson every day, so cannot take the first period.');
-    expect(items[3]).not.toHaveTextContent('not placed');
   });
 
   it('offers a re-run when an entry to replace is gone', async () => {
@@ -202,6 +206,7 @@ describe('PreviewPage', () => {
       { classId: C.c6b, planKey: 'group:religion', subjectId: S.catholicism, teacherId: T.mSilva },
     ];
     setup(makeApi(), { ...result, allocation }, both);
+    await user.click(screen.getByRole('tab', { name: 'Allocation' }));
     await user.click(screen.getByRole('combobox', { name: /^Teacher for Religion · Catholicism in 6B/ }));
     expect(screen.queryByRole('option', { name: /Ananda/ })).not.toBeInTheDocument();
     expect(screen.getByRole('option', { name: /M\. Silva/ })).toBeInTheDocument();
@@ -218,6 +223,7 @@ describe('PreviewPage', () => {
       { classId: C.c6b, planKey: `subject:${S.geography}`, subjectId: S.geography, teacherId: T.perera },
     ];
     const optionsFor = async (subject: string): Promise<string[]> => {
+      if (screen.getByRole('tab', { name: 'Allocation' }).getAttribute('aria-selected') !== 'true') await user.click(screen.getByRole('tab', { name: 'Allocation' }));
       await user.click(screen.getByRole('combobox', { name: new RegExp(`^Teacher for ${subject} in 6B`) }));
       const names = screen.getAllByRole('option').map((o) => o.textContent ?? '');
       await user.keyboard('{Escape}');

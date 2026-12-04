@@ -132,7 +132,7 @@ function Readiness({ onContinue }: { onContinue(): void }) {
           <Alert tone="danger">{t('blocking.summary', { count: blocking.length })}</Alert>
           <h2 className="sr-only">{t('blocking.title')}</h2>
           <div className="mt-4">
-            <ReadinessList issues={blocking} grouped />
+            <ReadinessList issues={blocking} groupBy="area" />
           </div>
         </>
       ) : (
@@ -144,8 +144,8 @@ function Readiness({ onContinue }: { onContinue(): void }) {
       {warnings.length > 0 && (
         <section className="mt-5">
           <h2 className="mb-1 text-base font-bold text-ink">{t('warnings.title')}</h2>
-          <p className="m-0 mb-1 text-sm text-ink-soft">{t('warnings.hint')}</p>
-          <ReadinessList issues={warnings} grouped={false} />
+          <p className="m-0 mb-3 text-sm text-ink-soft">{t('warnings.hint')}</p>
+          <ReadinessList issues={warnings} groupBy="urgency" />
         </section>
       )}
       <div className="mt-6">

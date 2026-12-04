@@ -158,10 +158,6 @@ describe('readiness', () => {
     expect(find(c, 'no-specialist')[0]?.params).toEqual({ classId: C.c1a, subjectId: S.english });
   });
 
-  it('blocks a subject-teacher class whose class teacher has no daily subject', () => {
-    expect(find(withClass(C.c6a, { classTeacherId: T.rajan }), 'class-teacher-no-daily-subject')[0]).toMatchObject({ ref: { kind: 'class', id: C.c6a }, params: { classId: C.c6a, teacherId: T.rajan } });
-  });
-
   it('warns when teacher capacity is below demand', () => {
     const c = withTeacher(T.herath, { maxPerDay: 1 }, withTeacher(senior.id, { subjectIds: [S.sinhala, S.history, S.english] }));
     const w = find(c, 'capacity-short').find((i) => i.params.subjectId === S.geography);
@@ -208,10 +204,6 @@ describe('readiness', () => {
     expect(issue?.ref).toEqual({ kind: 'school', id: '' });
     expect(issue?.params).toEqual({ needed: 24, available: 23 });
     expect(find(withTeacher('mh-t-1a', { minPerWeek: 23 }, base), 'min-per-week-unreachable')).toEqual([]);
-  });
-
-  it('lets a class teacher qualified only for a group option cover the first slot', () => {
-    expect(codes(withClass(C.c6a, { classTeacherId: T.fernando }))).not.toContain('class-teacher-no-daily-subject');
   });
 
   it('subtracts the day activity credit from per-day minutes', () => {

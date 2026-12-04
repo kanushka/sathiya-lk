@@ -4,7 +4,7 @@
 import { isExemptPlacement, preferredTeacherFor, teacherDayLoad, teacherLoad, teachesSubject } from '../availability';
 import { DAYS, findClass, gradeOf } from '../lookup';
 import { effectivePlan, planKey } from '../plan';
-import { staffingFor, isMinutes } from '../staffing';
+import { isDaily, isMinutes, staffingFor } from '../staffing';
 import type { Entry, PlanItem, SchoolClass, SchoolContext, Teacher } from '../types';
 import { classSlots } from './slots';
 
@@ -233,7 +233,7 @@ export function allocate(args: {
     let daily: Extract<PlanItem, { kind: 'subject' }> | undefined;
     if (mode === 'subjectTeachers' && classTeacher) {
       const candidates = plan.filter((item): item is Extract<PlanItem, { kind: 'subject' }> => {
-        if (item.kind !== 'subject' || !(isMinutes(item) ? item.perDay !== undefined : item.perWeek >= 5)) return false;
+        if (!isDaily(item)) return false;
         if (!teachesSubject(classTeacher, item.subjectId, grade.number)) return false;
         const overridden = overrideMap.get(overrideKey(cls.id, planKey(item), item.subjectId));
         return overridden === undefined || overridden === classTeacher.id;
@@ -244,10 +244,6 @@ export function allocate(args: {
         if (!daily || weekMinutes(item) > weekMinutes(daily)) daily = item;
       }
       if (daily) assignSubject(daily, classTeacher);
-      else {
-        const groupQualified = plan.some((i) => i.kind === 'group' && i.optionSubjectIds.some((id) => teachesSubject(classTeacher, id, grade.number)));
-        if (!groupQualified) problems.push({ classId: cls.id, planKey: 'class-teacher', reason: 'class-teacher-no-daily-subject' });
-      }
     }
 
     for (const item of plan) {
