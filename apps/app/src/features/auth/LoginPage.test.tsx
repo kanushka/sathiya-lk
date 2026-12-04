@@ -62,6 +62,11 @@ describe('single sign-in page', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Sign in or create an account first');
   });
 
+  it('explains why when sent from a /register link with utm params', () => {
+    renderAuth(<LoginPage />, { from: '/register', fromSearch: '?utm_source=youtube' });
+    expect(screen.getByRole('status')).toHaveTextContent('Sign in or create an account first');
+  });
+
   it('shows no register hint otherwise', () => {
     renderAuth(<LoginPage />, { from: '/s/x/admin' });
     expect(screen.queryByText(/Sign in or create an account first/)).not.toBeInTheDocument();

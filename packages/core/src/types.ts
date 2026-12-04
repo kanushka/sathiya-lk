@@ -5,7 +5,12 @@ export type Lang = 'en' | 'si';
 export type DayIndex = 0 | 1 | 2 | 3 | 4;
 export type Hhmm = string;
 export interface Bilingual { nameEn: string; nameSi?: string }
-export interface School extends Bilingual { id: string; district: string; city: string; address?: string; phone?: string; type: SchoolType; censusNo?: string; releasedCensusNo?: string; censusReleasedAt?: number; censusReleasedBy?: string; grades: number[]; staffPrefix: string; logoUrl?: string; colors: { primary: string; second: string }; status: SchoolStatus; medium?: ('si' | 'en' | 'ta')[]; review?: SchoolReview; nameChange?: SchoolNameChange; publishedName?: Bilingual; termsVersion: string; activeYearId?: string; createdAt: number }
+export interface School extends Bilingual { id: string; district: string; city: string; address?: string; phone?: string; type: SchoolType; censusNo?: string; releasedCensusNo?: string; censusReleasedAt?: number; censusReleasedBy?: string; grades: number[]; staffPrefix: string; logoUrl?: string; colors: { primary: string; second: string }; status: SchoolStatus; medium?: ('si' | 'en' | 'ta')[]; review?: SchoolReview; nameChange?: SchoolNameChange; publishedName?: Bilingual; termsVersion: string; activeYearId?: string; createdAt: number; signup?: SignupSource }
+export const SIGNUP_KEYS = ['source', 'medium', 'campaign', 'content', 'referrer'] as const;
+export type SignupKey = (typeof SIGNUP_KEYS)[number];
+export type SignupInput = Partial<Record<SignupKey, string>>;
+/** Where the registrant first arrived from: UTM params and referrer host of the first visit. Written by registerSchool only. */
+export interface SignupSource extends SignupInput { at: number }
 export type SchoolStatus = 'active' | 'pending' | 'rejected' | 'disabled';
 export interface SchoolReview { reason?: string; decidedAt?: number; decidedBy?: string; moeMatched: boolean }
 /** A school admin's request to rename the school. Deleted once approved; a rejected one stays until the next request. */

@@ -8,6 +8,7 @@ import {
   padCensusNo,
   paths,
   SCHOOL_TYPES,
+  SIGNUP_KEYS,
   similarSchools,
   titleCase,
   type MoeLang,
@@ -16,6 +17,8 @@ import {
   type RegisterSchoolRes,
   type SchoolStatus,
   type SchoolType,
+  type SignupInput,
+  type SignupSource,
 } from '@sathiya/core';
 import { defaultTemplate } from '@sathiya/core/fixtures';
 import { logger } from 'firebase-functions/v2';
@@ -91,6 +94,20 @@ function unlistedDetails(s: Record<string, unknown>, censusNo: string | undefine
   };
 }
 
+const SIGNUP_MAX = 100;
+
+// Attribution only: anything malformed is dropped rather than failing the registration.
+function signupSource(v: unknown, at: number): SignupSource | undefined {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  const raw = v as Record<string, unknown>;
+  const out: SignupInput = {};
+  for (const key of SIGNUP_KEYS) {
+    const s = typeof raw[key] === 'string' ? (raw[key] as string).trim().slice(0, SIGNUP_MAX) : '';
+    if (s) out[key] = s;
+  }
+  return Object.keys(out).length ? { ...out, at } : undefined;
+}
+
 async function assertCurrentTerms(accepted: unknown): Promise<void> {
   if (typeof accepted !== 'string' || !accepted.trim()) return;
   const configured = (await db.doc(paths.platform.config).get()).get('currentTermsVersion');
@@ -160,6 +177,7 @@ export const registerSchool = onCall(callOpts, async (req): Promise<RegisterScho
 
   const status: SchoolStatus = moe ? 'active' : 'pending';
   const now = Date.now();
+  const signup = signupSource(data.signup, now);
   const schoolRef = db.doc(paths.school('_')).parent.doc();
   const sid = schoolRef.id;
   const template: Omit<PeriodTemplate, 'id'> = { name: defaultTemplate.name, isDefault: true, mode: 'same', rows: defaultTemplate.rows };
@@ -189,6 +207,7 @@ export const registerSchool = onCall(callOpts, async (req): Promise<RegisterScho
         termsVersion,
         acceptedTerms: { version: termsVersion, at: now, uid },
         createdAt: now,
+        ...(signup ? { signup } : {}),
       });
       if (status === 'active') tx.create(db.doc(paths.directory(sid)), directoryFields({ nameEn, nameSi, district, city, type, status }));
       tx.create(db.doc(`${paths.members(sid)}/${uid}`), { uid, role: 'admin', email: token.email?.toLowerCase(), name: adminName });

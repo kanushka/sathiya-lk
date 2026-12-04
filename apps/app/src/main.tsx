@@ -4,9 +4,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
+import { captureSignupSource } from './lib/signupSource';
 import { applyDefaultBrand } from './lib/theme';
 import './index.css';
 
+captureSignupSource(window.location.href, document.referrer);
 applyDefaultBrand();
 
 const root = document.getElementById('root');
