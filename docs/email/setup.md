@@ -23,7 +23,7 @@ The function never logs the key. In the emulator, or when the secret is empty, i
 ## 3. Functions parameters (defaults already match this setup)
 | Param | Default |
 |---|---|
-| `MAIL_FROM` | `Sathiya <noreply@sathiya.kanushka.com>` (must be on the verified Resend domain) |
+| `MAIL_FROM` | `Sathiya - සතිය <noreply@sathiya.kanushka.com>` (must be on the verified Resend domain) |
 | `MAIL_REPLY_TO` | `sathiya@kanushka.com` (invites use the inviting admin's email instead) |
 | `APP_URL` | `https://app.sathiya.kanushka.com` |
 | `WEB_URL` | `https://sathiya.kanushka.com` |
