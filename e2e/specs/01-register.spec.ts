@@ -18,9 +18,9 @@ async function verifyLinkFromMail(email: string): Promise<string> {
   return link!;
 }
 
-test('register a government school: sign up first, verify email, census lookup, lands on /admin', async ({ page, context }) => {
+test('register a government school from a reel link: sign up first, verify email, census lookup, lands on /admin, records the source', async ({ page, context }) => {
   const email = `principal-${Date.now()}@example.com`;
-  await page.goto('/register');
+  await page.goto('/register?utm_source=youtube&utm_campaign=tt2027&utm_content=teacher-phone');
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole('status')).toContainText('Sign in or create an account first');
   await shot(page, 'register-signin-first');
@@ -46,7 +46,7 @@ test('register a government school: sign up first, verify email, census lookup, 
   await inbox.close();
 
   await page.getByRole('button', { name: "I've confirmed it" }).click();
-  await expect(page).toHaveURL(/\/register$/);
+  await expect(page).toHaveURL(/\/register(\?|$)/);
   await shot(page, 'register-step1');
   await page.getByRole('button', { name: 'Find my school' }).click();
   await expect(page.getByText('Enter the census number, or choose "My school isn\'t listed" below.')).toBeVisible();
@@ -80,4 +80,9 @@ test('register a government school: sign up first, verify email, census lookup, 
   await page.getByRole('button', { name: 'Create school' }).click();
   await expect(page).toHaveURL(/\/admin$/);
   await expect(page.getByRole('navigation', { name: 'Menu' })).toContainText('Nugegoda Central College');
+
+  const sid = new URL(page.url()).pathname.split('/')[2]!;
+  const school = (await admin().db.doc(`schools/${sid}`).get()).data();
+  expect(school?.signup).toEqual({ source: 'youtube', campaign: 'tt2027', content: 'teacher-phone', at: expect.any(Number) });
+  expect(await page.evaluate(() => localStorage.getItem('sathiya.signupSource'))).toBeNull();
 });

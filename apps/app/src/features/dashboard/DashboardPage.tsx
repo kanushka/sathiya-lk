@@ -11,11 +11,13 @@ import { useReadOnly } from '../../ui/AdminLayout';
 import { Button, buttonClass } from '../../ui/Button';
 import { cx } from '../../ui/cx';
 import { EmptyState } from '../../ui/EmptyState';
+import { Icon } from '../../ui/Icon';
 import { PHONE_QUERY, useMediaQuery } from '../../ui/PhoneNotice';
 import { Select } from '../../ui/Select';
 import { colomboNow, greetingKey } from '../teacher/colomboNow';
 import { useAdminBase } from '../timetable/paths';
 import * as api from './api';
+import { ExportModal } from './ExportModal';
 import { attentionItems, classChips, dashboardStats, publishProblems, type ChipStatus } from './model';
 import { NewYearModal } from './NewYearModal';
 import { PublishModal } from './PublishModal';
@@ -37,7 +39,7 @@ export function DashboardPage() {
   const pending = useSchoolPending();
   const { user } = useAuth();
   const base = useAdminBase();
-  const [dialog, setDialog] = useState<'new' | 'publish' | null>(null);
+  const [dialog, setDialog] = useState<'new' | 'publish' | 'export' | null>(null);
 
   const sid = school.school.id;
   const year = years.find((y) => y.id === yearId);
@@ -54,6 +56,14 @@ export function DashboardPage() {
       {t('year.new')}
     </Button>
   );
+  const exportButton = (size?: 'lg') =>
+    !readOnly &&
+    year && (
+      <Button size={size} disabled={pending} aria-describedby={pending ? 'publish-locked' : undefined} onClick={() => setDialog('export')}>
+        <Icon name={pending ? 'lock' : 'download'} size={16} strokeWidth={pending ? 2 : 1.8} />
+        {t('export.button')}
+      </Button>
+    );
   const title = year ? t('page.title', { year: year.label }) : t('shell:nav.dashboard');
 
   const statCards = [
@@ -112,6 +122,7 @@ export function DashboardPage() {
           )}
         </div>
       )}
+      {exportButton('lg')}
       {!readOnly && year && pending && <PendingNote id="publish-locked" />}
     </div>
   );
@@ -143,6 +154,7 @@ export function DashboardPage() {
               {t('publish.button')}
             </Button>
           )}
+          {exportButton()}
         </div>
         {!readOnly && year && pending && <PendingNote id="publish-locked" />}
         </div>
@@ -231,6 +243,7 @@ export function DashboardPage() {
           }}
         />
       )}
+      {dialog === 'export' && year && !pending && <ExportModal ctx={school} entries={entries} year={year} onClose={() => setDialog(null)} />}
       {dialog === 'publish' && year && !pending && (
         <PublishModal
           yearLabel={year.label}

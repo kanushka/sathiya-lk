@@ -19,7 +19,7 @@ export function LoginPage() {
   const [reporting, setReporting] = useState(() => params.get('report') === '1');
   const [mode, setMode] = useState<'signIn' | 'signUp'>('signIn');
   const [inApp] = useState(() => typeof navigator !== 'undefined' && isInAppBrowser(navigator.userAgent));
-  const registering = returnPathFrom(useLocation().state) === '/register';
+  const registering = returnPathFrom(useLocation().state)?.split('?')[0] === '/register';
 
   return (
     <div className="flex min-h-screen flex-col items-center bg-canvas px-4 py-10 sm:py-12">

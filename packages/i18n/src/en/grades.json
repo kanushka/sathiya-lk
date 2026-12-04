@@ -126,5 +126,21 @@
     "classesAndStaffing": "Classes and staffing",
     "ct": "CT {{name}}",
     "more": "More actions for this grade"
+  },
+  "copyPlan": {
+    "button": "Copy from another grade",
+    "title": "Copy plan to Grade {{n}}",
+    "intro": "Copies subjects, groups and periods per week. Groups keep their options. You can change anything after.",
+    "from": "Copy from",
+    "source_one": "Grade {{n}} · {{count}} item",
+    "source_other": "Grade {{n}} · {{count}} items",
+    "options_one": "{{count}} option",
+    "options_other": "{{count}} options",
+    "also": "Also copy into",
+    "replace": "This replaces the plan of {{grades}}. Classes with their own plan are not changed.",
+    "placed": "Lessons already in the timetable stay. Auto-fill uses the new plan next time.",
+    "cancel": "Cancel",
+    "copy": "Copy plan",
+    "done": "Plan copied to {{grades}}."
   }
 }

@@ -61,7 +61,7 @@ export function PreviewPage({
   const base = useAdminBase();
   const readOnly = useReadOnly();
   const pending = useSchoolPending();
-  const [tab, setTab] = useState<Tab>('allocation');
+  const [tab, setTab] = useState<Tab>('classes');
   const [edits, setEdits] = useState<Map<string, string>>(new Map());
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<SaveError | null>(null);
@@ -126,8 +126,8 @@ export function PreviewPage({
   }
 
   const tabs: Array<{ value: Tab; label: string }> = [
-    { value: 'allocation', label: t('preview.tab.allocation') },
     { value: 'classes', label: t('preview.tab.classes') },
+    { value: 'allocation', label: t('preview.tab.allocation') },
     { value: 'unplaced', label: t('preview.tab.unplaced', { count: result.unplaced.length }) },
   ];
 
@@ -196,7 +196,7 @@ export function PreviewPage({
       <Tabs aria-label={t('preview.tabs')} items={tabs} value={tab} onChange={setTab} idBase={TAB_ID} className="mb-4" />
       <div role="tabpanel" id={tabPanelId(TAB_ID, tab)} aria-labelledby={tabId(TAB_ID, tab)}>
         {tab === 'allocation' && <AllocationTab ctx={ctx} allocation={result.allocation} edits={edits} lang={lang} onEdit={edit} />}
-        {tab === 'classes' && <ClassesTab ctx={ctx} kept={kept} added={added} classIds={classIds} lang={lang} />}
+        {tab === 'classes' && <ClassesTab ctx={ctx} kept={kept} added={added} classIds={classIds} unplaced={result.unplaced} lang={lang} />}
         {tab === 'unplaced' && <UnplacedTab ctx={ctx} unplaced={result.unplaced} lang={lang} />}
       </div>
 

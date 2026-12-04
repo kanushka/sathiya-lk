@@ -29,6 +29,21 @@ describe('subjects page', () => {
     expect(within(screen.getByTestId('page-header')).getAllByRole('button').map((b) => b.textContent)).toEqual(['Load standard Sri Lankan list', 'Import', '+ Add subject']);
   });
 
+  it('search filters by English, Sinhala or short name and shows a no-match state', async () => {
+    const user = userEvent.setup();
+    render();
+    const box = screen.getByRole('searchbox', { name: 'Search subjects' });
+    await user.type(box, 'buddh');
+    expect(screen.getByDisplayValue('Buddhism')).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('Music')).not.toBeInTheDocument();
+    await user.clear(box);
+    await user.type(box, 'සංගීත');
+    expect(screen.getByDisplayValue('Music')).toBeInTheDocument();
+    await user.clear(box);
+    await user.type(box, 'zzz');
+    expect(screen.getByText('No subjects match your search')).toBeInTheDocument();
+  });
+
   it('add requires an English or a Sinhala name', async () => {
     const user = userEvent.setup();
     render();
@@ -150,6 +165,51 @@ describe('subjects page', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('Used in 12 slots');
     expect(within(dialog).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+  });
+
+  it('names each place a subject is still used when the server returns a breakdown', async () => {
+    const user = userEvent.setup();
+    vi.mocked(call).mockResolvedValue({ deleted: false, usedIn: 2, uses: { gradePlans: 1, activities: 1 } });
+    render();
+    const row = screen.getByLabelText('English name of Mathematics').closest('tr')!;
+    await user.click(within(row).getByRole('button', { name: 'Delete' }));
+    const dialog = screen.getByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Still in use. Clear these first:');
+    expect(within(dialog).getByText('Grades: subject plan of 1 grade')).toBeInTheDocument();
+    expect(within(dialog).getByText('Period templates: 1 activity row')).toBeInTheDocument();
+    expect(within(dialog).queryByText(/Timetable/)).not.toBeInTheDocument();
+  });
+
+  it('shows the classes that use each subject and opens them by grade', async () => {
+    const user = userEvent.setup();
+    render();
+    const cell = screen.getByRole('button', { name: 'Show classes for Science' });
+    expect(cell).toHaveTextContent('6A6B6C');
+    expect(cell).toHaveTextContent(/3 classes · (\d+ slots?|Not placed yet)/);
+    await user.click(cell);
+    const dialog = screen.getByRole('dialog', { name: 'Science' });
+    expect(dialog).toHaveTextContent('3 classes in 1 grade.');
+    expect(within(dialog).getByRole('heading', { name: /Grade 6/ })).toBeInTheDocument();
+    expect(within(dialog).getAllByText('Grade plan · 5 periods a week')).toHaveLength(3);
+    expect(within(dialog).getByRole('link', { name: 'Open the 6A timetable' })).toHaveAttribute('href', '/s/siripura/admin/timetable/class/c-6a');
+  });
+
+  it('names a group option and a class plan override as the source', async () => {
+    const user = userEvent.setup();
+    render();
+    await user.click(screen.getByRole('button', { name: 'Show classes for Buddhism' }));
+    const dialog = screen.getByRole('dialog', { name: 'Buddhism' });
+    expect(within(dialog).getAllByText('Religion option · 3 periods a week').length).toBeGreaterThan(0);
+    expect(within(dialog).getByText('Own class plan · 8 periods a week')).toBeInTheDocument();
+  });
+
+  it('says a subject is not in any class and offers no classes button', () => {
+    const lone = { id: 's-lone', nameEn: 'Robotics', nameSi: '', short: 'Robo', color: '#E9E9E9' };
+    renderWithSchool(<SubjectsPage />, { ctx: { ...ctx, subjects: [...ctx.subjects, lone] }, entries });
+    const row = screen.getByLabelText('English name of Robotics').closest('tr')!;
+    expect(within(row).getByText('Not in any class')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Show classes for Robotics' })).not.toBeInTheDocument();
   });
 
   it('inline edit saves a changed short name and refuses to empty the only name', async () => {

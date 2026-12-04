@@ -37,12 +37,35 @@ describe('readiness', () => {
     expect(readiness(mahasen.ctx, []).blocking).toEqual([]);
   });
 
-  it('blocks a grade with no class', () => {
+  it('warns, without blocking, about a grade with no class', () => {
     const c: SchoolContext = { ...ctx, classes: ctx.classes.filter((k) => k.gradeId !== G.g12) };
     expect(find(c, 'grade-no-classes')[0]?.ref).toEqual({ kind: 'grade', id: G.g12 });
+    expect(codes(c, 'warnings')).toContain('grade-no-classes');
+    expect(codes(c)).not.toContain('grade-no-classes');
   });
 
-  it('blocks a grade number with no grade doc', () => {
+  it('lists grades with no classes in grade order', () => {
+    const c: SchoolContext = { ...ctx, school: { ...ctx.school, grades: [...ctx.school.grades, 2, 10] } };
+    const numbers = find(c, 'grade-no-classes').map((i) => Number(i.params.grade));
+    expect(numbers.some((n) => n >= 10)).toBe(true);
+    expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
+  });
+
+  it('lists class issues in grade order', () => {
+    const g2: Grade = { ...ctx.grades.find((g) => g.id === G.g6)!, id: 'g-2', number: 2 };
+    const g10: Grade = { ...g2, id: 'g-10', number: 10 };
+    const base = ctx.classes.find((k) => k.id === C.c6a)!;
+    const c: SchoolContext = {
+      ...ctx,
+      school: { ...ctx.school, grades: [...ctx.school.grades, 2, 10] },
+      grades: [...ctx.grades, g2, g10],
+      classes: [...ctx.classes, { ...base, id: 'class-10', name: '10A', gradeId: 'g-10', classTeacherId: undefined }, { ...base, id: 'class-2', name: '2A', gradeId: 'g-2', classTeacherId: undefined }],
+    };
+    const ids = readiness(c, []).blocking.filter((i) => i.code === 'class-no-teacher').map((i) => i.ref.id);
+    expect(ids.indexOf('class-2')).toBeLessThan(ids.indexOf('class-10'));
+  });
+
+  it('warns about a grade number with no grade doc', () => {
     const c: SchoolContext = { ...ctx, school: { ...ctx.school, grades: [...ctx.school.grades, 7] } };
     expect(find(c, 'grade-no-classes')[0]?.ref).toEqual({ kind: 'grade', id: '7' });
   });
@@ -112,12 +135,15 @@ describe('readiness', () => {
     expect(issue?.params).toEqual({ classId: 'mh-c-1a', planKey: `subject:${mahasen.S.english}`, day: 4, minutes: 10 });
   });
 
-  it('blocks a subject-teacher subject with no qualified teacher', () => {
-    const issue = find(withoutTeachersFor(S.geography), 'no-qualified-teacher').find((i) => i.params.classId === C.c6a);
+  it('warns, without blocking, about a subject-teacher subject with no qualified teacher', () => {
+    const c = withoutTeachersFor(S.geography);
+    const issue = find(c, 'no-qualified-teacher').find((i) => i.params.classId === C.c6a);
     expect(issue?.params).toEqual({ classId: C.c6a, subjectId: S.geography, grade: 6 });
+    expect(codes(c, 'warnings')).toContain('no-qualified-teacher');
+    expect(codes(c)).not.toContain('no-qualified-teacher');
   });
 
-  it('blocks a group option with no qualified teacher', () => {
+  it('warns about a group option with no qualified teacher', () => {
     expect(find(withoutTeachersFor(S.islam), 'no-qualified-teacher').some((i) => i.params.subjectId === S.islam)).toBe(true);
   });
 
@@ -130,10 +156,6 @@ describe('readiness', () => {
     const staffed = withTeacher(T.wijesekara, { grades: [3] }, c);
     expect(codes(staffed)).not.toContain('no-specialist');
     expect(find(c, 'no-specialist')[0]?.params).toEqual({ classId: C.c1a, subjectId: S.english });
-  });
-
-  it('blocks a subject-teacher class whose class teacher has no daily subject', () => {
-    expect(find(withClass(C.c6a, { classTeacherId: T.rajan }), 'class-teacher-no-daily-subject')[0]).toMatchObject({ ref: { kind: 'class', id: C.c6a }, params: { classId: C.c6a, teacherId: T.rajan } });
   });
 
   it('warns when teacher capacity is below demand', () => {
@@ -182,10 +204,6 @@ describe('readiness', () => {
     expect(issue?.ref).toEqual({ kind: 'school', id: '' });
     expect(issue?.params).toEqual({ needed: 24, available: 23 });
     expect(find(withTeacher('mh-t-1a', { minPerWeek: 23 }, base), 'min-per-week-unreachable')).toEqual([]);
-  });
-
-  it('lets a class teacher qualified only for a group option cover the first slot', () => {
-    expect(codes(withClass(C.c6a, { classTeacherId: T.fernando }))).not.toContain('class-teacher-no-daily-subject');
   });
 
   it('subtracts the day activity credit from per-day minutes', () => {

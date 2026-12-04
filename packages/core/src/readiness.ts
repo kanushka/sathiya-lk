@@ -13,7 +13,7 @@ export type ReadinessCode =
   | 'grade-no-classes' | 'class-no-teacher' | 'class-teacher-twice' | 'class-no-template' | 'plan-empty' | 'plan-zero-target'
   | 'teacher-no-subjects' | 'teacher-no-grades' | 'teacher-no-max'
   | 'plan-exceeds-template' | 'per-day-unbuildable' | 'no-qualified-teacher'
-  | 'no-specialist' | 'class-teacher-no-daily-subject' | 'class-teacher-wrong-grade'
+  | 'no-specialist' | 'class-teacher-wrong-grade'
   | 'capacity-short' | 'min-per-week-unreachable';
 
 export interface ReadinessIssue {
@@ -26,11 +26,15 @@ const CODE_ORDER: ReadinessCode[] = [
   'grade-no-classes', 'class-no-teacher', 'class-teacher-twice', 'class-no-template', 'plan-empty', 'plan-zero-target',
   'teacher-no-subjects', 'teacher-no-grades', 'teacher-no-max',
   'plan-exceeds-template', 'per-day-unbuildable', 'no-qualified-teacher',
-  'no-specialist', 'class-teacher-no-daily-subject', 'class-teacher-wrong-grade',
+  'no-specialist', 'class-teacher-wrong-grade',
   'capacity-short', 'min-per-week-unreachable',
 ];
-// A teacher may hold no lessons (principal, librarian), so these only flag possibly forgotten setup.
-const WARNING_CODES = new Set<ReadinessCode>(['teacher-no-subjects', 'teacher-no-grades', 'capacity-short', 'min-per-week-unreachable']);
+// Setup can be done in steps: a teacher may hold no lessons (principal, librarian), a grade may not have
+// classes yet, and lessons with no qualified teacher come back as unplaced instead of failing the run.
+const WARNING_CODES = new Set<ReadinessCode>([
+  'grade-no-classes', 'no-qualified-teacher',
+  'teacher-no-subjects', 'teacher-no-grades', 'capacity-short', 'min-per-week-unreachable',
+]);
 
 const slotLengths = (t: PeriodTemplate, day: DayIndex): number[] =>
   periodsFor(t, day).map((p) => toMinutes(p.end) - toMinutes(p.start));
@@ -142,18 +146,6 @@ export function readiness(ctx: SchoolContext, _entries: Entry[]): { blocking: Re
       if (!ct.grades.includes(grade.number)) add('class-teacher-wrong-grade', 'class', cls.id, { classId: cls.id, teacherId: ct.id, grade: grade.number });
     }
 
-    if (mode === 'subjectTeachers' && hasTeacher(cls.classTeacherId)) {
-      const teacher = ctx.teachers.find((t) => t.id === cls.classTeacherId)!;
-      const daily = plan.filter((item) => item.kind === 'subject' && (isMinutes(item) ? item.perDay !== undefined : item.perWeek >= 5));
-      const subjectItems = plan.filter((item) => item.kind === 'subject');
-      const onlyGroups =
-        !subjectItems.some((item) => item.kind === 'subject' && teachesSubject(teacher, item.subjectId, grade.number)) &&
-        plan.some((item) => item.kind === 'group' && item.optionSubjectIds.some((id) => teachesSubject(teacher, id, grade.number)));
-      if (!onlyGroups && !daily.some((item) => item.kind === 'subject' && teachesSubject(teacher, item.subjectId, grade.number))) {
-        add('class-teacher-no-daily-subject', 'class', cls.id, { classId: cls.id, teacherId: teacher.id });
-      }
-    }
-
     if (!template) continue;
     const slotCount = DAYS.reduce<number>((n, d) => n + periodsFor(template, d).length, 0);
     const slotMins = DAYS.reduce<number>((n, d) => n + slotLengths(template, d).reduce((a, b) => a + b, 0), 0);
@@ -186,9 +178,15 @@ export function readiness(ctx: SchoolContext, _entries: Entry[]): { blocking: Re
   if (minNeeded > lessonDemand) add('min-per-week-unreachable', 'school', '', { needed: minNeeded, available: lessonDemand });
 
   const order = (i: ReadinessIssue): number => CODE_ORDER.indexOf(i.code);
+  const gradeOrder = (i: ReadinessIssue): number => {
+    if (typeof i.params.grade === 'number') return i.params.grade;
+    if (i.ref.kind !== 'class') return 0;
+    const cls = ctx.classes.find((c) => c.id === i.ref.id);
+    return (cls && gradeOf(ctx, cls)?.number) ?? 0;
+  };
   const sorted = issues
     .map((issue, idx) => ({ issue, idx }))
-    .sort((a, b) => order(a.issue) - order(b.issue) || (a.issue.ref.id < b.issue.ref.id ? -1 : a.issue.ref.id > b.issue.ref.id ? 1 : 0) || a.idx - b.idx)
+    .sort((a, b) => order(a.issue) - order(b.issue) || gradeOrder(a.issue) - gradeOrder(b.issue) || (a.issue.ref.id < b.issue.ref.id ? -1 : a.issue.ref.id > b.issue.ref.id ? 1 : 0) || a.idx - b.idx)
     .map((x) => x.issue);
   return { blocking: sorted.filter((i) => !WARNING_CODES.has(i.code)), warnings: sorted.filter((i) => WARNING_CODES.has(i.code)) };
 }

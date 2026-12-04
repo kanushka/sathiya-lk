@@ -15,6 +15,7 @@ import { ToastProvider } from '../../ui/Toast';
 export interface AuthHarnessOptions {
   route?: string;
   from?: string;
+  fromSearch?: string;
   at?: string;
   signedIn?: boolean;
   passwordUser?: boolean;
@@ -79,7 +80,7 @@ function Harness({ options, children }: { options: AuthHarnessOptions; children:
 
 export function renderAuth(ui: ReactElement, options: AuthHarnessOptions = {}) {
   return render(
-    <MemoryRouter initialEntries={[options.from ? { pathname: options.route ?? '/login', state: { from: { pathname: options.from } } } : (options.route ?? '/login')]}>
+    <MemoryRouter initialEntries={[options.from ? { pathname: options.route ?? '/login', state: { from: { pathname: options.from, search: options.fromSearch ?? '' } } } : (options.route ?? '/login')]}>
       <Harness options={options}>{ui}</Harness>
     </MemoryRouter>,
   );

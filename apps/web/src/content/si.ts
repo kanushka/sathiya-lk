@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 
-import { CONTACT_EMAIL, SITE_HOST } from '../site';
+import { APP_HOST, CONTACT_EMAIL, SITE_HOST } from '../site';
 import type { Content } from './en';
 
 export const si: Content = {
@@ -105,7 +105,7 @@ export const si: Content = {
     english: 'English',
   },
   hero: {
-    pill: 'සියලු ශ්‍රී ලාංකීය පාසල් සඳහා සම්පූර්ණයෙන්ම නොමිලේ. කිසිදු සීමාවක් නැත.',
+    pill: 'සියලු ශ්‍රී ලාංකීය පාසල් සඳහා සම්පූර්ණයෙන්ම නොමිලේ.',
     title: 'මුළු පාසලේම සතියේ කාලසටහන, එකම තැනකින් පහසුවෙන් සකසන්න.',
     sub: "Your whole school's week, planned in one place.",
     subLang: 'en',
@@ -351,9 +351,10 @@ export const si: Content = {
         ],
       },
       {
-        title: 'වෙබ් අඩවි විශ්ලේෂණ සහ අකුරු',
+        title: 'විශ්ලේෂණ සහ අකුරු',
         body: [
           `මෙම වෙබ් අඩවිය (${SITE_HOST}) Google Analytics භාවිත කරන්නේ ඔබ "විශ්ලේෂණයට ඉඩ දෙන්න" ක්ලික් කළ පසුව පමණි. සෑම පිටුවකම පහළ ඇති "විශ්ලේෂණ සැකසුම්" මගින් ඔබට ඕනෑම වේලාවක ඔබේ තේරීම වෙනස් කළ හැකිය.`,
+          `සතිය යෙදුම (${APP_HOST}) ඔබ එය මුලින්ම විවෘත කරන විට එම ප්‍රශ්නයම අසයි. එය Google Analytics භාවිත කරන්නේ ඔබ "විශ්ලේෂණයට ඉඩ දෙන්න" ක්ලික් කළ පසුව පමණි. එවිට එය පිවිසුම් සහ පාසලක් ලියාපදිංචිය අවසන් කරන අවස්ථාව ගණන් කරයි. එය ඔබේ නම, ඊමේල් ලිපිනය හෝ කාලසටහන් දත්ත Google Analytics වෙත නොයවයි. යෙදුමේ මෙනුවේ ඇති "විශ්ලේෂණ සැකසුම්" මගින් ඔබට ඕනෑම වේලාවක ඔබේ තේරීම වෙනස් කළ හැකිය.`,
           'වෙබ් අඩවියේ අකුරු Google Fonts වෙතින් පූරණය වන බැවින්, ඔබේ විශ්ලේෂණ තේරීම කුමක් වුවත්, සෑම පිවිසීමකදීම ඔබේ බ්‍රවුසරය Google සේවාදායක සමඟ සම්බන්ධ වේ.',
         ],
       },

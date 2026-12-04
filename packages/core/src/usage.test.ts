@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { C, ctx, defaultTemplate, entries, entries6B, entry, S, T, TPL } from './fixtures';
-import { orphanedEntries, usageCount, warnings } from './usage';
+import { orphanedEntries, setupUses, totalUses, usageCount, warnings } from './usage';
 import type { SchoolContext } from './types';
 
 describe('usageCount', () => {
@@ -72,5 +72,29 @@ describe('warnings', () => {
     expect(warnings([joint], ctx)).toEqual([{ kind: 'orphaned', refId: 'j', classId: C.c6c, day: 4, detail: 'Fri P8 is outside the class template' }]);
     expect(warnings([reversed], ctx)).toEqual([{ kind: 'orphaned', refId: 'r', classId: C.c6c, day: 4, detail: 'Fri P8 is outside the class template' }]);
     expect(orphanedEntries([joint, reversed], ctx).map((e) => e.id)).toEqual(['j', 'r']);
+  });
+});
+
+describe('setupUses', () => {
+  it('names where a subject is used outside the timetable', () => {
+    const extra = 's-extra';
+    const withExtra: SchoolContext = {
+      ...ctx,
+      grades: ctx.grades.map((g, i) => (i === 0 ? { ...g, plan: [...g.plan, { kind: 'subject', subjectId: extra, perWeek: 1 }] } : g)),
+      templates: ctx.templates.map((t, i) => (i === 0 ? { ...t, mode: 'same', rows: [...t.rows, { type: 'activity', start: '13:30', end: '14:00', subjectId: extra }] } : t)),
+    };
+    expect(setupUses('subject', extra, withExtra, entries)).toEqual({ gradePlans: 1, activities: 5 });
+    expect(totalUses(setupUses('subject', extra, withExtra, entries))).toBe(6);
+  });
+
+  it('splits a teacher into timetable slots and class-teacher roles', () => {
+    const uses = setupUses('teacher', T.ananda, ctx, entries);
+    expect(uses.slots ?? 0).toBe(usageCount('teacher', T.ananda, ctx, entries));
+    expect(uses.classTeacher ?? 0).toBe(ctx.classes.filter((c) => c.classTeacherId === T.ananda).length);
+  });
+
+  it('flags the default template and leaves out zero counts', () => {
+    expect(setupUses('template', TPL.default, ctx, entries).defaultTemplate).toBe(1);
+    expect(setupUses('subject', 's-none', ctx, [])).toEqual({});
   });
 });

@@ -1,6 +1,8 @@
 {
   "page": {
     "showsOther": "පෙන්වන්නේ: {{name}}",
+    "search": "විෂයන් සොයන්න",
+    "noMatch": "ඔබේ සෙවුමට ගැළපෙන විෂයන් නැත",
     "title": "විෂයන්",
     "intro": "මුළු පාසලටම එකම ලැයිස්තුවකි. එක් එක් ශ්‍රේණිය ශ්‍රේණි සැකසුම් තුළ මෙයින් විෂයන් තෝරා ගනී, සාමාන්‍ය විෂයක් ලෙස හෝ කණ්ඩායමක විකල්පයක් ලෙස.",
     "add": "+ විෂයක් එක් කරන්න",
@@ -22,8 +24,8 @@
       "english": "ඉංග්‍රීසි",
       "sinhala": "සිංහල",
       "short": "කෙටි නම",
-      "usedIn": "භාවිතය",
-      "actions": "ක්‍රියා"
+      "actions": "ක්‍රියා",
+      "classes": "පන්ති"
     },
     "fields": {
       "english": "{{name}} හි ඉංග්‍රීසි නම",
@@ -65,5 +67,38 @@
     "used": "කාලසටහනේ",
     "editFor": "{{name}} සංස්කරණය කරන්න",
     "deleteFor": "{{name}} මකන්න"
+  },
+  "classes": {
+    "open": "{{name}} භාවිතා කරන පන්ති පෙන්වන්න",
+    "more": "+{{count}}",
+    "classCount_one": "පන්ති {{count}}",
+    "classCount_other": "පන්ති {{count}}",
+    "gradeCount_one": "ශ්‍රේණි {{count}}",
+    "gradeCount_other": "ශ්‍රේණි {{count}}",
+    "meta": "{{classes}} · {{slots}}",
+    "notPlaced": "තවම යොදා නැත",
+    "none": "කිසිදු පන්තියක නැත",
+    "otherOnly_one": "පන්ති නැත · වෙනත් ස්ථාන {{count}}",
+    "otherOnly_other": "පන්ති නැත · වෙනත් ස්ථාන {{count}}",
+    "summary": "{{grades}} තුළ {{classes}}.",
+    "empty": "කිසිදු පන්තියක් මෙම විෂය භාවිතා නොකරයි.",
+    "grade": "{{number}} ශ්‍රේණිය",
+    "noGrade": "ශ්‍රේණියක් නැත",
+    "src": {
+      "grade": "ශ්‍රේණි සැලැස්ම · සතියකට {{amount}}",
+      "class": "පන්තියේම සැලැස්ම · සතියකට {{amount}}",
+      "group": "{{group}} විකල්පය · සතියකට {{amount}}",
+      "timetable": "කාලසටහනේ ඇත, සැලැස්මේ නැත"
+    },
+    "periods_one": "කාලච්ඡේද {{count}}",
+    "periods_other": "කාලච්ඡේද {{count}}",
+    "placed": "{{pair}} යොදා ඇත",
+    "unplaced": "යොදා නැත",
+    "openClass": "{{name}} කාලසටහන විවෘත කරන්න",
+    "otherTitle": "වෙනත් ස්ථාන",
+    "activities_one": "කාල සටහන් සැකිලි: ක්‍රියාකාරකම් පේළි {{count}}",
+    "activities_other": "කාල සටහන් සැකිලි: ක්‍රියාකාරකම් පේළි {{count}}",
+    "openTemplates": "විවෘත කරන්න",
+    "close": "වසන්න"
   }
 }

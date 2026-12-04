@@ -4,7 +4,8 @@
 import type { MoeSchool } from './moe';
 import type { ImportRow, SubjectColumn, TeacherColumn } from './importSheet';
 import type { TemplatePatch } from './templateValidate';
-import type { AuthEmailKind, EntryDraft, Lang, Leave, Relief, ReportReason, School, Teacher, TeacherTitle } from './types';
+import type { SetupUses } from './usage';
+import type { AuthEmailKind, EntryDraft, Lang, Leave, Relief, ReportReason, School, SignupInput, Teacher, TeacherTitle } from './types';
 
 export const callables = {
   registerSchool: 'registerSchool',
@@ -45,7 +46,7 @@ export const callables = {
 // Terms version assumed when platform/config has none.
 export const DEFAULT_TERMS_VERSION = '1';
 
-export interface RegisterSchoolReq { school: Omit<School, 'id' | 'status' | 'createdAt' | 'activeYearId'>; adminName: string; acceptedTermsVersion: string }
+export interface RegisterSchoolReq { school: Omit<School, 'id' | 'status' | 'createdAt' | 'activeYearId' | 'signup'>; adminName: string; acceptedTermsVersion: string; signup?: SignupInput }
 export interface RegisterSchoolRes { schoolId: string }
 export interface CreateTeacherReq { schoolId: string; teacher: Omit<Teacher, 'id' | 'uid' | 'lastLoginAt'> }
 export interface CreateTeacherRes { teacherId: string }
@@ -74,7 +75,7 @@ export interface PublishYearRes { classes: number; teachers: number }
 export interface SetSchoolStatusReq { schoolId: string; status: 'active' | 'disabled' }
 export interface SetSchoolStatusRes { ok: true }
 export interface DeleteSetupItemReq { schoolId: string; kind: 'teacher' | 'subject' | 'class' | 'template' | 'grade'; id: string }
-export interface DeleteSetupItemRes { deleted: boolean; usedIn: number }
+export interface DeleteSetupItemRes { deleted: boolean; usedIn: number; uses?: SetupUses }
 export interface SaveTemplateReq { schoolId: string; templateId: string; patch: TemplatePatch; dryRun?: boolean }
 export interface SaveTemplateRes { moved: number; blocked: number; orphaned: number }
 export interface ReportSchoolReq { schoolId: string; reason: ReportReason; details?: string; email?: string }

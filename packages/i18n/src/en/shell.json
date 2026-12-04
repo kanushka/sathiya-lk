@@ -127,5 +127,12 @@
   },
   "actionMenu": {
     "more": "More actions"
+  },
+  "consent": {
+    "label": "Analytics consent",
+    "text": "May we use Google Analytics to count visits and improve this app? It stays off unless you allow it.",
+    "allow": "Allow analytics",
+    "deny": "No thanks",
+    "settings": "Analytics settings"
   }
 }

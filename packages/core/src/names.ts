@@ -28,7 +28,7 @@ export function teacherNameMissing(t: Pick<Teacher, 'name' | 'nameSi'>, lang: La
 
 export const TEACHER_TITLE_LABELS: Record<Lang, Record<TeacherTitle, string>> = {
   en: { Mr: 'Mr.', Mrs: 'Mrs.', Miss: 'Miss', Ms: 'Ms.', Dr: 'Dr.', Rev: 'Rev.', 'Ven.': 'Ven.' },
-  si: { Mr: 'මහතා', Mrs: 'මහත්මිය', Miss: 'මෙනවිය', Ms: 'මිය', Dr: 'ආචාර්ය', Rev: 'පූජ්‍ය', 'Ven.': 'පූජ්‍ය' },
+  si: { Mr: 'මහතා', Mrs: 'මහත්මිය', Miss: 'මෙනවිය', Ms: 'මහත්මිය', Dr: 'ආචාර්ය', Rev: 'පූජ්‍ය', 'Ven.': 'පූජ්‍ය' },
 };
 
 // Sinhala honorifics for laypeople follow the name; clergy and doctoral titles precede it.

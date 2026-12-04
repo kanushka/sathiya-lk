@@ -25,3 +25,6 @@ export function staffingFor(grade: Grade, ctx: SchoolContext): { mode: StaffingM
 }
 
 export const isMinutes = (item: PlanItem): boolean => item.unit === 'minutes';
+
+export const isDaily = (item: PlanItem): item is Extract<PlanItem, { kind: 'subject' }> =>
+  item.kind === 'subject' && (isMinutes(item) ? item.perDay !== undefined : item.perWeek >= 5);

@@ -51,14 +51,12 @@ describe('allocate', () => {
     for (const seed of [1, 2, 3, 4]) {
       const { allocation, problems } = run(readyCtx, [C.c6a], {}, seed);
       expect(teacherFor(allocation, C.c6a, `subject:${S.maths}`)).toBe(T.bandara);
-      expect(problems.filter((p) => p.reason === 'class-teacher-no-daily-subject')).toEqual([]);
     }
   });
 
-  it('reports a class teacher with no daily subject, but not one qualified only for a group option', () => {
+  it('allocates without a problem when the class teacher has no daily subject', () => {
     const noDaily: SchoolContext = { ...readyCtx, classes: readyCtx.classes.map((c) => (c.id === C.c6a ? { ...c, classTeacherId: T.kumara } : c)) };
-    expect(run(noDaily, [C.c6a]).problems.map((p) => [p.classId, p.reason])).toContainEqual([C.c6a, 'class-teacher-no-daily-subject']);
-    expect(run(readyCtx, [C.c6c]).problems.filter((p) => p.reason === 'class-teacher-no-daily-subject')).toEqual([]);
+    expect(run(noDaily, [C.c6a]).problems).toEqual([]);
   });
 
   it('keeps teacher already used in kept entries', () => {
@@ -107,7 +105,6 @@ describe('allocate', () => {
       const { allocation, problems } = run(readyCtx, [C.c6b], { entries: kept }, seed);
       expect(teacherFor(allocation, C.c6b, `subject:${S.maths}`)).toBe(T.bandara);
       expect(teacherFor(allocation, C.c6b, `subject:${S.science}`)).toBe(T.perera);
-      expect(problems.filter((p) => p.reason === 'class-teacher-no-daily-subject')).toEqual([]);
     }
   });
 

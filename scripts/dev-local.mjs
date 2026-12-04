@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 import { spawn } from 'node:child_process';
+import { connect } from 'node:net';
 import { closeSync, constants, ftruncateSync, openSync, readFileSync, rmSync, writeSync } from 'node:fs';
 
 const APP_PORT = 5173;
@@ -8,6 +9,17 @@ const WEB_PORT = 4321;
 const APP_URL = `http://localhost:${APP_PORT}`;
 const WEB_URL = `http://localhost:${WEB_PORT}`;
 const children = [];
+
+// astro dev moves to another port when its own is taken, so the app would point at whatever already holds it.
+const inUse = (port, host) =>
+  new Promise((resolve) => {
+    const socket = connect(port, host, () => (socket.destroy(), resolve(true)));
+    socket.on('error', () => resolve(false));
+  });
+if ((await inUse(WEB_PORT, '127.0.0.1')) || (await inUse(WEB_PORT, '::1'))) {
+  console.error(`Port ${WEB_PORT} is in use. Stop whatever holds it (astro dev stop, if it is a background Astro server) and try again.`);
+  process.exit(1);
+}
 let stopping = false;
 
 // The emulator reads functions/.env.local over functions/.env, so mail links point at the local app and website.
@@ -94,7 +106,8 @@ if ((await run('seed', ['seed']).done) !== 0) await stop(1);
 run('app', ['--filter', 'app', 'exec', 'vite', '--port', String(APP_PORT), '--strictPort'], {
   env: { VITE_USE_EMULATORS: 'true', VITE_APPCHECK_SITE_KEY: '', VITE_WEB_URL: WEB_URL },
 });
-run('web', ['--filter', 'web', 'exec', 'astro', 'dev', '--port', String(WEB_PORT)], {
+// --ignore-lock stops astro from moving to the background when it detects an AI agent, which would end this script.
+run('web', ['--filter', 'web', 'exec', 'astro', 'dev', '--port', String(WEB_PORT), '--ignore-lock'], {
   env: { PUBLIC_APP_URL: APP_URL },
 });
 

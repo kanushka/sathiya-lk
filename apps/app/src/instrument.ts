@@ -3,4 +3,4 @@
 
 import { initSentry } from './lib/sentry';
 
-initSentry();
+export const sentryEnabled = initSentry();

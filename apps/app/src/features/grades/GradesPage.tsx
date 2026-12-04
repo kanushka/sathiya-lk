@@ -20,11 +20,12 @@ import * as api from './api';
 import { AddGradeModal } from './AddGradeModal';
 import { ClassCard } from './ClassCard';
 import { ClassPlanModal } from './ClassPlanModal';
+import { CopyPlanModal } from './CopyPlanModal';
 import { nextClassName, planCapacity, planIssues } from './planModel';
 import { PlanEditor } from './PlanEditor';
 import { StaffingCard } from './StaffingCard';
 
-type Dialog = { kind: 'addGrade' } | { kind: 'deleteGrade' } | { kind: 'plan'; cls: SchoolClass } | { kind: 'delete'; cls: SchoolClass } | null;
+type Dialog = { kind: 'addGrade' } | { kind: 'copyPlan' } | { kind: 'deleteGrade' } | { kind: 'plan'; cls: SchoolClass } | { kind: 'delete'; cls: SchoolClass } | null;
 
 export function GradesPage() {
   const { t, i18n } = useTranslation('grades');
@@ -218,6 +219,15 @@ export function GradesPage() {
                 readOnly={readOnly}
                 compact={isPhone}
                 onChange={(p) => void savePlan(p)}
+                action={
+                  !readOnly &&
+                  grades.some((g) => g.id !== grade.id && g.plan.length > 0) && (
+                    <Button size="sm" onClick={() => setDialog({ kind: 'copyPlan' })}>
+                      <Icon name="copy" size={16} />
+                      {t('copyPlan.button')}
+                    </Button>
+                  )
+                }
               />
             </section>
           </>
@@ -227,6 +237,29 @@ export function GradesPage() {
 
       {dialog?.kind === 'addGrade' && (
         <AddGradeModal choices={choices} onAdd={(n) => guard(() => api.addGrade(sid, n))} onClose={() => setDialog(null)} />
+      )}
+      {dialog?.kind === 'copyPlan' && grade && (
+        <CopyPlanModal
+          target={grade}
+          grades={grades}
+          subjects={school.subjects}
+          onCopy={async (source, targets) => {
+            const issue = planIssues(source.plan)[0];
+            if (issue) {
+              toast.show(t(`plan.errors.${issue.issue}`), 'error');
+              return false;
+            }
+            try {
+              await api.copyGradePlan(sid, source.plan, targets.map((g) => g.id));
+            } catch {
+              toast.show(t('page.saveFailed'), 'error');
+              return false;
+            }
+            toast.show(t('copyPlan.done', { grades: targets.map((g) => t('rail.grade', { n: g.number })).join(', ') }), 'success');
+            return true;
+          }}
+          onClose={() => setDialog(null)}
+        />
       )}
       {dialog?.kind === 'plan' && grade && (
         <ClassPlanModal

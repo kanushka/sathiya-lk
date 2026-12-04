@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 import { paths, type Grade, type PlanItem, type SchoolClass } from '@sathiya/core';
-import { addDoc, collection, deleteField, doc, updateDoc } from 'firebase/firestore';
+import { addDoc, collection, deleteField, doc, updateDoc, writeBatch } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 
 const timing = (p: PlanItem) => ({
@@ -40,6 +40,13 @@ export async function addGrade(schoolId: string, number: number): Promise<void> 
 
 export async function saveGradePlan(schoolId: string, gradeId: string, plan: PlanItem[]): Promise<void> {
   await updateDoc(doc(db, paths.grades(schoolId), gradeId), { plan: cleanPlan(plan) });
+}
+
+export async function copyGradePlan(schoolId: string, plan: PlanItem[], gradeIds: string[]): Promise<void> {
+  const batch = writeBatch(db);
+  const clean = cleanPlan(plan);
+  for (const id of gradeIds) batch.update(doc(db, paths.grades(schoolId), id), { plan: clean });
+  await batch.commit();
 }
 
 export async function saveGradeStaffing(schoolId: string, gradeId: string, staffing: GradeStaffing): Promise<void> {

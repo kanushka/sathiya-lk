@@ -6,7 +6,7 @@ import { entryWindow } from '../clash';
 import { DAYS, gradeOf, templateOf } from '../lookup';
 import { effectivePlan, entryPlanKey, planKey } from '../plan';
 import { classPlacement } from '../progress';
-import { isMinutes, staffingFor } from '../staffing';
+import { isDaily, isMinutes, staffingFor } from '../staffing';
 import { rowsFor, toMinutes } from '../time';
 import type { DayIndex, Entry, EntryDraft, Grade, Lesson, PlanItem, SchoolClass, SchoolContext, StaffingMode } from '../types';
 import type { Allocation } from './allocate';
@@ -20,8 +20,7 @@ export type UnplacedReason =
   | 'minutes-unbuildable'
   | 'block-unavailable'
   | 'subject-cap'
-  | 'duplicate-option-teacher'
-  | 'class-teacher-no-daily-subject';
+  | 'duplicate-option-teacher';
 
 export interface Unplaced {
   classId: string;
@@ -130,8 +129,7 @@ export function place(args: {
     if (!grade || !tpl) continue;
     const plan = effectivePlan(cls, grade);
     const { mode, specialistSubjectIds } = staffingFor(grade, ctx);
-    const ctTeacher = ctx.teachers.find((t) => t.id === cls.classTeacherId);
-    const onlyGroup = ctTeacher !== undefined && !plan.some((i) => i.kind === 'subject' && teachesSubject(ctTeacher, i.subjectId, grade.number));
+    const leadsDay = args.allocation.some((a) => a.classId === cls.id && a.teacherId !== null && a.teacherId === cls.classTeacherId && plan.some((i) => isDaily(i) && planKey(i) === a.planKey));
     const slots = classSlots(ctx, cls.id);
     infos.push({
       cls,
@@ -140,7 +138,7 @@ export function place(args: {
       mode,
       specialist: specialistSubjectIds,
       ct: cls.classTeacherId,
-      freeFirst: mode === 'subjectTeachers' && onlyGroup,
+      freeFirst: mode === 'subjectTeachers' && !leadsDay,
       byDay: DAYS.map((d) => slots.filter((s) => s.day === d)),
       avgMinutes: slots.length === 0 ? 1 : slots.reduce((n, s) => n + s.minutes, 0) / slots.length,
     });
@@ -425,7 +423,7 @@ export function place(args: {
     if (here.length === 0) value += (usedStart ? 1000 : 0) + 50;
     else if (adjacent) value += doubles ? 100 : 10;
     else value -= 500;
-    return [-value, -freeCount(task, slot.day)];
+    return [-value, -freeCount(task, slot.day), slot.start];
   };
 
   const fallbackPeriods = (task: Task): void => {
@@ -461,13 +459,13 @@ export function place(args: {
       if (singles.length === 0 || n > singles.length * 2) continue;
       const byFree = [...singles].sort((a, b) => freeCount(task, b.day) - freeCount(task, a.day) || a.day - b.day);
       if (n <= singles.length) {
-        found.push({ slots: byFree.slice(0, n), key: [0, singles.length - n] });
+        found.push({ slots: byFree.slice(0, n), key: [0, singles.length - n, start] });
         continue;
       }
       const extra = n - singles.length;
       const pairs = byFree.filter((s) => doubles.has(s));
       if (pairs.length < extra) continue;
-      found.push({ slots: [...singles, ...pairs.slice(0, extra).map((s) => doubles.get(s)!)], key: [extra, 0] });
+      found.push({ slots: [...singles, ...pairs.slice(0, extra).map((s) => doubles.get(s)!)], key: [extra, 0, start] });
     }
     return bestBy(found, (f) => f.key)?.slots ?? null;
   };
@@ -781,6 +779,29 @@ export function place(args: {
     .map((x) => x.t);
   for (const task of rest) run(task);
   for (const task of [...groupTasks, ...subjectTasks]) if (!handled.has(task)) run(task, false);
+
+  // Leftover gaps belong at the end of the day, so pull later lessons up into earlier free periods.
+  for (const info of infos) {
+    const classId = info.cls.id;
+    for (const day of DAYS) {
+      for (const hole of info.byDay[day]!) {
+        if (overlap(busy.get(`c:${classId}`)?.[day], hole)) continue;
+        const later = placed
+          .map((p, ref) => ({ p, ref }))
+          .filter((x): x is { p: Placed; ref: number } => {
+            const p = x.p;
+            return p !== null && p.slot.day === day && p.slot.start > hole.start && p.slot.minutes === hole.minutes && !p.task.group && p.task.classIds[0] === classId;
+          })
+          .sort((a, b) => b.p.slot.start - a.p.slot.start);
+        for (const { p, ref } of later) {
+          remove(ref);
+          const target = check(p.task, hole) === null ? hole : p.slot;
+          add(p.task, target, p.first);
+          if (target === hole) break;
+        }
+      }
+    }
+  }
 
   for (const task of [...groupTasks, ...subjectTasks]) {
     const missing = task.dayNeed ? Math.min(task.need, task.dayNeed.reduce((n, v) => n + Math.max(0, v), 0)) : task.need;

@@ -134,6 +134,24 @@ describe('place', () => {
     expect(unplaced).toContainEqual({ classId, planKey: `subject:${S.history}`, missing: 3, unit: 'periods', reason: 'no-free-teacher', params: { reason: 'unallocated' } });
   });
 
+  it('leaves free periods at the end of the day, not before lessons', () => {
+    const ctx = secondary([6], 1);
+    const dropped = new Set([`subject:${S.history}`, `subject:${S.geography}`]);
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const alloc = allocate({ ctx, entries: [], classIds: ctx.classes.map((c) => c.id), random: rng(seed) }).allocation.map((a) =>
+        dropped.has(a.planKey) ? { ...a, teacherId: null } : a,
+      );
+      const { drafts } = run(ctx, [], seed, alloc);
+      expect(checkHard(ctx, [], drafts)).toEqual([]);
+      for (const cls of ctx.classes) {
+        for (const day of DAYS) {
+          const periods = drafts.filter((d) => d.classIds.includes(cls.id) && d.day === day).map((d) => d.period);
+          expect(Math.max(0, ...periods)).toBe(periods.length);
+        }
+      }
+    }
+  });
+
   it('reports subject-cap when an allocated teacher would hold a third subject in the class', () => {
     const ctx = secondary([6], 1);
     const classId = ctx.classes[0]!.id;

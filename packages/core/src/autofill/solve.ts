@@ -10,7 +10,7 @@ import { rng } from './rng';
 import { compareScore, score, type ScoreTuple, type SoftReport } from './score';
 import { classSlots } from './slots';
 
-export type FillMode = { kind: 'fillAround' } | { kind: 'startOver'; gradeIds: string[] };
+export type FillMode = { kind: 'fillAround' } | { kind: 'startFresh' } | { kind: 'startOver'; gradeIds: string[] };
 
 export interface SolveInput {
   ctx: SchoolContext;
@@ -48,6 +48,11 @@ export function startOverDeletes(ctx: SchoolContext, entries: Entry[], gradeIds:
   return entries.filter((e) => e.classIds.some((c) => inScope.has(c))).map((e) => e.id);
 }
 
+export function fillModeGradeIds(ctx: SchoolContext, mode: FillMode): string[] {
+  if (mode.kind === 'startFresh') return ctx.grades.map((g) => g.id);
+  return mode.kind === 'startOver' ? mode.gradeIds : [];
+}
+
 const ALLOCATION_REASONS: ReadonlySet<string> = new Set<UnplacedReason>(['subject-cap', 'duplicate-option-teacher']);
 
 function withProblems(ctx: SchoolContext, unplaced: Unplaced[], problems: AllocationProblem[]): Unplaced[] {
@@ -58,11 +63,6 @@ function withProblems(ctx: SchoolContext, unplaced: Unplaced[], problems: Alloca
     const { reason: _unallocated, ...params } = u.params;
     return { ...u, reason, params };
   });
-  for (const p of problems) {
-    if (p.reason !== 'class-teacher-no-daily-subject') continue;
-    const teacherId = ctx.classes.find((c) => c.id === p.classId)?.classTeacherId;
-    out.push({ classId: p.classId, planKey: p.planKey, missing: 0, unit: 'periods', reason: p.reason, params: teacherId === undefined ? {} : { teacherId } });
-  }
   return out;
 }
 
@@ -74,10 +74,11 @@ export function solve(input: SolveInput): SolveResult {
 
   let deleteEntryIds: string[] = [];
   let classIds: string[];
-  if (mode.kind === 'startOver') {
-    const gradeIds = new Set(mode.gradeIds);
+  if (mode.kind === 'startOver' || mode.kind === 'startFresh') {
+    const gradeIdList = fillModeGradeIds(ctx, mode);
+    const gradeIds = new Set(gradeIdList);
     classIds = ctx.classes.filter((c) => gradeIds.has(c.gradeId)).map((c) => c.id);
-    deleteEntryIds = startOverDeletes(ctx, entries, mode.gradeIds);
+    deleteEntryIds = startOverDeletes(ctx, entries, gradeIdList);
   } else {
     classIds = ctx.classes.filter((c) => classPlacement(c, entries, ctx).rows.some((r) => r.placed < r.needed)).map((c) => c.id);
   }

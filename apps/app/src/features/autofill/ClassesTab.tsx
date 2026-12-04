@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 
-import { effectivePlan, periodsFor, rowsFor, type DayIndex, type Entry, type Lang, type SchoolClass, type SchoolContext, type TemplateRow } from '@sathiya/core';
+import { effectivePlan, periodsFor, rowsFor, teacherDisplayName, type DayIndex, type Entry, type Lang, type SchoolClass, type SchoolContext, type TemplateRow, type Unplaced } from '@sathiya/core';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PHONE_QUERY, useMediaQuery } from '../../ui/PhoneNotice';
@@ -10,8 +10,25 @@ import { CellBody } from '../timetable/Cell';
 import { sortedClasses } from '../timetable/ClassViewPage';
 import { classCellView } from '../timetable/labels';
 import { TimetableGrid, type GridOverlay, type Slot } from '../timetable/TimetableGrid';
+import { UnplacedItems } from './UnplacedTab';
 
 const DAYS: DayIndex[] = [0, 1, 2, 3, 4];
+
+function ClassTeacherLine({ cls, ctx, lang }: { cls: SchoolClass; ctx: SchoolContext; lang: Lang }) {
+  const { t } = useTranslation('timetable');
+  const teacher = ctx.teachers.find((x) => x.id === cls.classTeacherId);
+  return (
+    <p className="m-0 mb-2 text-sm text-ink-muted">
+      {teacher ? (
+        <>
+          {t('classView.classTeacher')} <b className="text-ink">{teacherDisplayName(teacher, lang)}</b>
+        </>
+      ) : (
+        t('classView.noClassTeacher')
+      )}
+    </p>
+  );
+}
 
 function ClassGrid({ cls, ctx, kept, added, lang }: { cls: SchoolClass; ctx: SchoolContext; kept: Entry[]; added: Entry[]; lang: Lang }) {
   const { t } = useTranslation('autofill');
@@ -58,7 +75,19 @@ function ClassGrid({ cls, ctx, kept, added, lang }: { cls: SchoolClass; ctx: Sch
   );
 }
 
-export function ClassesTab({ ctx, kept, added, classIds, lang }: { ctx: SchoolContext; kept: Entry[]; added: Entry[]; classIds: string[]; lang: Lang }) {
+function ClassUnplaced({ cls, ctx, unplaced, lang }: { cls: SchoolClass; ctx: SchoolContext; unplaced: Unplaced[]; lang: Lang }) {
+  const { t } = useTranslation('autofill');
+  const items = unplaced.filter((u) => u.classId === cls.id);
+  if (items.length === 0) return null;
+  return (
+    <div className="mt-3 rounded-lg border border-danger-line bg-danger-soft px-4 py-3">
+      <h4 className="m-0 text-sm font-bold text-danger">{t('classes.unplaced', { count: items.length })}</h4>
+      <UnplacedItems ctx={ctx} items={items} lang={lang} className="divide-danger-line" />
+    </div>
+  );
+}
+
+export function ClassesTab({ ctx, kept, added, classIds, unplaced, lang }: { ctx: SchoolContext; kept: Entry[]; added: Entry[]; classIds: string[]; unplaced: Unplaced[]; lang: Lang }) {
   const { t } = useTranslation('autofill');
   const { t: tt } = useTranslation('timetable');
   const isPhone = useMediaQuery(PHONE_QUERY);
@@ -77,13 +106,15 @@ export function ClassesTab({ ctx, kept, added, classIds, lang }: { ctx: SchoolCo
           value={shown[0]!.id}
           onChange={setPicked}
           options={classes.map((c) => ({ value: c.id, label: label(c) }))}
-          className="mb-4 w-full"
+          className="mb-2 w-full"
         />
       )}
       {shown.map((cls) => (
         <section key={cls.id} className="mb-6">
-          {!isPhone && <h3 className="mb-2 text-sm font-bold text-ink">{label(cls)}</h3>}
+          {!isPhone && <h3 className="mb-0.5 text-sm font-bold text-ink">{label(cls)}</h3>}
+          <ClassTeacherLine cls={cls} ctx={ctx} lang={lang} />
           <ClassGrid cls={cls} ctx={ctx} kept={kept} added={added} lang={lang} />
+          <ClassUnplaced cls={cls} ctx={ctx} unplaced={unplaced} lang={lang} />
         </section>
       ))}
     </div>
