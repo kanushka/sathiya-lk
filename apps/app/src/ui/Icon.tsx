@@ -157,6 +157,7 @@ const shapes = {
   ),
   stop: <rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  download: <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />,
   minus: <path d="M5 12h14" />,
   help: (
     <>

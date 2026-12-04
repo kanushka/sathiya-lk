@@ -1,0 +1,219 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Kanushka Gayan
+
+import { activityName, pickName } from './names';
+import type { ClassSnapshot, SnapshotCell, TeacherSnapshot } from './publish';
+import type { DayIndex, Lang, Subject, TemplateRow } from './types';
+
+export type ExportChoice =
+  | { kind: 'classes' }
+  | { kind: 'teachers' }
+  | { kind: 'grades'; grades: readonly number[] }
+  | { kind: 'someTeachers'; teacherIds: readonly string[] };
+
+export type SheetCellKind = 'school' | 'title' | 'subtitle' | 'head' | 'period' | 'lesson' | 'free' | 'activity' | 'band' | 'none';
+
+export interface SheetCell {
+  text: string;
+  kind: SheetCellKind;
+  fill?: string;
+  /** Columns this cell covers. The covered cells to its right are null. */
+  span?: number;
+}
+
+export interface TimetableSheet {
+  name: string;
+  rows: (SheetCell | null)[][];
+}
+
+export interface SheetText {
+  days: readonly [string, string, string, string, string];
+  period: string;
+  classTitle: (grade: number, name: string) => string;
+  teacherTitle: (name: string, staffId: string) => string;
+  subtitle: (year: string) => string;
+  classTeacher: (name: string) => string;
+  interval: (start: string, end: string) => string;
+  group: string;
+  groupWith: (classes: string) => string;
+  joined: (classes: string) => string;
+  joinedWithTeacher: (classes: string, teacher: string) => string;
+  cellTime: (subject: string, time: string) => string;
+}
+
+export interface SheetOptions {
+  lang: Lang;
+  text: SheetText;
+  subjects: readonly Subject[];
+}
+
+const DAYS: DayIndex[] = [0, 1, 2, 3, 4];
+export const SHEET_COLUMNS = DAYS.length + 1;
+
+const byNumber = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });
+
+export function chooseSnapshots(snaps: { classes: ClassSnapshot[]; teachers: TeacherSnapshot[] }, choice: ExportChoice): { classes: ClassSnapshot[]; teachers: TeacherSnapshot[] } {
+  const classes = [...snaps.classes].sort((a, b) => a.gradeNumber - b.gradeNumber || byNumber(a.className, b.className));
+  const teachers = [...snaps.teachers].sort((a, b) => a.name.localeCompare(b.name) || byNumber(a.staffId, b.staffId));
+  switch (choice.kind) {
+    case 'classes':
+      return { classes, teachers: [] };
+    case 'teachers':
+      return { classes: [], teachers };
+    case 'grades':
+      return { classes: classes.filter((c) => choice.grades.includes(c.gradeNumber)), teachers: [] };
+    case 'someTeachers':
+      return { classes: [], teachers: teachers.filter((t) => choice.teacherIds.includes(t.teacherId)) };
+  }
+}
+
+function periodNumber(rows: TemplateRow[], index: number): number {
+  return rows.slice(0, index + 1).filter((r) => r.type === 'period').length;
+}
+
+function sameFill(cells: SnapshotCell[]): string | undefined {
+  const first = cells[0]?.color;
+  return first && cells.every((c) => c.color === first) ? first : undefined;
+}
+
+type Snap = { kind: 'class'; snapshot: ClassSnapshot } | { kind: 'teacher'; snapshot: TeacherSnapshot };
+
+function lessonText(snap: Snap, c: SnapshotCell, row: TemplateRow, stacked: boolean, opts: SheetOptions, subjects: Map<string, Subject>): string {
+  const { lang, text } = opts;
+  const subject = c.subjectId === undefined ? undefined : subjects.get(c.subjectId);
+  if (snap.kind === 'teacher') {
+    const names = c.title.split('+').sort(byNumber).join('+');
+    const classes = c.isGroup || c.title.includes('+') ? text.joined(names) : names;
+    const name = (subject && pickName(subject, lang)) || (lang === 'si' && c.subSi) || c.sub;
+    const showTime = stacked || c.start !== row.start || c.end !== row.end;
+    return `${classes}\n${showTime ? text.cellTime(name, `${c.start}–${c.end}`) : name}`;
+  }
+  const title = c.isGroup || !subject ? (lang === 'si' && c.titleSi) || c.title : pickName(subject, lang);
+  const others = c.otherClasses ?? [];
+  const teacher = (lang === 'si' && c.subSi) || c.sub;
+  let sub = teacher;
+  if (c.isGroup) sub = others.length ? text.groupWith(others.join('+')) : text.group;
+  else if (others.length) {
+    const classes = [snap.snapshot.className, ...others].sort(byNumber).join('+');
+    sub = teacher ? text.joinedWithTeacher(classes, teacher) : text.joined(classes);
+  }
+  return sub ? `${title}\n${sub}` : title;
+}
+
+function grid(snap: Snap, opts: SheetOptions): (SheetCell | null)[][] {
+  const { lang, text } = opts;
+  const subjects = new Map(opts.subjects.map((s) => [s.id, s]));
+  const rows = snap.snapshot.rows;
+  const rowLabel = (r: TemplateRow) => {
+    const name = activityName(r, lang);
+    return name ? `${name} · ${r.start} – ${r.end}` : text.interval(r.start, r.end);
+  };
+  const byKey = new Map<string, SnapshotCell[]>();
+  for (const c of snap.snapshot.cells) {
+    const key = `${c.day}-${c.period}`;
+    byKey.set(key, [...(byKey.get(key) ?? []), c]);
+  }
+
+  const out: (SheetCell | null)[][] = [];
+  const rowCount = Math.max(...DAYS.map((d) => rows[d]?.length ?? 0));
+  for (let i = 0; i < rowCount; i++) {
+    const present = DAYS.flatMap((d) => (rows[d]?.[i] ? [{ d, row: rows[d]![i]! }] : []));
+    const first = present[0]?.row;
+    if (!first) continue;
+    const labelDay = present.find((p) => p.row.type === 'period');
+    if (!labelDay && present.length === DAYS.length && present.every((p) => rowLabel(p.row) === rowLabel(first))) {
+      out.push([{ text: rowLabel(first), kind: 'band', span: SHEET_COLUMNS }, ...DAYS.map(() => null)]);
+      continue;
+    }
+    const sameTimes = !labelDay || present.every((p) => p.row.start === labelDay.row.start && p.row.end === labelDay.row.end);
+    const line: (SheetCell | null)[] = [
+      labelDay ? { text: `${periodNumber(rows[labelDay.d]!, i)}\n${labelDay.row.start}–${labelDay.row.end}`, kind: 'period' } : { text: '', kind: 'period' },
+    ];
+    for (const d of DAYS) {
+      const row = rows[d]?.[i];
+      if (!row) {
+        line.push({ text: '', kind: 'none' });
+        continue;
+      }
+      if (row.type !== 'period') {
+        line.push({ text: rowLabel(row), kind: 'activity' });
+        continue;
+      }
+      const cells = byKey.get(`${d}-${periodNumber(rows[d]!, i)}`) ?? [];
+      const stacked = cells.length > 1;
+      const fill = sameFill(cells);
+      const time = sameTimes ? [] : [`${row.start}–${row.end}`];
+      line.push(
+        cells.length === 0
+          ? { text: time.join(''), kind: 'free' }
+          : { text: [...time, cells.map((c) => lessonText(snap, c, row, stacked, opts, subjects)).join('\n\n')].join('\n'), kind: 'lesson', ...(fill ? { fill } : {}) },
+      );
+    }
+    out.push(line);
+  }
+  return out;
+}
+
+const spanning = (text: string, kind: SheetCellKind): (SheetCell | null)[] => [{ text, kind, span: SHEET_COLUMNS }, ...DAYS.map(() => null)];
+
+function sheetRows(snap: Snap, opts: SheetOptions): (SheetCell | null)[][] {
+  const { lang, text } = opts;
+  const s = snap.snapshot;
+  const title =
+    snap.kind === 'class'
+      ? text.classTitle(snap.snapshot.gradeNumber, snap.snapshot.className)
+      : text.teacherTitle((lang === 'si' && snap.snapshot.nameSi) || snap.snapshot.name, snap.snapshot.staffId);
+  const classTeacher = snap.kind === 'class' ? (lang === 'si' && snap.snapshot.classTeacherSi) || snap.snapshot.classTeacher : undefined;
+  const subtitle = [text.subtitle(s.yearLabel), classTeacher ? text.classTeacher(classTeacher) : ''].filter(Boolean).join(' · ');
+  return [
+    spanning(pickName(s.schoolName, lang), 'school'),
+    spanning(title, 'title'),
+    spanning(subtitle, 'subtitle'),
+    [],
+    [{ text: text.period, kind: 'head' }, ...DAYS.map((d): SheetCell => ({ text: text.days[d], kind: 'head' }))],
+    ...grid(snap, opts),
+  ];
+}
+
+const NAME_MAX = 31;
+
+function trimQuotes(name: string): string {
+  let start = 0;
+  let end = name.length;
+  while (start < end && name[start] === "'") start++;
+  while (end > start && name[end - 1] === "'") end--;
+  return name.slice(start, end);
+}
+
+function cleanName(raw: string): string {
+  return trimQuotes(raw.replace(/[:\\/?*[\]]/g, ' ').replace(/\s+/g, ' ').trim());
+}
+
+function fit(base: string, suffix: string): string {
+  const room = NAME_MAX - suffix.length;
+  const head = [...base];
+  return (head.length > room ? head.slice(0, room).join('').trimEnd() : base) + suffix;
+}
+
+/** Excel sheet names: at most 31 characters, none of : \ / ? * [ ], unique ignoring case. */
+export function uniqueSheetNames(raw: readonly { base: string; suffix?: string }[]): string[] {
+  const used = new Set<string>();
+  return raw.map(({ base, suffix = '' }, i) => {
+    const b = cleanName(base) || `Sheet ${i + 1}`;
+    const s = suffix ? ` (${cleanName(suffix)})` : '';
+    let name = fit(b, s);
+    for (let n = 2; used.has(name.toLowerCase()); n++) name = fit(b, `${s} ${n}`);
+    used.add(name.toLowerCase());
+    return name;
+  });
+}
+
+export function timetableSheets(chosen: { classes: ClassSnapshot[]; teachers: TeacherSnapshot[] }, opts: SheetOptions): TimetableSheet[] {
+  const snaps: Snap[] = [...chosen.classes.map((snapshot): Snap => ({ kind: 'class', snapshot })), ...chosen.teachers.map((snapshot): Snap => ({ kind: 'teacher', snapshot }))];
+  const names = uniqueSheetNames(
+    snaps.map((s) =>
+      s.kind === 'class' ? { base: s.snapshot.className } : { base: (opts.lang === 'si' && s.snapshot.nameSi) || s.snapshot.name, suffix: s.snapshot.staffId },
+    ),
+  );
+  return snaps.map((s, i) => ({ name: names[i]!, rows: sheetRows(s, opts) }));
+}
