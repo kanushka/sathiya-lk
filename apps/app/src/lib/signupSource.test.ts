@@ -58,6 +58,12 @@ describe('signupSource', () => {
     expect(readSignupSource(T0)).toEqual({ campaign: 'tt2027' });
   });
 
+  it('lets a link replace an unexpired record with no usable fields', () => {
+    localStorage.setItem(SIGNUP_SOURCE_KEY, JSON.stringify({ source: 42, at: T0 }));
+    captureSignupSource(`${APP}/register?utm_source=youtube`, '', T0 + 1000);
+    expect(readSignupSource(T0 + 2000)).toEqual({ source: 'youtube' });
+  });
+
   it('clears after registration', () => {
     captureSignupSource(`${APP}/register?utm_source=linkedin`, '', T0);
     clearSignupSource();

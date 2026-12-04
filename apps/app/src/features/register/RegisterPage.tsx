@@ -162,9 +162,9 @@ export function RegisterPage() {
     setBusy(true);
     setError(null);
     let schoolId: string;
+    const signup = readSignupSource();
     try {
       const termsVersion = await api.currentTermsVersion();
-      const signup = readSignupSource();
       schoolId = await api.registerSchool({
         school: {
           type: school.type,
@@ -210,7 +210,7 @@ export function RegisterPage() {
       return;
     }
 
-    clearSignupSource();
+    if (signup) clearSignupSource();
     await refreshClaims().catch(() => undefined);
     if (brand.logo) {
       try {

@@ -45,7 +45,7 @@ function load(now: number): Stored | undefined {
 
 // First touch wins: a later link never overwrites a stored source until it expires or a school is registered.
 export function captureSignupSource(url: string, referrer: string, now = Date.now()): void {
-  if (load(now)) return;
+  if (readSignupSource(now)) return;
   let parsed: URL;
   try {
     parsed = new URL(url);
