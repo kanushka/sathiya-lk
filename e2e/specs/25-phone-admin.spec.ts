@@ -88,7 +88,7 @@ test('subjects and members use grouped sections', async ({ page }) => {
   expect(await sectionTitles(page)).toEqual(['Not used yet', 'In the timetable']);
   const used = page.getByRole('region', { name: /^In the timetable/ });
   await expect(used.getByRole('button', { name: /^Delete / })).toHaveCount(0);
-  await expect(used.getByText(/^\d+ slots?$/).first()).toBeVisible();
+  await expect(used.getByText(/^\d+ class(es)? · \d+ slots?$/).first()).toBeVisible();
   await shot(page, 'phone-subjects-list');
 
   await page.goto(`/s/${SID}/admin/members`);
