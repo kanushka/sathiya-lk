@@ -222,6 +222,7 @@ export const en = {
   },
   footer: {
     copyright: '© 2026 Sathiya (සතිය)',
+    madeBy: 'Made by',
     label: 'Legal',
     terms: 'Terms & Conditions',
     privacy: 'Privacy Policy',

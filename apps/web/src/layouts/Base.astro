@@ -20,6 +20,7 @@ const url = (l: Lang) => new URL(pagePath(l, page), site).href;
 const ogImage = new URL('/og.png', site).href;
 const notFound = page === '404';
 const home = new URL('/', site).href;
+const AUTHOR = { '@type': 'Person', name: 'Kanushka Gayan', url: 'https://kanushka.com/' };
 const jsonLd = JSON.stringify({
   '@context': 'https://schema.org',
   '@graph': [
@@ -39,6 +40,7 @@ const jsonLd = JSON.stringify({
       url: home,
       logo: new URL('/icon-512.png', site).href,
       email: CONTACT_EMAIL,
+      founder: AUTHOR,
     },
     {
       '@type': 'WebApplication',
@@ -50,6 +52,7 @@ const jsonLd = JSON.stringify({
       description: t.meta.index.description,
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'LKR' },
       publisher: { '@id': `${home}#org` },
+      author: AUTHOR,
     },
   ],
 }).replace(/</g, '\\u003c');
