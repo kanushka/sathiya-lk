@@ -223,6 +223,7 @@ export const si: Content = {
   },
   footer: {
     copyright: '© 2026 Sathiya (සතිය)',
+    madeBy: 'නිර්මාණය:',
     label: 'නීතිමය',
     terms: 'නියමයන් සහ කොන්දේසි',
     privacy: 'පෞද්ගලිකත්ව ප්‍රතිපත්තිය',
