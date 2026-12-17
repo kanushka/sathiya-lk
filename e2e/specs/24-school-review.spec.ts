@@ -82,10 +82,6 @@ test('a school that is not listed registers as pending: banner, publish locked',
   expect(await statusOf(pendingSid)).toBe('pending');
   await expect(page.getByText(BANNER)).toBeVisible();
 
-  await page.getByRole('button', { name: 'New year' }).first().click();
-  const dialog = page.getByRole('dialog', { name: 'New timetable year' });
-  await dialog.getByLabel('Year label').fill('2027');
-  await dialog.getByRole('button', { name: 'Create year' }).click();
   const publish = page.getByRole('button', { name: 'Publish to teachers' });
   await expect(publish).toBeDisabled();
   await expect(publish).toHaveAccessibleDescription(LOCKED);
