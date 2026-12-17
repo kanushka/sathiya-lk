@@ -41,6 +41,7 @@ import { placeThenPin } from './placeThenPin';
 import { teacherSubjects, type GroupItem } from './pickerData';
 import { PHONE_QUERY, useMediaQuery } from '../../ui/PhoneNotice';
 import { focusStep } from './focusStep';
+import { matchesQuery } from '../../lib/search';
 
 export interface TeacherAssignPickerProps {
   teacherId: string;
@@ -177,11 +178,9 @@ function TeacherAssignPickerBody({ teacherId, slot, entries, onClose, onSave, on
   const subjectName = subject ? pickName(subject, lang) : (subjectId ?? '');
   const subtitle = t('picker.slot', { day: tc(`days.long.${slot.day}`), n: slot.row, time: `${rowTime.start}–${rowTime.end}` });
 
-  const q = query.trim().toLowerCase();
-  const subjectOptions = subjects.filter((s) => !q || s.name.toLowerCase().includes(q));
+  const subjectOptions = subjects.filter((s) => matchesQuery(s.name, query));
   const subjectIndex = Math.min(subjectActive, Math.max(0, subjectOptions.length - 1));
-  const cq = classQuery.trim().toLowerCase();
-  const classOptions = classRows.filter((r) => !cq || r.label.toLowerCase().includes(cq));
+  const classOptions = classRows.filter((r) => matchesQuery(r.label, classQuery));
   const selected = classRows.find((r) => r.option.cls.id === picked) ?? null;
   const classIndex = classOptions.findIndex((r) => r.option.cls.id === picked);
 

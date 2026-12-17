@@ -35,6 +35,7 @@ import { limitWarning, planItemColor, teacherReason, teachesAtAll } from './labe
 import { initials, pickNeed, usePickItems, type GroupItem, type PickItem } from './pickerData';
 import { PHONE_QUERY, useMediaQuery } from '../../ui/PhoneNotice';
 import { focusStep } from './focusStep';
+import { matchesQuery } from '../../lib/search';
 
 export interface AssignPickerProps {
   classId: string;
@@ -154,20 +155,14 @@ function AssignPickerBody({ classId, slot, subjectId: initialSubject, groupKey, 
   const subjectName = subject ? pickName(subject, lang) : (subjectId ?? '');
   const subjectColor = subject?.color ?? '#E9E9E9';
 
-  const q = query.trim().toLowerCase();
-  const subjectOptions = items.filter((p) => !q || p.name.toLowerCase().includes(q) || shortOf(p).includes(q));
+  const subjectOptions = items.filter((p) => matchesQuery([p.name, shortOf(p)], query));
   function shortOf(p: PickItem): string {
     if (p.item.kind !== 'subject') return '';
     const id = p.item.subjectId;
-    return ctx.subjects.find((s) => s.id === id)?.short.toLowerCase() ?? '';
+    return ctx.subjects.find((s) => s.id === id)?.short ?? '';
   }
 
-  const matching = (text: string) => {
-    const needle = text.trim().toLowerCase();
-    return candidates.filter(
-      (c) => !needle || teacherDisplayName(c.teacher, lang).toLowerCase().includes(needle) || c.teacher.staffId.toLowerCase().includes(needle),
-    );
-  };
+  const matching = (text: string) => candidates.filter((c) => matchesQuery([teacherDisplayName(c.teacher, lang), c.teacher.staffId], text));
   const shown = matching(teacherQuery);
   const options = shown.filter((c) => c.selectable);
   const blockedTop = shown.filter((c) => !c.selectable && c.preferred);

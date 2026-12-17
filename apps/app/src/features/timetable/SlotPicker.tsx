@@ -24,6 +24,7 @@ import { inputClass } from '../../ui/Field';
 import { Modal } from '../../ui/Modal';
 import { limitWarning, planItemColor, teacherReason, teachesAtAll } from './labels';
 import { initials, pickNeed, usePickItems, type GroupItem, type PickItem } from './pickerData';
+import { matchesQuery } from '../../lib/search';
 
 export type { GroupItem };
 
@@ -88,8 +89,7 @@ function SlotPickerBody({ onClose, classId, day, period, entries, editing, onSav
   const subject = ctx.subjects.find((s) => s.id === subjectId);
   const groups = items.filter((i) => i.item.kind === 'group');
 
-  const q = query.trim().toLowerCase();
-  const matches = (o: TeacherOption) => !q || teacherDisplayName(o.teacher, lang).toLowerCase().includes(q) || o.teacher.staffId.toLowerCase().includes(q);
+  const matches = (o: TeacherOption) => matchesQuery([teacherDisplayName(o.teacher, lang), o.teacher.staffId], query);
   const isPreferred = (o: TeacherOption) => o.teacher.id === preferredId;
   const freeMatches = options ? options.available.filter(matches) : [];
   const available = [...freeMatches.filter(isPreferred), ...freeMatches.filter((o) => !isPreferred(o))];
@@ -225,7 +225,7 @@ function SlotPickerBody({ onClose, classId, day, period, entries, editing, onSav
             placeholder={t('picker.teacherSearch')}
             className={inputClass}
           />
-          {q && available.length + unavailable.length === 0 && !pinned && (
+          {query.trim() && available.length + unavailable.length === 0 && !pinned && (
             <p className="mx-0.5 mt-3 text-[13px] text-ink-muted">
               {t('picker.noTeacherMatch', { subject: subject ? pickName(subject, lang) : subjectId, q: query.trim() })}
             </p>

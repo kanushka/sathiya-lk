@@ -10,6 +10,7 @@ import { Icon } from './Icon';
 import { MenuEmpty, MenuGroup, MenuOption, MenuPanel, MenuSearch } from './listbox/MenuPanel';
 import { triggerLabelledBy, useFieldLabelId } from './listbox/useFieldLabelId';
 import { usePopover } from './listbox/usePopover';
+import { matchesQuery } from '../lib/search';
 
 export interface ComboboxProps<T> {
   items: T[];
@@ -64,8 +65,7 @@ export function Combobox<T>({
   const popRef = useRef<HTMLDivElement>(null);
 
   const groups = useMemo<Group<T>[]>(() => {
-    const q = query.trim().toLowerCase();
-    const matches = q ? items.filter((it) => getLabel(it).toLowerCase().includes(q)) : items;
+    const matches = query.trim() ? items.filter((it) => matchesQuery(getLabel(it), query)) : items;
     if (!groupBy) return [{ name: '', items: matches }];
     const byName = new Map<string, T[]>();
     for (const it of matches) {

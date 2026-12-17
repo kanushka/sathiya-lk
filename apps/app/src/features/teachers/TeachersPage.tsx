@@ -32,6 +32,7 @@ import { useJoinRequests } from './useJoinRequests';
 import { personalJoinUrl } from './links';
 import { TeacherModal } from './TeacherModal';
 import { TeachersPhoneList } from './TeachersPhoneList';
+import { matchesQuery } from '../../lib/search';
 
 type Dialog =
   | { kind: 'edit'; teacher?: Teacher }
@@ -85,10 +86,9 @@ export function TeachersPage() {
   const subjectName = useMemo(() => new Map(subjects.map((s) => [s.id, pickName(s, lang)])), [subjects, lang]);
   const clashing = useMemo(() => new Set(codeClashes(teachers).flatMap((c) => c.teacherIds)), [teachers]);
   const sorted = useMemo(() => [...teachers].sort((a, b) => a.staffId.localeCompare(b.staffId)), [teachers]);
-  const q = search.trim().toLowerCase();
   const other: Lang = lang === 'si' ? 'en' : 'si';
-  const rows = q
-    ? sorted.filter((x) => [teacherDisplayName(x, 'en'), teacherDisplayName(x, 'si'), x.staffId].some((v) => v.toLowerCase().includes(q)))
+  const rows = search.trim()
+    ? sorted.filter((x) => matchesQuery([teacherDisplayName(x, 'en'), teacherDisplayName(x, 'si'), x.staffId], search))
     : sorted;
 
   async function act(key: string, run: () => Promise<void>) {

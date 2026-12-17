@@ -4,6 +4,7 @@ import { hasName, nameTaken, pickName, setupUses, subjectClasses, usageCount, ty
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSchool, useYear } from '../../app/SchoolProvider';
+import { matchesQuery } from '../../lib/search';
 import { useReadOnly } from '../../ui/AdminLayout';
 import { Badge } from '../../ui/Badge';
 import { Button, focusRingClass } from '../../ui/Button';
@@ -43,8 +44,7 @@ export function SubjectsPage() {
   const [search, setSearch] = useState('');
 
   const subjects = [...school.subjects].sort((a, b) => pickName(a, lang).localeCompare(pickName(b, lang)));
-  const q = search.trim().toLowerCase();
-  const rows = q ? subjects.filter((s) => [s.nameEn, s.nameSi ?? '', s.short].some((v) => v.toLowerCase().includes(q))) : subjects;
+  const rows = search.trim() ? subjects.filter((s) => matchesQuery([s.nameEn, s.nameSi ?? '', s.short], search)) : subjects;
 
   async function loadStandard() {
     setLoading(true);

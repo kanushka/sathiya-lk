@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Kanushka Gayan
 
 import type { KeyboardEvent } from 'react';
+import { matchesQuery } from '../../lib/search';
 
 export interface ListOption {
   label: string;
@@ -26,8 +27,7 @@ export function groupOptions<O extends ListOption>(options: O[]): OptionGroup<O>
 }
 
 export function filterOptions<O extends ListOption>(options: O[], query: string): O[] {
-  const q = query.trim().toLowerCase();
-  return q ? options.filter((o) => o.label.toLowerCase().includes(q)) : options;
+  return query.trim() ? options.filter((o) => matchesQuery(o.label, query)) : options;
 }
 
 export function firstEnabled(list: { disabled?: boolean }[], from: number, step: 1 | -1): number {

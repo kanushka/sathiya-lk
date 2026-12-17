@@ -19,6 +19,7 @@ import { Table, TBody, Td, Th, THead, Tr } from '../../ui/Table';
 import { StatusButton, StatusPill } from './StatusControl';
 import { useUsageCounts, type CountState } from './source';
 import { defaultSetStatus, type SetStatusFn } from './status';
+import { matchesQuery } from '../../lib/search';
 
 export interface SchoolsPageProps {
   schools?: CollectionState<School>;
@@ -65,13 +66,11 @@ export function SchoolsPage({ schools: injected, setStatus = defaultSetStatus }:
   }, [state.data]);
   const districts = useMemo(() => [...new Set(state.data.map((s) => s.district))].filter(Boolean).sort(), [state.data]);
   const visible = useMemo(() => {
-    const q = search.trim().toLowerCase();
     return state.data
       .filter((s) => status === 'all' || (status === 'nameChange' ? renaming(s) : s.status === status))
       .filter((s) => district === 'all' || s.district === district)
       .filter(
-        (s) =>
-          !q || [s.nameEn, s.nameSi ?? '', s.staffPrefix, s.city ?? '', s.censusNo ?? ''].some((v) => v.toLowerCase().includes(q)),
+        (s) => matchesQuery([s.nameEn, s.nameSi ?? '', s.staffPrefix, s.city ?? '', s.censusNo ?? ''], search),
       )
       .sort((a, b) => pickName(a, 'en').localeCompare(pickName(b, 'en')));
   }, [state.data, search, status, district]);
