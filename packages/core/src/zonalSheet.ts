@@ -33,7 +33,7 @@ export interface ZonalInput {
   snaps: { classes: ClassSnapshot[]; teachers: TeacherSnapshot[] };
 }
 
-interface ZonalOptions {
+export interface ZonalOptions {
   lang: Lang;
   text: ZonalText;
 }
@@ -82,7 +82,7 @@ function body(dayRows: (d: DayIndex) => TemplateRow[][], opts: ZonalOptions, col
       const dayCell: SheetCell | null = i === 0 ? { text: text.days[d], kind: 'period', rowSpan: count } : null;
       const here = columns.map((rows) => rows[i]);
       const first = here[0];
-      if (first && first.type !== 'period' && here.every((r) => r && r.type !== 'period' && rowLabel(r, lang, text) === rowLabel(first, lang, text))) {
+      if (first && first.type !== 'period' && here.every((r) => r && r.type === first.type && r.start === first.start && r.end === first.end && rowLabel(r, lang, text) === rowLabel(first, lang, text))) {
         out.push([dayCell, ...spanning(rowLabel(first, lang, text), 'band', 1 + columns.length)]);
         continue;
       }
@@ -138,6 +138,7 @@ function teacherTimetableSheet(teachers: Teacher[], input: ZonalInput, title: st
   const prefix = ctx.school.staffPrefix;
   const subjects = new Map(ctx.subjects.map((s) => [s.id, s]));
   const width = 2 + teachers.length;
+  const classNames = new Map(ctx.classes.map((c) => [c.id, c.name]));
   const snapOf = new Map(snaps.teachers.map((s) => [s.teacherId, s]));
   const slots = teachers.map((t) => cellsBySlot(snapOf.get(t.id)?.cells ?? []));
   const weekRows = snaps.teachers[0]?.rows;
@@ -152,7 +153,8 @@ function teacherTimetableSheet(teachers: Teacher[], input: ZonalInput, title: st
       .join('/') || text.free;
   const lesson = (c: SnapshotCell) => {
     const name = subjectName(subjects, c.subjectId, lang) || (lang === 'si' && c.subSi) || c.sub;
-    return `${joinedClassText(c.title.split('+').sort(byNumber))} ${name}`;
+    const names = c.classIds ? c.classIds.map((id) => classNames.get(id) ?? id) : c.title.split('+');
+    return `${joinedClassText(names.sort(byNumber))} ${name}`;
   };
 
   return {

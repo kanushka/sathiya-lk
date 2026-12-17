@@ -180,6 +180,21 @@ describe('zonalSheets', () => {
   });
 });
 
+describe('zonalSheets edge cases', () => {
+  it("reads a teacher cell's class names from class ids, so a '+' in a name survives", () => {
+    const plus = { ...ctx, classes: ctx.classes.map((c) => (c.id === 'c-7b' ? { ...c, name: '7B+' } : c)) };
+    expect(sheet('Teacher timetables', plus).rows[5]![2]!.text).toBe('7A/B+ Science');
+  });
+
+  it('a row is a band only when every class has the same row type and time there', () => {
+    const lateAssembly: PeriodTemplate = { ...noAssembly, id: 'tpl-late', rows: [{ ...assembly, start: '07:35' }, ...week.slice(1)] };
+    const uneven = { ...ctx, templates: [...ctx.templates, lateAssembly], classes: ctx.classes.map((c) => (c.id === 'c-7b' ? { ...c, templateId: lateAssembly.id } : c)) };
+    const rows = sheet('Grade 7', uneven).rows;
+    expect(rows[2]!.slice(1)).toEqual([{ text: '', kind: 'period' }, { text: 'Assembly', kind: 'activity' }, { text: 'Assembly', kind: 'activity' }]);
+    expect(rows[5]![1]).toEqual({ text: 'Interval', kind: 'band', span: 3 });
+  });
+});
+
 describe('chooseSnapshots zonal', () => {
   it('returns every class and teacher', () => {
     const snaps = buildSnapshots(ctx, entries, year);
