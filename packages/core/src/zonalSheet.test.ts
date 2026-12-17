@@ -102,10 +102,21 @@ describe('zonalSheets', () => {
   it('teacher header rows', () => {
     const rows = sheet('Teacher timetables').rows;
     expect(rows[0]).toEqual([{ text: 'Siripura Central College · Teacher timetable 2026', kind: 'title', span: 5 }, null, null, null, null]);
-    expect(texts(rows[1])).toEqual(['Teacher', null, '1 AGP', '2 NS', '3 3']);
+    expect(texts(rows[1])).toEqual(['Teacher', null, '1 AGP', '3 3', '2 NS']);
     expect(rows[1]![0]!.span).toBe(2);
-    expect(texts(rows[2])).toEqual(['Subject', null, 'SCI/ART', 'MAT/DAN', '-']);
+    expect(texts(rows[2])).toEqual(['Subject', null, 'SCI/ART', '-', 'MAT/DAN']);
     expect(texts(rows[3])).toEqual(['Class teacher', null, '6A/7A', '-', '-']);
+  });
+
+  it('groups teacher columns by the subject they teach most, in subject order, primary teachers first', () => {
+    const extra = [
+      teacher('t-prim', 'SAT009', 'P. Primary', { isPrimary: true }),
+      teacher('t-sci2', 'SAT004', 'S. Scientist', { subjectIds: [S.science] }),
+      teacher('t-none', 'SAT005', 'N. None'),
+    ];
+    const c = { ...ctx, teachers: [...ctx.teachers, ...extra] };
+    expect(texts(sheet('Teacher timetables', c).rows[1]).slice(2)).toEqual(['9 PP', '1 AGP', '4 SS', '3 3', '2 NS', '5 NN']);
+    expect(texts(sheet('Teachers', c).rows[4]).slice(0, 1)).toEqual(['1']);
   });
 
   it('teacher sheet print setup', () => {
@@ -132,8 +143,8 @@ describe('zonalSheets', () => {
     expect(texts(rows[5])).toEqual([null, '1', '7A/B Science', '-', '-']);
     expect(rows[5]![2]!.kind).toBe('lesson');
     expect(rows[5]![3]!.kind).toBe('free');
-    expect(texts(rows[6])).toEqual([null, '2', '7A Art', '7A Dance', '-']);
-    expect(texts(rows[10])).toEqual([null, '1', '-', '-', '6A Mathematics']);
+    expect(texts(rows[6])).toEqual([null, '2', '7A Art', '-', '7A Dance']);
+    expect(texts(rows[10])).toEqual([null, '1', '-', '6A Mathematics', '-']);
   });
 
   it('grade cell text', () => {

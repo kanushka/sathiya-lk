@@ -132,6 +132,27 @@ function subjectName(subjects: Map<string, Subject>, id: string | undefined, lan
   return subject ? pickName(subject, lang) : '';
 }
 
+function bySubjectTaught(teachers: Teacher[], ctx: SchoolContext, entries: Entry[]): Teacher[] {
+  const subjectOrder = new Map(ctx.subjects.map((s, i) => [s.id, i]));
+  const counts = new Map<string, Map<string, number>>();
+  for (const e of entries) {
+    for (const l of e.lessons) {
+      if (l.teacherId === null || !subjectOrder.has(l.subjectId)) continue;
+      const own = counts.get(l.teacherId) ?? new Map<string, number>();
+      own.set(l.subjectId, (own.get(l.subjectId) ?? 0) + 1);
+      counts.set(l.teacherId, own);
+    }
+  }
+  const mainSubject = (t: Teacher): number => {
+    const own = counts.get(t.id) ?? new Map<string, number>();
+    const candidates = [...new Set([...t.subjectIds, ...own.keys()])].filter((id) => subjectOrder.has(id));
+    const best = candidates.reduce<string | undefined>((a, b) => (a === undefined || (own.get(b) ?? 0) > (own.get(a) ?? 0) ? b : a), undefined);
+    return best === undefined ? Number.MAX_SAFE_INTEGER : subjectOrder.get(best)!;
+  };
+  const rank = new Map(teachers.map((t) => [t.id, t.isPrimary ? -1 : mainSubject(t)]));
+  return teachers.map((t, i) => ({ t, i })).sort((a, b) => rank.get(a.t.id)! - rank.get(b.t.id)! || a.i - b.i).map(({ t }) => t);
+}
+
 function teacherTimetableSheet(teachers: Teacher[], input: ZonalInput, title: string, opts: ZonalOptions): Omit<TimetableSheet, 'name'> {
   const { ctx, snaps } = input;
   const { lang, text } = opts;
@@ -225,7 +246,7 @@ export function zonalSheets(input: ZonalInput, opts: ZonalOptions): TimetableShe
   const grades = [...new Set(classes.map((c) => c.gradeNumber))];
 
   const sheets: { base: string; sheet: Omit<TimetableSheet, 'name'> }[] = [{ base: text.teacherListSheet, sheet: teacherListSheet(teachers, ctx, year, opts) }];
-  if (teachers.length) sheets.push({ base: text.teacherSheet, sheet: teacherTimetableSheet(teachers, input, `${school} · ${text.teacherTitle(year)}`, opts) });
+  if (teachers.length) sheets.push({ base: text.teacherSheet, sheet: teacherTimetableSheet(bySubjectTaught(teachers, ctx, input.entries), input, `${school} · ${text.teacherTitle(year)}`, opts) });
   for (const g of grades) {
     sheets.push({ base: text.gradeSheet(g), sheet: gradeSheet(classes.filter((c) => c.gradeNumber === g), input, `${school} · ${text.gradeTitle(g, year)}`, opts) });
   }
