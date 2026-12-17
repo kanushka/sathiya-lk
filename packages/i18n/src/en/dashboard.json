@@ -3,7 +3,8 @@
     "title": "{{year}} timetable",
     "noYear": "No timetable year yet",
     "noYearBody": "Create a year to start building the timetable.",
-    "continue": "Continue editing"
+    "continue": "Continue editing",
+    "relief": "Today's relief"
   },
   "year": {
     "select": "Timetable year",
@@ -117,6 +118,104 @@
     "orphaned": {
       "title": "{{class}} {{dayName}} P{{period}} is outside the period template",
       "detail": "Move or remove this entry"
+    }
+  },
+  "subjects": {
+    "title": "Subjects left to place",
+    "legend": "all classes",
+    "classesLeft_one": "{{count}} class not done",
+    "classesLeft_other": "{{count}} classes not done",
+    "allDone": "Every subject is placed.",
+    "done_one": "{{count}} subject is fully placed.",
+    "done_other": "{{count}} subjects are fully placed.",
+    "showAll": "Show all {{count}}",
+    "showFewer": "Show fewer"
+  },
+  "load": {
+    "title": "Teacher load",
+    "legend": "periods per week",
+    "filter": "Show teachers",
+    "all": "All · {{count}}",
+    "over": "Over · {{count}}",
+    "free": "Few periods · {{count}}",
+    "over-status": "over the daily limit",
+    "under-status": "below {{min}} a week",
+    "none-status": "no periods yet",
+    "note": "The bar is full at the weekly limit, the daily limit times five.",
+    "empty": "No teachers in this list.",
+    "showAll": "Show all {{count}}",
+    "showFewer": "Show fewer"
+  },
+  "more": {
+    "idle_one": "{{count}} teacher has no periods",
+    "idle_other": "{{count}} teachers have no periods",
+    "idleDetail": "Check whether they teach this year",
+    "joinRequests_one": "{{count}} join request",
+    "joinRequests_other": "{{count}} join requests",
+    "joinDetail": "Waiting for you to approve"
+  },
+  "live": {
+    "stats": {
+      "absent": "Absent today",
+      "absentSub": "teachers on leave",
+      "relief": "Relief periods",
+      "reliefOpen_one": "{{count}} still needs a teacher",
+      "reliefOpen_other": "{{count}} still need a teacher",
+      "reliefDone": "all covered",
+      "joined": "Teachers joined",
+      "joinedSub": "can see their timetable",
+      "changes": "Not published",
+      "changesSub_one": "class changed",
+      "changesSub_other": "classes changed",
+      "noSchool": "no school today"
+    },
+    "today": {
+      "title": "Today · {{date}}",
+      "open": "Open relief",
+      "weekend": "No school today.",
+      "none": "No one is on leave today.",
+      "covered_one": "{{count}} covered",
+      "covered_other": "{{count}} covered",
+      "still_one": "{{count}} still open",
+      "still_other": "{{count}} still open",
+      "progress": "{{covered}} of {{total}} relief periods covered",
+      "openSlot": "Open",
+      "noPeriods": "No periods to cover",
+      "period": "P{{n}}"
+    },
+    "staff": {
+      "title": "Teachers on Sathiya",
+      "teachers": "Teachers",
+      "joined": "{{joined}} of {{total}} joined",
+      "notJoined_one": "{{count}} teacher has not joined yet. They cannot see their timetable or relief periods.",
+      "notJoined_other": "{{count}} teachers have not joined yet. They cannot see their timetable or relief periods.",
+      "allJoined": "Every teacher has joined.",
+      "copy": "Copy invite link",
+      "copied": "Invite link copied",
+      "linkOff": "Turn on the invite link",
+      "requests_one": "{{count}} join request",
+      "requests_other": "{{count}} join requests",
+      "invited": "Invite sent",
+      "notInvited": "Not invited",
+      "more_one": "{{count}} more",
+      "more_other": "{{count}} more"
+    },
+    "reliefYear": {
+      "title": "Relief this year",
+      "legend": "periods covered",
+      "average": "Average is {{n}} periods a teacher.",
+      "none": "No relief periods yet."
+    },
+    "changes": {
+      "title": "Changes not published",
+      "count_one": "{{count}} class",
+      "count_other": "{{count}} classes",
+      "none": "Teachers see the latest timetable.",
+      "publishedOn": "Published {{date}}. Teachers still see that version.",
+      "periods_one": "{{count}} period changed",
+      "periods_other": "{{count}} periods changed",
+      "publish": "Publish changes",
+      "loadFailed": "Could not compare with the published timetable."
     }
   }
 }
