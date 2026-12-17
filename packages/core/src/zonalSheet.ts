@@ -127,18 +127,9 @@ function codeOf(t: Teacher, prefix: string): string {
   return teacherCode(t) || staffNumber(prefix, t.staffId);
 }
 
-// Longer names wrap past a cell's two lines, so they fall back to the English short name.
-const MAX_SUBJECT_LENGTH = 24;
-
-function subjectLabel(subject: Subject, lang: Lang): string {
-  const name = pickName(subject, lang);
-  const length = [...name.replace(/[\u200c\u200d]/g, '')].length;
-  return length > MAX_SUBJECT_LENGTH && subject.short ? subject.short : name;
-}
-
 function subjectName(subjects: Map<string, Subject>, id: string | undefined, lang: Lang): string {
   const subject = id === undefined ? undefined : subjects.get(id);
-  return subject ? subjectLabel(subject, lang) : '';
+  return subject ? pickName(subject, lang) : '';
 }
 
 function bySubjectTaught(teachers: Teacher[], ctx: SchoolContext, entries: Entry[]): Teacher[] {
@@ -174,7 +165,7 @@ function teacherTimetableSheet(teachers: Teacher[], input: ZonalInput, title: st
   const weekRows = snaps.teachers[0]?.rows;
 
   const header = (label: string, values: string[]): Row => [{ text: label, kind: 'head', span: 2 }, null, ...values.map((v): SheetCell => ({ text: v, kind: 'head' }))];
-  const subjectsOf = (t: Teacher) => t.subjectIds.flatMap((id) => subjectName(subjects, id, lang) || []).join('/') || text.free;
+  const subjectsOf = (t: Teacher) => t.subjectIds.flatMap((id) => subjects.get(id)?.short || []).join('/') || text.free;
   const classesOf = (t: Teacher) =>
     ctx.classes
       .filter((c) => c.classTeacherId === t.id)

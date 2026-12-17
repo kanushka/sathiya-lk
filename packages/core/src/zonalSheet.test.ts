@@ -104,7 +104,7 @@ describe('zonalSheets', () => {
     expect(rows[0]).toEqual([{ text: 'Siripura Central College · Teacher timetable 2026', kind: 'title', span: 5 }, null, null, null, null]);
     expect(texts(rows[1])).toEqual(['Teacher', null, '1 AGP', '3 3', '2 NS']);
     expect(rows[1]![0]!.span).toBe(2);
-    expect(texts(rows[2])).toEqual(['Subject', null, 'Science/Art', '-', 'Mathematics/Dance']);
+    expect(texts(rows[2])).toEqual(['Subject', null, 'SCI/ART', '-', 'MAT/DAN']);
     expect(texts(rows[3])).toEqual(['Class teacher', null, '6A/7A', '-', '-']);
   });
 
@@ -117,15 +117,6 @@ describe('zonalSheets', () => {
     const c = { ...ctx, teachers: [...ctx.teachers, ...extra] };
     expect(texts(sheet('Teacher timetables', c).rows[1]).slice(2)).toEqual(['9 PP', '1 AGP', '4 SS', '3 3', '2 NS', '5 NN']);
     expect(texts(sheet('Teachers', c).rows[4]).slice(0, 1)).toEqual(['1']);
-  });
-
-  it('writes full subject names, falling back to the English short name only when a name is too long', () => {
-    const long = { ...subjects[0]!, nameEn: 'Science and Technology for Life', nameSi: 'ජීවිතය සඳහා විද්‍යාව හා තාක්ෂණය', short: 'SCI' };
-    const c = { ...ctx, subjects: [long, ...subjects.slice(1)] };
-    expect(texts(sheet('Grade 7', c).rows[3])).toEqual([null, '1', 'SCI\nAGP', 'SCI\nAGP']);
-    const si = zonalSheets({ ctx: c, entries, snaps: buildSnapshots(c, entries, year) }, { lang: 'si', text });
-    expect(si.find((x) => x.name === 'Grade 7')!.rows[3]![2]!.text).toBe('SCI\nAGP');
-    expect(si.find((x) => x.name === 'Teacher timetables')!.rows[2]![2]!.text).toBe('SCI/චිත්‍ර');
   });
 
   it('teacher sheet print setup', () => {
