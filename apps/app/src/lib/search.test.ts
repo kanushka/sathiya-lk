@@ -18,6 +18,13 @@ describe('matchesQuery', () => {
     }
   });
 
+  it('ignores Unicode punctuation', () => {
+    for (const name of ['K—Gihan', 'K’Gihan', 'K–Gihan', '“K. Gihan”']) {
+      expect(matchesQuery(name, 'kgihan')).toBe(true);
+    }
+    expect(matchesQuery('K. Gihan', 'k’gihan')).toBe(true);
+  });
+
   it('matches tokens in any order', () => {
     expect(matchesQuery(label, 'kumara agpj')).toBe(true);
     expect(matchesQuery(label, 'kv005 kumara')).toBe(true);

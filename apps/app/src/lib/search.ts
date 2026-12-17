@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 
-// ASCII punctuation, middle dot and whitespace only: stripping Unicode marks would break Sinhala vowel signs.
-const IGNORED = /[\s!-/:-@[-`{-~·]+/g;
+// Punctuation and symbols only, never \p{M}: stripping marks would break Sinhala vowel signs.
+const IGNORED = /[\s\p{P}\p{S}]+/gu;
 
 function compact(s: string): string {
   return s.toLowerCase().replace(IGNORED, '');
