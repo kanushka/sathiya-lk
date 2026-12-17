@@ -110,9 +110,10 @@ export function useTimetable(): UseTimetable {
         });
         toast.show(t('errors.clash', { items: items.join('; ') }), 'error');
       } else if (e?.code === 'busy') toast.show(t('errors.busy'), 'error');
+      else if (!yearId) toast.show(t('errors.noYear'), 'error');
       else toast.show(t(isSchoolDisabled(err) ? 'shell:suspended.writeBlocked' : 'errors.generic'), 'error');
     },
-    [ctx.teachers, ctx.classes, t, toast],
+    [ctx.teachers, ctx.classes, yearId, t, toast],
   );
 
   const save = useCallback(

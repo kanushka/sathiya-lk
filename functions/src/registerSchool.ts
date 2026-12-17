@@ -4,6 +4,7 @@ import {
   CENSUS_NO_RE,
   DEFAULT_TERMS_VERSION,
   DISTRICTS,
+  firstYearLabel,
   isDistrict,
   padCensusNo,
   paths,
@@ -182,6 +183,8 @@ export const registerSchool = onCall(callOpts, async (req): Promise<RegisterScho
   const sid = schoolRef.id;
   const template: Omit<PeriodTemplate, 'id'> = { name: defaultTemplate.name, isDefault: true, mode: 'same', rows: defaultTemplate.rows };
 
+  const yearRef = db.collection(paths.years(sid)).doc();
+
   const censusRef = censusNo ? db.collection(CENSUS_INDEX).doc(censusNo) : undefined;
   const legacyRefs = censusNo ? legacyCensusKeys(censusNo).map((k) => db.collection(CENSUS_INDEX).doc(k)) : [];
 
@@ -206,12 +209,14 @@ export const registerSchool = onCall(callOpts, async (req): Promise<RegisterScho
         review: { moeMatched: !!moe },
         termsVersion,
         acceptedTerms: { version: termsVersion, at: now, uid },
+        activeYearId: yearRef.id,
         createdAt: now,
         ...(signup ? { signup } : {}),
       });
       if (status === 'active') tx.create(db.doc(paths.directory(sid)), directoryFields({ nameEn, nameSi, district, city, type, status }));
       tx.create(db.doc(`${paths.members(sid)}/${uid}`), { uid, role: 'admin', email: token.email?.toLowerCase(), name: adminName });
       tx.create(db.collection(paths.templates(sid)).doc(), template);
+      tx.create(yearRef, { label: firstYearLabel(new Date(now)), status: 'draft' });
       if (censusRef) tx.create(censusRef, { schoolId: sid });
     });
   } catch (e) {

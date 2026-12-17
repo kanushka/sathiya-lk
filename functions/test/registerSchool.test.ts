@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { callables, paths, type PeriodTemplate } from '@sathiya/core';
+import { callables, firstYearLabel, paths, type PeriodTemplate } from '@sathiya/core';
 import { defaultTemplate } from '@sathiya/core/fixtures';
 import { httpsCallable } from 'firebase/functions';
 import { describe, expect, it } from 'vitest';
@@ -65,6 +65,11 @@ describe('registerSchool', () => {
     expect(tpl.rows).toEqual(defaultTemplate.rows);
     expect(tpl.rows.filter((r) => r.type === 'period')).toHaveLength(8);
     expect(tpl.rows.filter((r) => r.type === 'interval')).toHaveLength(1);
+
+    const years = await adminDb.collection(paths.years(schoolId)).get();
+    expect(years.size).toBe(1);
+    expect(years.docs[0]!.data()).toEqual({ label: firstYearLabel(new Date()), status: 'draft' });
+    expect(school.activeYearId).toBe(years.docs[0]!.id);
   });
 
   it('keeps an existing super flag', async () => {
@@ -81,7 +86,7 @@ describe('registerSchool', () => {
     const { schoolId } = await c.call('registerSchool', { ...req, school });
     const doc = (await adminDb.doc(paths.school(schoolId)).get()).data()!;
     expect(doc.logoUrl).toBeUndefined();
-    expect(doc.activeYearId).toBeUndefined();
+    expect(doc.activeYearId).not.toBe('y1');
     expect(doc).toMatchObject({ termsVersion: '1', status: 'pending', acceptedTerms: { version: '1' } });
     expect(doc.createdAt).toBeGreaterThan(1);
   });

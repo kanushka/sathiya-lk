@@ -45,6 +45,7 @@ import { Select } from '../../ui/Select';
 import { AssignPicker } from './AssignPicker';
 import { BlockEditor } from './BlockEditor';
 import { blockKey, blockStateFor, isBlock, type BlockState } from './blockState';
+import { NoYear } from './NoYear';
 import { DayPicker, DayView, defaultDay, firstRun, ModeToggle, type TimetableMode } from './DayView';
 import { classCellView } from './labels';
 import { OutsideTemplateList } from './OutsideTemplateList';
@@ -100,6 +101,7 @@ export function ClassViewPage() {
   const classes = useMemo(() => sortedClasses(ctx), [ctx]);
   if (ctx.loading || year.loading) return <LoadingState />;
   if (classes.length === 0) return <NoClasses />;
+  if (!year.yearId) return <NoYear title={t('shell:nav.byClass')} />;
   const cls = classes.find((c) => c.id === classId);
   const template = cls && ctx.templates.find((x) => x.id === cls.templateId);
   const grade = cls && ctx.grades.find((g) => g.id === cls.gradeId);

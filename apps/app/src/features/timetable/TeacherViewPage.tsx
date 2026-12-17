@@ -51,6 +51,7 @@ import { TeacherSlotPicker } from './TeacherSlotPicker';
 import { TimetableGrid, type GridOverlay, type Slot } from './TimetableGrid';
 import { usePinExit } from './usePinExit';
 import { usePinMode } from './usePinMode';
+import { NoYear } from './NoYear';
 import { useTimetable } from './useTimetable';
 
 const DAYS: DayIndex[] = [0, 1, 2, 3, 4];
@@ -96,6 +97,7 @@ export function TeacherViewPage() {
   const teachers = useMemo(() => sortedTeachers(ctx), [ctx]);
   if (ctx.loading || year.loading) return <LoadingState />;
   if (teachers.length === 0) return <NoTeachers />;
+  if (!year.yearId) return <NoYear title={t('shell:nav.byTeacher')} />;
   const teacher = teachers.find((x) => x.id === teacherId);
   if (!teacher) return <EmptyState icon="teacherView" title={t('teacherView.notFoundTitle')} body={t('teacherView.notFoundBody')} />;
   const template = ctx.templates.find((x) => x.isDefault);
