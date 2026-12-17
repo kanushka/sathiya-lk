@@ -34,6 +34,7 @@ import { FullMateChip } from './FullMateChip';
 import { blockerText, classNames } from './conflictLabel';
 import { limitWarning, planItemColor, teacherReason } from './labels';
 import { initials, pickNeed, type GroupItem } from './pickerData';
+import { matchesQuery } from '../../lib/search';
 
 export interface GroupTeachersStepProps {
   classId: string;
@@ -290,11 +291,8 @@ export function GroupTeachersStep(props: GroupTeachersStepProps) {
     const bad = dup || (!!chosen && !!slot && !ok);
     const listId = `${baseId}-${subjectId}-list`;
     const optionId = (i: number) => `${listId}-${i}`;
-    const needle = isOpen ? query.trim().toLowerCase() : '';
     const shown = isOpen
-      ? candidatesFor(subjectId).filter(
-          (c) => !needle || teacherDisplayName(c.teacher, lang).toLowerCase().includes(needle) || c.teacher.staffId.toLowerCase().includes(needle),
-        )
+      ? candidatesFor(subjectId).filter((c) => matchesQuery([teacherDisplayName(c.teacher, lang), c.teacher.staffId], query))
       : [];
     const activeIndex = Math.min(active, Math.max(0, shown.length - 1));
 
