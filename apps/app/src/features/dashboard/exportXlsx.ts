@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { SHEET_COLUMNS, type Lang, type SheetCell, type SheetCellKind, type SheetText, type TimetableSheet } from '@sathiya/core';
+import { SHEET_COLUMNS, type Lang, type SheetCell, type SheetCellKind, type SheetText, type TimetableSheet, type ZonalText } from '@sathiya/core';
 import type { i18n as I18n } from 'i18next';
 import { printTitlesFeature } from './printTitles';
 
@@ -21,6 +21,31 @@ export function sheetText(i18n: Pick<I18n, 'getFixedT'>, lang: Lang): SheetText 
     joined: (classes) => t('sheet.joined', { classes }),
     joinedWithTeacher: (classes, teacher) => t('sheet.joinedWithTeacher', { classes, teacher }),
     cellTime: (subject, time) => t('sheet.cellTime', { subject, time }),
+  };
+}
+
+export function zonalText(i18n: Pick<I18n, 'getFixedT'>, lang: Lang): ZonalText {
+  const t = i18n.getFixedT(lang, 'print');
+  const tc = i18n.getFixedT(lang, 'common');
+  const day = (d: number) => tc(`days.long.${d}`);
+  return {
+    days: [day(0), day(1), day(2), day(3), day(4)],
+    day: t('zonal.day'),
+    period: t('zonal.period'),
+    free: t('zonal.free'),
+    interval: t('zonal.interval'),
+    teacherListSheet: t('zonal.teacherListSheet'),
+    teacherSheet: t('zonal.teacherSheet'),
+    gradeSheet: (n) => t('zonal.gradeSheet', { n }),
+    teacherListTitle: (year) => t('zonal.teacherListTitle', { year }).trim(),
+    teacherTitle: (year) => t('zonal.teacherTitle', { year }).trim(),
+    gradeTitle: (grade, year) => t('zonal.gradeTitle', { grade, year }).trim(),
+    staffNo: t('zonal.staffNo'),
+    name: t('zonal.name'),
+    code: t('zonal.code'),
+    teacher: t('zonal.teacher'),
+    subject: t('zonal.subject'),
+    classTeacher: t('zonal.classTeacher'),
   };
 }
 
@@ -95,7 +120,7 @@ export async function timetableXlsx(sheets: TimetableSheet[]): Promise<Blob> {
   ).toBlob();
 }
 
-export function exportFileName(yearLabel: string, kind: 'classes' | 'teachers'): string {
+export function exportFileName(yearLabel: string, kind: 'classes' | 'teachers' | 'zonal'): string {
   const year = yearLabel.replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '') || 'timetable';
   return `Sathiya-${year}-${kind}.xlsx`;
 }

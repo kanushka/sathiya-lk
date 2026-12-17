@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
+import * as core from '@sathiya/core';
 import { ctx, entries } from '@sathiya/core/fixtures';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -9,15 +10,22 @@ import { downloadBlob } from '../import/template';
 import { readImportFile } from '../import/readFile';
 import { ExportModal } from './ExportModal';
 
+vi.mock('@sathiya/core', async (orig) => {
+  const actual = await orig<typeof import('@sathiya/core')>();
+  return { ...actual, zonalSheets: vi.fn(actual.zonalSheets) };
+});
 vi.mock('../import/template', async (orig) => ({ ...(await orig<typeof import('../import/template')>()), downloadBlob: vi.fn() }));
 
 const year = { id: 'y-2026', label: '2026', status: 'draft' as const };
 
-beforeEach(() => vi.mocked(downloadBlob).mockReset());
+beforeEach(() => {
+  vi.mocked(downloadBlob).mockReset();
+  vi.mocked(core.zonalSheets).mockClear();
+});
 
-function show() {
+function show(school = ctx, yr = year) {
   const onClose = vi.fn();
-  renderWithSchool(<ExportModal ctx={ctx} entries={entries} year={year} onClose={onClose} />, { ctx, entries });
+  renderWithSchool(<ExportModal ctx={school} entries={entries} year={yr} onClose={onClose} />, { ctx: school, entries });
   return { user: userEvent.setup(), onClose };
 }
 
@@ -73,5 +81,62 @@ describe('ExportModal', () => {
     const { sheets } = await downloaded();
     expect(sheets).toHaveLength(1);
     expect(sheets[0]!.name).toMatch(/Perera/);
+  });
+
+  describe('for zonal office', () => {
+    const coded = { ...ctx, teachers: ctx.teachers.map((t, i) => ({ ...t, code: `T${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[i]}` })) };
+
+    it('offers the zonal choice', () => {
+      show();
+      expect(screen.getByRole('radio', { name: /For zonal office/ })).toBeInTheDocument();
+    });
+
+    it('downloads Sathiya-<year>-zonal.xlsx with every class and teacher', async () => {
+      const { user } = show(coded);
+      await user.click(screen.getByRole('radio', { name: /For zonal office/ }));
+      await user.click(screen.getByRole('button', { name: 'Download' }));
+      const { name, sheets } = await downloaded();
+      expect(name).toBe('Sathiya-2026-zonal.xlsx');
+      expect(sheets.map((s) => s.name)).toEqual(['Teachers', 'Teacher timetables', 'Grade 1', 'Grade 6', 'Grade 12']);
+      const [input, opts] = vi.mocked(core.zonalSheets).mock.lastCall!;
+      expect(input.snaps.classes).toHaveLength(coded.classes.length);
+      expect(input.snaps.teachers).toHaveLength(coded.teachers.length);
+      expect(opts.lang).toBe('en');
+    });
+
+    it('counts the sheets zonalSheets would produce', async () => {
+      const { user } = show(coded);
+      await user.click(screen.getByRole('radio', { name: /For zonal office/ }));
+      const produced = vi.mocked(core.zonalSheets).mock.results.at(-1)!.value as unknown[];
+      expect(screen.getByText(`${produced.length} sheets`)).toBeInTheDocument();
+    });
+
+    it('shows no warning until the zonal choice is selected', async () => {
+      const clashing = { ...coded, teachers: coded.teachers.map((t, i) => (i < 2 ? { ...t, code: 'NS' } : t)) };
+      const { user } = show(clashing);
+      expect(screen.queryByText(/NS is used by/)).not.toBeInTheDocument();
+      await user.click(screen.getByRole('radio', { name: /For zonal office/ }));
+      expect(screen.getByText(/NS is used by/)).toBeInTheDocument();
+    });
+
+    it('warns about clashing codes but still downloads', async () => {
+      const clashing = { ...coded, teachers: coded.teachers.map((t, i) => (i < 2 ? { ...t, code: 'NS' } : t)) };
+      const { user } = show(clashing);
+      await user.click(screen.getByRole('radio', { name: /For zonal office/ }));
+      const first = clashing.teachers[0]!.name;
+      expect(screen.getByText(new RegExp(`NS is used by .*${first.replace('.', '\\.')}`))).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Fix on the Teachers page' })).toHaveAttribute('href', `/s/${ctx.school.id}/admin/teachers`);
+      expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled();
+      await user.click(screen.getByRole('button', { name: 'Download' }));
+      expect((await downloaded()).name).toBe('Sathiya-2026-zonal.xlsx');
+    });
+
+    it('lists teachers without a short code', async () => {
+      const nameless = { ...coded, teachers: coded.teachers.map((t, i) => (i === 0 ? { ...t, code: '', name: '---' } : t)) };
+      const { user } = show(nameless);
+      await user.click(screen.getByRole('radio', { name: /For zonal office/ }));
+      expect(screen.getByText('--- has no short code. Their staff number is used instead.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled();
+    });
   });
 });

@@ -42,5 +42,23 @@
       "subject": "Subject",
       "for": "For (on leave)"
     }
+  },
+  "zonal": {
+    "day": "Day",
+    "period": "Period",
+    "free": "-",
+    "interval": "Interval",
+    "teacherListSheet": "Teachers",
+    "teacherSheet": "Teacher timetables",
+    "gradeSheet": "Grade {{n}}",
+    "teacherListTitle": "Teacher list {{year}}",
+    "teacherTitle": "Teacher timetables {{year}}",
+    "gradeTitle": "Grade {{grade}} timetable {{year}}",
+    "staffNo": "Staff no.",
+    "name": "Name",
+    "code": "Code",
+    "teacher": "Teacher",
+    "subject": "Subject",
+    "classTeacher": "Class teacher"
   }
 }

@@ -6,7 +6,7 @@ import { createI18n } from '@sathiya/i18n';
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it, vi } from 'vitest';
 import { readImportFile } from '../import/readFile';
-import { exportFileName, sheetText, timetableXlsx } from './exportXlsx';
+import { exportFileName, sheetText, timetableXlsx, zonalText as zonalTextFor } from './exportXlsx';
 
 const year = { id: 'y-2026', label: '2026', status: 'draft' as const };
 const snaps = buildSnapshots(ctx, entries, year);
@@ -144,9 +144,31 @@ describe('row heights', () => {
   });
 });
 
+describe('zonalText', () => {
+  it('supplies every field in both languages', () => {
+    for (const lang of ['en', 'si'] as const) {
+      const text = zonalTextFor(createI18n(lang), lang);
+      expect(text.days).toHaveLength(5);
+      for (const [key, value] of Object.entries(text)) {
+        if (typeof value === 'string') expect(value, key).not.toBe('');
+      }
+      expect(text.gradeSheet(6)).toContain('6');
+    }
+  });
+
+  it('trims titles when the year label is empty', () => {
+    const text = zonalTextFor(createI18n('en'), 'en');
+    expect(text.teacherListTitle('')).toBe('Teacher list');
+    expect(text.teacherTitle('')).toBe('Teacher timetables');
+    expect(text.gradeTitle(6, '')).toBe('Grade 6 timetable');
+    expect(text.gradeTitle(6, '2026')).toBe('Grade 6 timetable 2026');
+  });
+});
+
 describe('exportFileName', () => {
   it('keeps the year label file-safe', () => {
     expect(exportFileName('2026', 'classes')).toBe('Sathiya-2026-classes.xlsx');
+    expect(exportFileName('2026', 'zonal')).toBe('Sathiya-2026-zonal.xlsx');
     expect(exportFileName('2026/27 Term 1', 'teachers')).toBe('Sathiya-2026-27-Term-1-teachers.xlsx');
   });
 });
