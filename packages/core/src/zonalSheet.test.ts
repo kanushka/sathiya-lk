@@ -102,10 +102,30 @@ describe('zonalSheets', () => {
   it('teacher header rows', () => {
     const rows = sheet('Teacher timetables').rows;
     expect(rows[0]).toEqual([{ text: 'Siripura Central College · Teacher timetable 2026', kind: 'title', span: 5 }, null, null, null, null]);
-    expect(texts(rows[1])).toEqual(['Teacher', null, '1 AGP', '2 NS', '3 3']);
+    expect(texts(rows[1])).toEqual(['Teacher', null, '1 AGP', '3 3', '2 NS']);
     expect(rows[1]![0]!.span).toBe(2);
-    expect(texts(rows[2])).toEqual(['Subject', null, 'SCI/ART', 'MAT/DAN', '-']);
+    expect(texts(rows[2])).toEqual(['Subject', null, 'Science/Art', '-', 'Mathematics/Dance']);
     expect(texts(rows[3])).toEqual(['Class teacher', null, '6A/7A', '-', '-']);
+  });
+
+  it('groups teacher columns by the subject they teach most, in subject order, primary teachers first', () => {
+    const extra = [
+      teacher('t-prim', 'SAT009', 'P. Primary', { isPrimary: true }),
+      teacher('t-sci2', 'SAT004', 'S. Scientist', { subjectIds: [S.science] }),
+      teacher('t-none', 'SAT005', 'N. None'),
+    ];
+    const c = { ...ctx, teachers: [...ctx.teachers, ...extra] };
+    expect(texts(sheet('Teacher timetables', c).rows[1]).slice(2)).toEqual(['9 PP', '1 AGP', '4 SS', '3 3', '2 NS', '5 NN']);
+    expect(texts(sheet('Teachers', c).rows[4]).slice(0, 1)).toEqual(['1']);
+  });
+
+  it('writes full subject names, falling back to the English short name only when a name is too long', () => {
+    const long = { ...subjects[0]!, nameEn: 'Science and Technology for Life', nameSi: 'ජීවිතය සඳහා විද්‍යාව හා තාක්ෂණය', short: 'SCI' };
+    const c = { ...ctx, subjects: [long, ...subjects.slice(1)] };
+    expect(texts(sheet('Grade 7', c).rows[3])).toEqual([null, '1', 'SCI\nAGP', 'SCI\nAGP']);
+    const si = zonalSheets({ ctx: c, entries, snaps: buildSnapshots(c, entries, year) }, { lang: 'si', text });
+    expect(si.find((x) => x.name === 'Grade 7')!.rows[3]![2]!.text).toBe('SCI\nAGP');
+    expect(si.find((x) => x.name === 'Teacher timetables')!.rows[2]![2]!.text).toBe('SCI/චිත්‍ර');
   });
 
   it('teacher sheet print setup', () => {
@@ -132,8 +152,8 @@ describe('zonalSheets', () => {
     expect(texts(rows[5])).toEqual([null, '1', '7A/B Science', '-', '-']);
     expect(rows[5]![2]!.kind).toBe('lesson');
     expect(rows[5]![3]!.kind).toBe('free');
-    expect(texts(rows[6])).toEqual([null, '2', '7A Art', '7A Dance', '-']);
-    expect(texts(rows[10])).toEqual([null, '1', '-', '-', '6A Mathematics']);
+    expect(texts(rows[6])).toEqual([null, '2', '7A Art', '-', '7A Dance']);
+    expect(texts(rows[10])).toEqual([null, '1', '-', '6A Mathematics', '-']);
   });
 
   it('grade cell text', () => {

@@ -127,9 +127,39 @@ function codeOf(t: Teacher, prefix: string): string {
   return teacherCode(t) || staffNumber(prefix, t.staffId);
 }
 
+// Longer names wrap past a cell's two lines, so they fall back to the English short name.
+const MAX_SUBJECT_LENGTH = 24;
+
+function subjectLabel(subject: Subject, lang: Lang): string {
+  const name = pickName(subject, lang);
+  const length = [...name.replace(/[\u200c\u200d]/g, '')].length;
+  return length > MAX_SUBJECT_LENGTH && subject.short ? subject.short : name;
+}
+
 function subjectName(subjects: Map<string, Subject>, id: string | undefined, lang: Lang): string {
   const subject = id === undefined ? undefined : subjects.get(id);
-  return subject ? pickName(subject, lang) : '';
+  return subject ? subjectLabel(subject, lang) : '';
+}
+
+function bySubjectTaught(teachers: Teacher[], ctx: SchoolContext, entries: Entry[]): Teacher[] {
+  const subjectOrder = new Map(ctx.subjects.map((s, i) => [s.id, i]));
+  const counts = new Map<string, Map<string, number>>();
+  for (const e of entries) {
+    for (const l of e.lessons) {
+      if (l.teacherId === null || !subjectOrder.has(l.subjectId)) continue;
+      const own = counts.get(l.teacherId) ?? new Map<string, number>();
+      own.set(l.subjectId, (own.get(l.subjectId) ?? 0) + 1);
+      counts.set(l.teacherId, own);
+    }
+  }
+  const mainSubject = (t: Teacher): number => {
+    const own = counts.get(t.id) ?? new Map<string, number>();
+    const candidates = [...new Set([...t.subjectIds, ...own.keys()])].filter((id) => subjectOrder.has(id));
+    const best = candidates.reduce<string | undefined>((a, b) => (a === undefined || (own.get(b) ?? 0) > (own.get(a) ?? 0) ? b : a), undefined);
+    return best === undefined ? Number.MAX_SAFE_INTEGER : subjectOrder.get(best)!;
+  };
+  const rank = new Map(teachers.map((t) => [t.id, t.isPrimary ? -1 : mainSubject(t)]));
+  return teachers.map((t, i) => ({ t, i })).sort((a, b) => rank.get(a.t.id)! - rank.get(b.t.id)! || a.i - b.i).map(({ t }) => t);
 }
 
 function teacherTimetableSheet(teachers: Teacher[], input: ZonalInput, title: string, opts: ZonalOptions): Omit<TimetableSheet, 'name'> {
@@ -144,7 +174,7 @@ function teacherTimetableSheet(teachers: Teacher[], input: ZonalInput, title: st
   const weekRows = snaps.teachers[0]?.rows;
 
   const header = (label: string, values: string[]): Row => [{ text: label, kind: 'head', span: 2 }, null, ...values.map((v): SheetCell => ({ text: v, kind: 'head' }))];
-  const subjectsOf = (t: Teacher) => t.subjectIds.flatMap((id) => subjects.get(id)?.short || []).join('/') || text.free;
+  const subjectsOf = (t: Teacher) => t.subjectIds.flatMap((id) => subjectName(subjects, id, lang) || []).join('/') || text.free;
   const classesOf = (t: Teacher) =>
     ctx.classes
       .filter((c) => c.classTeacherId === t.id)
@@ -225,7 +255,7 @@ export function zonalSheets(input: ZonalInput, opts: ZonalOptions): TimetableShe
   const grades = [...new Set(classes.map((c) => c.gradeNumber))];
 
   const sheets: { base: string; sheet: Omit<TimetableSheet, 'name'> }[] = [{ base: text.teacherListSheet, sheet: teacherListSheet(teachers, ctx, year, opts) }];
-  if (teachers.length) sheets.push({ base: text.teacherSheet, sheet: teacherTimetableSheet(teachers, input, `${school} · ${text.teacherTitle(year)}`, opts) });
+  if (teachers.length) sheets.push({ base: text.teacherSheet, sheet: teacherTimetableSheet(bySubjectTaught(teachers, ctx, input.entries), input, `${school} · ${text.teacherTitle(year)}`, opts) });
   for (const g of grades) {
     sheets.push({ base: text.gradeSheet(g), sheet: gradeSheet(classes.filter((c) => c.gradeNumber === g), input, `${school} · ${text.gradeTitle(g, year)}`, opts) });
   }
