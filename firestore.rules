@@ -84,7 +84,7 @@ service cloud.firestore {
         allow read: if adminRead(sid) || (active(sid) && ownTeacher(sid, tid));
         // uid, staffId, lastLoginAt and inviteExpiresAt belong to the callables.
         allow update: if adminWrite(sid)
-          && changed().hasOnly(['name', 'nameSi', 'title', 'isPrimary', 'subjectIds', 'grades', 'maxPerDay', 'minPerWeek', 'phone', 'email'])
+          && changed().hasOnly(['name', 'nameSi', 'title', 'isPrimary', 'subjectIds', 'grades', 'maxPerDay', 'minPerWeek', 'phone', 'email', 'code'])
           && (!('title' in request.resource.data) || !('title' in changed())
             || request.resource.data.title in ['Mr', 'Mrs', 'Miss', 'Ms', 'Dr', 'Rev', 'Ven.'])
           && names(changed(), 'name', 'nameSi')
@@ -94,7 +94,8 @@ service cloud.firestore {
           && (!('maxPerDay' in changed()) || intIn(val('maxPerDay'), 1, 20))
           && (!('minPerWeek' in changed()) || !('minPerWeek' in request.resource.data) || intIn(val('minPerWeek'), 0, 100))
           && (!('phone' in changed()) || optText('phone', 30))
-          && (!('email' in changed()) || optText('email', 254));
+          && (!('email' in changed()) || optText('email', 254))
+          && (!('code' in changed()) || !('code' in request.resource.data) || (val('code') is string && val('code').matches('^[A-Z]{1,8}$')));
       }
 
       function subjectOk(keys) {
