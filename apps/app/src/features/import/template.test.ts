@@ -130,6 +130,7 @@ describe('Example sheet', () => {
     const cell = (row: unknown[], k: (typeof keys)[number]) => row[keys.indexOf(k)];
     expect(cell(example[2]!, 'staffId')).toBe('SCC001');
     expect(cell(example[2]!, 'name')).toBe('K. Perera');
+    expect(cell(example[2]!, 'code')).toBe('KP');
     expect(cell(example[2]!, 'subjects')).toBe('Math, Sci');
     expect(cell(example[2]!, 'grades')).toBe('1-3, 6-7');
     expect(cell(example[3]!, 'isPrimary')).toBe('Yes');

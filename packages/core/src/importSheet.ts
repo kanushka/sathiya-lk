@@ -7,8 +7,8 @@ export type TeacherColumn =
   | 'staffId'
   | 'title'
   | 'name'
-  | 'code'
   | 'nameSi'
+  | 'code'
   | 'phone'
   | 'email'
   | 'subjects'
@@ -104,8 +104,8 @@ export const IMPORT_COLUMNS: {
     { key: 'staffId', en: 'Staff ID', si: 'සේවක අංකය', required: false },
     { key: 'title', en: 'Title', si: 'ගෞරව නාමය', required: false },
     { key: 'name', en: 'Name (English)', si: 'නම (ඉංග්‍රීසි)', legacy: ['Full name', 'සම්පූර්ණ නම', 'Full name / සම්පූර්ණ නම'], required: false },
-    { key: 'code', en: 'Code', si: 'කෙටි කේතය', required: false },
     { key: 'nameSi', en: 'Name (Sinhala)', si: 'නම (සිංහල)', required: false },
+    { key: 'code', en: 'Code', si: 'කෙටි කේතය', required: false },
     { key: 'phone', en: 'Phone', si: 'දුරකථන', required: false },
     { key: 'email', en: 'Email', si: 'විද්‍යුත් තැපෑල', required: false },
     { key: 'subjects', en: 'Subjects', si: 'විෂයන්', aliases: ['විෂයයන්'], required: false },

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { formatStaffId, IMPORT_COLUMNS, IMPORT_MAX_ROWS, TEACHER_TITLES, type ImportKind, type TeacherColumn } from '@sathiya/core';
+import { formatStaffId, IMPORT_COLUMNS, IMPORT_MAX_ROWS, suggestTeacherCode, TEACHER_TITLES, type ImportKind, type TeacherColumn } from '@sathiya/core';
 import type { i18n as I18n } from 'i18next';
 
 // Excel turns "6-9" into a date and drops a phone's leading 0 unless the cell is formatted as text.
@@ -89,7 +89,7 @@ function exampleTeachers(opts: { staffPrefix: string; grades: number[]; subjects
     staffId: formatStaffId(opts.staffPrefix, 1),
     title: 'Mrs',
     name: opts.names[0].en,
-    code: 'AGP',
+    code: suggestTeacherCode(opts.names[0].en),
     nameSi: opts.names[0].si,
     phone: '0771234567',
     email: 'teacher@example.com',

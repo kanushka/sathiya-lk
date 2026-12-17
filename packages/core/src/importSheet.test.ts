@@ -28,6 +28,10 @@ describe('cellText', () => {
 });
 
 describe('IMPORT_COLUMNS', () => {
+  it('puts Code after the two name columns', () => {
+    const keys = IMPORT_COLUMNS.teachers.map((c) => c.key);
+    expect(keys.slice(2, 5)).toEqual(['name', 'nameSi', 'code']);
+  });
   it('marks the required columns', () => {
     const req = (k: 'subjects' | 'teachers') => IMPORT_COLUMNS[k].filter((c) => c.required).map((c) => c.key);
     expect(req('subjects')).toEqual([]);
