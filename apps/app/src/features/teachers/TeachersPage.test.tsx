@@ -101,6 +101,17 @@ describe('teachers page', () => {
     expect(within(dialog).getByRole('button', { name: '6', pressed: false })).toBeInTheDocument();
   });
 
+  it('shows each teacher code after the name and warns when two teachers share one', () => {
+    render();
+    const perera = screen.getByText('Mrs. N. Perera').closest('tr')!;
+    expect(within(perera).getByText('NP')).toBeInTheDocument();
+    expect(within(perera).queryByText('Code also used by another teacher')).not.toBeInTheDocument();
+    const silva = screen.getByText('Mr. R. Silva').closest('tr')!;
+    expect(within(silva).getByText('Code also used by another teacher')).toBeInTheDocument();
+    const senanayake = screen.getByText('Ms. R. Senanayake').closest('tr')!;
+    expect(within(senanayake).getByText('Code also used by another teacher')).toBeInTheDocument();
+  });
+
   it('prefills the next staff ID', async () => {
     const user = userEvent.setup();
     render();
@@ -299,12 +310,12 @@ describe('teachers page', () => {
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['—', 'Mr.', 'Mrs.', 'Miss', 'Ms.', 'Dr.', 'Rev.', 'Ven.']);
     expect(screen.queryByRole('combobox', { name: 'Search' })).toBeNull();
     await user.click(screen.getByRole('option', { name: 'Ven.' }));
-    await user.type(within(dialog).getByLabelText('Name in English'), 'Ananda Thero');
+    await user.type(within(dialog).getByLabelText('Name in English'), 'Sumana Thero');
     await pickOption(user, within(dialog).getByRole('combobox', { name: 'Subjects' }), 'Mathematics');
     await user.click(within(dialog).getByRole('button', { name: '6', pressed: false }));
     await user.click(within(dialog).getByRole('button', { name: 'Save teacher' }));
     await waitFor(() => expect(api.createTeacher).toHaveBeenCalled());
-    expect(api.createTeacher).toHaveBeenCalledWith('siripura', expect.objectContaining({ title: 'Ven.', name: 'Ananda Thero' }));
+    expect(api.createTeacher).toHaveBeenCalledWith('siripura', expect.objectContaining({ title: 'Ven.', name: 'Sumana Thero' }));
   });
 
   it('creates a teacher with only a Sinhala name and refuses one with no name', async () => {
@@ -318,8 +329,9 @@ describe('teachers page', () => {
     expect(within(dialog).getByText('Enter the name in English or Sinhala (or both).')).toBeInTheDocument();
     expect(api.createTeacher).not.toHaveBeenCalled();
     await user.type(within(dialog).getByLabelText('Name in Sinhala'), 'ජී. ජයසේකර');
+    await user.type(within(dialog).getByLabelText('Short code'), 'gj');
     await user.click(within(dialog).getByRole('button', { name: 'Save teacher' }));
-    await waitFor(() => expect(api.createTeacher).toHaveBeenCalledWith('siripura', expect.objectContaining({ name: '', nameSi: 'ජී. ජයසේකර' })));
+    await waitFor(() => expect(api.createTeacher).toHaveBeenCalledWith('siripura', expect.objectContaining({ name: '', nameSi: 'ජී. ජයසේකර', code: 'GJ' })));
   });
 
   it('shows the other-language name and flags a missing one', () => {

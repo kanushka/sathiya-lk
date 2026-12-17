@@ -1,16 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { buildSnapshots, chooseSnapshots, timetableSheets, type Entry, type ExportChoice, type Lang, type SchoolContext, type Year } from '@sathiya/core';
+import { buildSnapshots, chooseSnapshots, codeClashes, teacherCode, teacherDisplayName, timetableSheets, zonalSheets, type Entry, type ExportChoice, type Lang, type SchoolContext, type Year } from '@sathiya/core';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Alert } from '../../ui/Alert';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
+import { LinkButton } from '../../ui/LinkButton';
 import { Modal } from '../../ui/Modal';
 import { MultiSelect } from '../../ui/MultiSelect';
 import { RadioGroup } from '../../ui/RadioGroup';
 import { useToast } from '../../ui/Toast';
 import { downloadBlob } from '../import/template';
-import { exportFileName, sheetText, timetableXlsx } from './exportXlsx';
+import { useAdminBase } from '../timetable/paths';
+import { exportFileName, sheetText, timetableXlsx, zonalText } from './exportXlsx';
 
 type Kind = ExportChoice['kind'];
 
@@ -25,6 +28,7 @@ export function ExportModal({ ctx, entries, year, onClose }: ExportModalProps) {
   const { t, i18n } = useTranslation('dashboard');
   const lang: Lang = i18n.language === 'si' ? 'si' : 'en';
   const toast = useToast();
+  const base = useAdminBase();
   const [kind, setKind] = useState<Kind>('classes');
   const [grades, setGrades] = useState<string[]>([]);
   const [teacherIds, setTeacherIds] = useState<string[]>([]);
@@ -41,7 +45,17 @@ export function ExportModal({ ctx, entries, year, onClose }: ExportModalProps) {
   const choice: ExportChoice =
     kind === 'grades' ? { kind, grades: grades.map(Number) } : kind === 'someTeachers' ? { kind, teacherIds } : { kind };
   const chosen = chooseSnapshots(snaps, choice);
-  const count = chosen.classes.length + chosen.teachers.length;
+  const zonal = useMemo(
+    () => (kind === 'zonal' ? zonalSheets({ ctx, entries, snaps }, { lang, text: zonalText(i18n, lang) }) : []),
+    [kind, ctx, entries, snaps, lang, i18n],
+  );
+  const count = kind === 'zonal' ? zonal.length : chosen.classes.length + chosen.teachers.length;
+  const teacherName = (id: string) => {
+    const teacher = ctx.teachers.find((x) => x.id === id);
+    return teacher ? teacherDisplayName(teacher, lang) : id;
+  };
+  const clashes = kind === 'zonal' ? codeClashes(ctx.teachers) : [];
+  const missing = kind === 'zonal' ? ctx.teachers.filter((x) => !teacherCode(x)).map((x) => teacherName(x.id)) : [];
 
   const gradeOptions = [...new Set(snaps.classes.map((c) => c.gradeNumber))]
     .sort((a, b) => a - b)
@@ -55,11 +69,11 @@ export function ExportModal({ ctx, entries, year, onClose }: ExportModalProps) {
     if (saving || count === 0) return;
     setSaving(true);
     try {
-      const sheets = timetableSheets(chosen, { lang, text: sheetText(i18n, lang), subjects: ctx.subjects });
+      const sheets = kind === 'zonal' ? zonal : timetableSheets(chosen, { lang, text: sheetText(i18n, lang), subjects: ctx.subjects });
       const blob = await timetableXlsx(sheets);
       // The dashboard unmounts this dialog when the school stops being active, so a late file is dropped.
       if (!open.current) return;
-      downloadBlob(blob, exportFileName(year.label, chosen.classes.length ? 'classes' : 'teachers'));
+      downloadBlob(blob, exportFileName(year.label, kind === 'zonal' ? 'zonal' : chosen.classes.length ? 'classes' : 'teachers'));
       onClose();
     } catch {
       toast.show(t('export.failed'), 'error');
@@ -100,8 +114,22 @@ export function ExportModal({ ctx, entries, year, onClose }: ExportModalProps) {
           { value: 'teachers', label: <Choice label={t('export.teachers')} hint={t('export.teachersHint', { count: snaps.teachers.length })} /> },
           { value: 'grades', label: <Choice label={t('export.grades')} hint={t('export.gradesHint')} /> },
           { value: 'someTeachers', label: <Choice label={t('export.someTeachers')} hint={t('export.someTeachersHint')} /> },
+          { value: 'zonal', label: <Choice label={t('export.zonal')} hint={t('export.zonalHint')} /> },
         ]}
       />
+      {(clashes.length > 0 || missing.length > 0) && (
+        <Alert tone="warning" className="mt-4">
+          {clashes.map((c) => (
+            <p key={c.code} className="m-0">
+              {t('export.codeClash', { code: c.code, names: c.teacherIds.map(teacherName).join(', ') })}
+            </p>
+          ))}
+          {missing.length > 0 && <p className="m-0">{t('export.codeMissing', { count: missing.length, names: missing.join(', ') })}</p>}
+          <LinkButton to={`${base}/teachers`} size="sm" className="mt-2">
+            {t('export.fixCodes')}
+          </LinkButton>
+        </Alert>
+      )}
       {kind === 'grades' &&
         sub(
           <MultiSelect

@@ -10,6 +10,7 @@ const ctx: ImportContext = {
   schoolGrades: [6, 7, 8, 9, 10, 11],
   subjects: [{ id: 's1', nameEn: 'Mathematics', nameSi: 'ගණිතය', short: 'Math' }],
   staffIds: ['SCC001', 'SCC002'],
+  codes: [],
 };
 
 const sub = (row: number, cells: Partial<Record<SubjectColumn, string>>): ImportRow<SubjectColumn> => ({ row, cells });
@@ -142,7 +143,7 @@ describe('validateImport teacher errors', () => {
   });
   it('accepts a Sinhala-only or two-language name', () => {
     const { name: _drop, ...noEn } = okTeacher;
-    const si = one({ ...noEn, nameSi: ' ජී. ජයසේකර ' });
+    const si = one({ ...noEn, nameSi: ' ජී. ජයසේකර ', code: 'GJ' });
     expect(errs(si)).toEqual([]);
     expect(si.teachers[0]?.teacher).toMatchObject({ name: '', nameSi: 'ජී. ජයසේකර' });
     expect(one({ ...okTeacher, nameSi: 'එන්. පෙරේරා' }).teachers[0]?.teacher).toMatchObject({ name: okTeacher.name, nameSi: 'එන්. පෙරේරා' });
@@ -165,6 +166,48 @@ describe('validateImport teacher errors', () => {
   it('trims names and treats whitespace-only as missing', () => {
     expect(only({ ...okTeacher, name: '   ' })).toEqual([e('name', 'nameMissing')]);
     expect(one({ ...okTeacher, name: '  A B  ' }).teachers[0]?.teacher.name).toBe('A B');
+  });
+  it('accepts and uppercases a code', () => {
+    const p = one({ ...okTeacher, code: 'kerm' });
+    expect(errs(p)).toEqual([]);
+    expect(p.teachers[0]?.teacher.code).toBe('KERM');
+  });
+  it('rejects a bad code', () => {
+    expect(only({ ...okTeacher, code: 'AB1' })).toEqual([e('code', 'codeFormat')]);
+    expect(only({ ...okTeacher, code: 'ABCDEFGHI' })).toEqual([e('code', 'codeFormat')]);
+    expect(one({ ...okTeacher, code: 'AB1' }).teachers[0]?.teacher).not.toHaveProperty('code');
+  });
+  it('rejects a code used by an existing teacher', () => {
+    expect(errs(one({ ...okTeacher, code: 'agp' }, { ...ctx, codes: ['AGP'] }))).toEqual([e('code', 'codeTaken')]);
+  });
+  it('rejects a code repeated in the file', () => {
+    const p = run([], [tch(2, { ...okTeacher, code: 'NS' }), tch(3, { ...okTeacher, code: 'ns' })]);
+    expect(errs(p)).toEqual([{ sheet: 'teachers', row: 3, column: 'code', code: 'codeTaken' }]);
+  });
+  it('rejects an explicit code equal to an earlier blank row\'s derived code', () => {
+    const p = run([], [tch(2, { ...okTeacher, name: 'Nimal Silva' }), tch(3, { ...okTeacher, name: 'Kamal Perera', code: 'ns' })]);
+    expect(errs(p)).toEqual([{ sheet: 'teachers', row: 3, column: 'code', code: 'codeTaken' }]);
+  });
+  it('blank rows with the same derived code are not blocked', () => {
+    const p = run([], [tch(2, { ...okTeacher, name: 'Nimal Silva' }), tch(3, { ...okTeacher, name: 'Nadee Senanayake' })]);
+    expect(errs(p)).toEqual([]);
+  });
+  it('a blank code with a derivable name is fine', () => {
+    const p = one({ ...okTeacher, name: 'Nimal Silva' });
+    expect(errs(p)).toEqual([]);
+    expect(p.teachers[0]?.teacher).not.toHaveProperty('code');
+  });
+  it('a blank code with no derivable name is required', () => {
+    const { name: _drop, ...noEn } = okTeacher;
+    expect(only({ ...noEn, nameSi: 'ජී. ජයසේකර' })).toEqual([e('code', 'codeRequired')]);
+    expect(errs(one({ ...noEn, nameSi: 'ජී. ජයසේකර', code: 'GJ' }))).toEqual([]);
+  });
+  it('a missing name reports only nameMissing', () => {
+    expect(only({ isPrimary: 'y' })).toEqual([e('name', 'nameMissing')]);
+  });
+  it('derived codes that clash with the file or the school are not errors', () => {
+    const p = run([], [tch(2, { ...okTeacher, name: 'Nimal Silva' }), tch(3, { ...okTeacher, name: 'Nuwan Senarath' }), tch(4, { ...okTeacher, name: 'A. Perera' })], { ...ctx, codes: ['AP'] });
+    expect(errs(p)).toEqual([]);
   });
   it('staffIdTaken and staffIdDuplicate', () => {
     const p = run([], [tch(2, { ...okTeacher, staffId: 'scc001' }), tch(3, { ...okTeacher, staffId: 'SCC009' }), tch(4, { ...okTeacher, staffId: 'scc009' })]);

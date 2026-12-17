@@ -408,6 +408,17 @@ describe('teachers', () => {
       await assertFails(update('admin', t1, { [k]: v }));
     });
 
+    it('allows a valid code and rejects bad ones', async () => {
+      await assertSucceeds(update('admin', t1, { code: 'KERM' }));
+      await assertFails(update('admin', t1, { code: 'kerm' }));
+      await assertFails(update('admin', t1, { code: 'ABCDEFGHI' }));
+      await assertFails(update('admin', t1, { code: 'A1' }));
+      await assertFails(update('admin', t1, { code: '' }));
+      await assertFails(update('admin', t1, { code: 5 }));
+      await assertSucceeds(update('admin', t1, { code: 'KERM' }));
+      await assertSucceeds(update('admin', t1, { code: firebase.firestore.FieldValue.delete() }));
+    });
+
     it('leaves inviteExpiresAt to the link callables', async () => {
       await assertFails(update('admin', t1, { inviteExpiresAt: 1 }));
     });

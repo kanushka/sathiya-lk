@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { formatAmount, pickName, teacherDisplayName, teacherLoad, teacherNameMissing, setupUses, type Lang, type Teacher } from '@sathiya/core';
+import { codeClashes, formatAmount, pickName, teacherCode, teacherDisplayName, teacherLoad, teacherNameMissing, setupUses, type Lang, type Teacher } from '@sathiya/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -83,6 +83,7 @@ export function TeachersPage() {
   };
 
   const subjectName = useMemo(() => new Map(subjects.map((s) => [s.id, pickName(s, lang)])), [subjects, lang]);
+  const clashing = useMemo(() => new Set(codeClashes(teachers).flatMap((c) => c.teacherIds)), [teachers]);
   const sorted = useMemo(() => [...teachers].sort((a, b) => a.staffId.localeCompare(b.staffId)), [teachers]);
   const q = search.trim().toLowerCase();
   const other: Lang = lang === 'si' ? 'en' : 'si';
@@ -267,10 +268,16 @@ export function TeachersPage() {
                 <Td className="font-mono text-[13px]">{x.staffId}</Td>
                 <Td>
                   <span className="font-semibold">{teacherDisplayName(x, lang)}</span>
+                  {teacherCode(x) && <span className="ml-2 font-mono text-xs text-ink-muted">{teacherCode(x).toUpperCase()}</span>}
                   {teacherNameMissing(x, lang) ? (
                     <Badge tone="warning" className="ml-2">{t(lang === 'si' ? 'common:names.noSi' : 'common:names.noEn')}</Badge>
                   ) : (
                     !teacherNameMissing(x, other) && <span className="block text-xs text-ink-muted">{teacherDisplayName(x, other)}</span>
+                  )}
+                  {clashing.has(x.id) && (
+                    <div className="mt-1">
+                      <Badge tone="warning">{t('list.codeClash')}</Badge>
+                    </div>
                   )}
                 </Td>
                 <Td>

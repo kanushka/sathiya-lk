@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { defaultPrimaryGrades, formatStaffId, isValidStaffId, nextStaffNumber, normalizeTeacher, pickName, splitTitle, TEACHER_TITLE_LABELS, TEACHER_TITLES, teacherDisplayName, type Lang, type Teacher, type TeacherTitle } from '@sathiya/core';
+import { defaultPrimaryGrades, formatStaffId, isValidStaffId, nextStaffNumber, normalizeTeacher, pickName, splitTitle, suggestTeacherCode, TEACHER_CODE_RE, TEACHER_TITLE_LABELS, TEACHER_TITLES, teacherCode, teacherDisplayName, type Lang, type Teacher, type TeacherTitle } from '@sathiya/core';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useReadOnly } from '../../ui/AdminLayout';
@@ -27,6 +27,7 @@ export interface TeacherModalProps {
 
 interface Form {
   staffId: string;
+  code: string;
   title: TeacherTitle | '';
   name: string;
   nameSi: string;
@@ -57,6 +58,7 @@ export function TeacherModal({ teacher, onClose, footerStart }: TeacherModalProp
   const toast = useToast();
   const [form, setForm] = useState<Form>(() => ({
     staffId: teacher?.staffId ?? formatStaffId(school.staffPrefix, nextStaffNumber(teachers.map((x) => x.staffId), school.staffPrefix)),
+    code: teacher ? teacherCode({ code: teacher.code, name: initialName(teacher).name }) : '',
     ...initialName(teacher),
     nameSi: teacher?.nameSi ?? '',
     isPrimary: teacher?.isPrimary ?? false,
@@ -67,6 +69,8 @@ export function TeacherModal({ teacher, onClose, footerStart }: TeacherModalProp
     phone: teacher?.phone ?? '',
     email: teacher?.email ?? '',
   }));
+  const [openCode] = useState(form.code);
+  const [codeTouched, setCodeTouched] = useState(!!teacher?.code);
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -77,6 +81,21 @@ export function TeacherModal({ teacher, onClose, footerStart }: TeacherModalProp
   const maxPerDay = Number(form.maxPerDay);
   const minPerWeek = form.minPerWeek.trim() === '' ? undefined : Number(form.minPerWeek);
   const minPerWeekCap = Number.isInteger(maxPerDay) ? maxPerDay * 5 : 50;
+  const code = form.code.trim().toUpperCase();
+  const derived = suggestTeacherCode(form.name);
+  const effectiveCode = code || derived;
+  const codeOwner =
+    effectiveCode !== openCode || !teacher
+      ? teachers.find((x) => x.id !== teacher?.id && teacherCode(x).toUpperCase() === effectiveCode)
+      : undefined;
+  const codeError =
+    code && !TEACHER_CODE_RE.test(code)
+      ? t('modal.errors.codeFormat')
+      : !effectiveCode
+        ? t('modal.errors.codeRequired')
+        : codeOwner
+          ? t('modal.errors.codeTaken', { name: teacherDisplayName(codeOwner, lang) })
+          : null;
   const errors = {
     name: form.name.trim() || form.nameSi.trim() ? null : t('common:names.missing'),
     staffId: teacher
@@ -86,6 +105,7 @@ export function TeacherModal({ teacher, onClose, footerStart }: TeacherModalProp
         : teachers.some((x) => x.staffId === form.staffId)
           ? t('modal.errors.staffIdTaken')
           : null,
+    code: codeError,
     maxPerDay: Number.isInteger(maxPerDay) && maxPerDay >= 1 && maxPerDay <= 10 ? null : t('modal.errors.maxPerDay'),
     minPerWeek:
       minPerWeek === undefined || (Number.isInteger(minPerWeek) && minPerWeek >= 0 && minPerWeek <= minPerWeekCap)
@@ -101,6 +121,7 @@ export function TeacherModal({ teacher, onClose, footerStart }: TeacherModalProp
     if (!valid || saving) return;
     const input: api.TeacherInput = {
       staffId: form.staffId,
+      ...(code && (!teacher || teacher.code || code !== derived) ? { code } : {}),
       ...(form.title ? { title: form.title } : {}),
       name: form.name.trim(),
       ...(form.nameSi.trim() ? { nameSi: form.nameSi.trim() } : {}),
@@ -155,13 +176,24 @@ export function TeacherModal({ teacher, onClose, footerStart }: TeacherModalProp
     >
       <form id="teacher-form" onSubmit={save} noValidate className="flex flex-col gap-4">
         <fieldset disabled={locked} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
-          <div className="grid grid-cols-[140px_140px] gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-[140px_140px_140px]">
             <Field label={t('modal.staffId')} error={show('staffId')}>
               <input
                 className={inputClass}
                 value={form.staffId}
                 disabled={locked || !!teacher}
                 onChange={(e) => set('staffId', e.target.value.toUpperCase())}
+              />
+            </Field>
+            <Field label={t('modal.code')} hint={t('modal.codeHint')} error={show('code')}>
+              <input
+                className={inputClass}
+                value={form.code}
+                onChange={(e) => {
+                  const v = e.target.value.toUpperCase();
+                  setCodeTouched(v !== '');
+                  set('code', v);
+                }}
               />
             </Field>
             <Field label={t('modal.title')}>
@@ -180,7 +212,7 @@ export function TeacherModal({ teacher, onClose, footerStart }: TeacherModalProp
             siLabel={t('modal.nameSi')}
             en={form.name}
             si={form.nameSi}
-            onEn={(v) => set('name', v)}
+            onEn={(v) => setForm((f) => ({ ...f, name: v, ...(codeTouched ? {} : { code: suggestTeacherCode(v) }) }))}
             onSi={(v) => set('nameSi', v)}
             missing={!!show('name')}
             enPlaceholder={t('modal.namePlaceholderEn')}

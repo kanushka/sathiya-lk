@@ -42,5 +42,21 @@
       "subject": "විෂය",
       "for": "නොපැමිණි ගුරුවරයා"
     }
+  },
+  "zonal": {
+    "day": "දිනය",
+    "free": "-",
+    "teacherListSheet": "ගුරුවරු",
+    "teacherSheet": "ගුරු කාලසටහන්",
+    "gradeSheet": "{{n}} ශ්‍රේණිය",
+    "teacherListTitle": "ගුරු ලැයිස්තුව {{year}}",
+    "teacherTitle": "ගුරු කාලසටහන් {{year}}",
+    "gradeTitle": "{{grade}} ශ්‍රේණිය කාලසටහන {{year}}",
+    "staffNo": "සේවා අංකය",
+    "name": "නම",
+    "code": "කේතය",
+    "teacher": "ගුරුවරයා",
+    "subject": "විෂය",
+    "classTeacher": "පන්ති ගුරු"
   }
 }

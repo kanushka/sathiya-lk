@@ -41,6 +41,19 @@ describe('createTeacher', () => {
     await expectFnError(admin.call('createTeacher', { schoolId: sid, teacher: { ...teacherInput('SCC044'), minPerWeek: -1 } }), 'invalid-argument', 'invalid');
   });
 
+  it('stores a valid code, omits it when absent or empty, and rejects a bad one', async () => {
+    const { admin, sid } = await adminWithSchool();
+    const { teacherId } = await admin.call('createTeacher', { schoolId: sid, teacher: { ...teacherInput('SCC050'), code: 'AGP' } });
+    expect((await adminDb.doc(`${paths.teachers(sid)}/${teacherId}`).get()).data()?.code).toBe('AGP');
+    const { teacherId: bare } = await admin.call('createTeacher', { schoolId: sid, teacher: teacherInput('SCC051') });
+    expect((await adminDb.doc(`${paths.teachers(sid)}/${bare}`).get()).data()).not.toHaveProperty('code');
+    const { teacherId: empty } = await admin.call('createTeacher', { schoolId: sid, teacher: { ...teacherInput('SCC052'), code: '' } });
+    expect((await adminDb.doc(`${paths.teachers(sid)}/${empty}`).get()).data()).not.toHaveProperty('code');
+    for (const [i, code] of ['agp1', 'agp', 'ABCDEFGHI', 'A B'].entries()) {
+      await expectFnError(admin.call('createTeacher', { schoolId: sid, teacher: { ...teacherInput(`SCC06${i}`), code } }), 'invalid-argument', 'invalid');
+    }
+  });
+
   it('takes the name in English, Sinhala or both, but not neither', async () => {
     const { admin, sid } = await adminWithSchool();
     const { teacherId } = await admin.call('createTeacher', { schoolId: sid, teacher: { ...teacherInput('SCC030'), name: '', nameSi: 'ජී. ජයසේකර', title: 'Mr' } });

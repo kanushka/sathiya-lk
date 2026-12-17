@@ -66,6 +66,8 @@
     "gradesPlaceholder": "Choose grades",
     "someTeachers": "Some teachers",
     "someTeachersHint": "Pick the teachers you need",
+    "zonal": "For zonal office",
+    "zonalHint": "Teacher list, all teacher timetables and one sheet per grade",
     "teachersLabel": "Teachers",
     "teachersPlaceholder": "Choose teachers",
     "teachersSearch": "Search teachers",
@@ -74,7 +76,11 @@
     "sheets_other": "{{count}} sheets",
     "cancel": "Cancel",
     "download": "Download",
-    "failed": "Could not create the Excel file. Try again."
+    "failed": "Could not create the Excel file. Try again.",
+    "codeClash": "{{code}} is used by {{names}}",
+    "codeMissing_one": "{{names}} has no short code. Their staff number is used instead.",
+    "codeMissing_other": "{{names}} have no short code. Their staff numbers are used instead.",
+    "fixCodes": "Fix on the Teachers page"
   },
   "stats": {
     "complete": "Classes complete",

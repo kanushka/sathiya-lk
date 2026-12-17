@@ -28,6 +28,10 @@ describe('cellText', () => {
 });
 
 describe('IMPORT_COLUMNS', () => {
+  it('puts Code after the two name columns', () => {
+    const keys = IMPORT_COLUMNS.teachers.map((c) => c.key);
+    expect(keys.slice(2, 5)).toEqual(['name', 'nameSi', 'code']);
+  });
   it('marks the required columns', () => {
     const req = (k: 'subjects' | 'teachers') => IMPORT_COLUMNS[k].filter((c) => c.required).map((c) => c.key);
     expect(req('subjects')).toEqual([]);
@@ -36,6 +40,11 @@ describe('IMPORT_COLUMNS', () => {
 });
 
 describe('readSheets', () => {
+  it('maps the Code column', () => {
+    const r = readSheets([{ name: 'Teachers', rows: [['Name (English)', 'Code / කෙටි කේතය'], ['A. G. Perera', 'agp']] }]);
+    expect(r.errors).toEqual([]);
+    expect(r.teachers[0]?.cells).toEqual({ name: 'A. G. Perera', code: 'agp' });
+  });
   it('matches combined, English-only and Sinhala-only headers', () => {
     const r = readSheets([
       { name: 'Teachers', rows: [['Full name / සම්පූර්ණ නම *', 'grades', 'දුරකථන'], ['A', '6', '0771234567']] },

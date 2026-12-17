@@ -59,7 +59,7 @@ describe('importSetup', () => {
       schoolId: sid,
       subjectsVersion: NONE,
       subjects: [sub(2, { nameSi: 'දහම් පාසල' })],
-      teachers: [tch(2, { nameSi: 'ජී. ජයසේකර', subjects: 'දහම් පාසල', grades: '6' }), tch(3, { name: 'N. Perera', nameSi: 'එන්. පෙරේරා', isPrimary: 'yes', grades: '6' })],
+      teachers: [tch(2, { nameSi: 'ජී. ජයසේකර', code: 'GJ', subjects: 'දහම් පාසල', grades: '6' }), tch(3, { name: 'N. Perera', nameSi: 'එන්. පෙරේරා', isPrimary: 'yes', grades: '6' })],
     });
     expect((await adminDb.doc(`${paths.subjects(sid)}/${res.subjectIds[0]}`).get()).data()).toMatchObject({ nameEn: '', nameSi: 'දහම් පාසල', short: 'දහම්' });
     expect(res.teachers.map(({ name, nameSi }) => ({ name, nameSi }))).toEqual([
@@ -86,6 +86,31 @@ describe('importSetup', () => {
     expect(err?.details?.errors).toContainEqual(expect.objectContaining({ sheet: 'teachers', row: 2, code: 'unknownSubject' }));
     expect((await adminDb.collection(paths.subjects(sid)).where('nameEn', '==', 'Music').get()).size).toBe(0);
     expect((await adminDb.collection(paths.teachers(sid)).get()).size).toBe(0);
+  });
+
+  it('stores an explicit code and leaves a blank one unset', async () => {
+    const { admin, sid } = await adminWithSchool();
+    const res = await admin.call('importSetup', {
+      schoolId: sid,
+      subjectsVersion: NONE,
+      subjects: [],
+      teachers: [tch(2, { name: 'A. G. Perera', code: 'agp', grades: '6' }), tch(3, { name: 'Nimal Silva', grades: '6' })],
+    });
+    const [t1, t2] = await Promise.all(res.teachers.map(async (t) => (await adminDb.doc(`${paths.teachers(sid)}/${t.teacherId}`).get()).data()!));
+    expect(t1).toMatchObject({ code: 'AGP' });
+    expect(t2).not.toHaveProperty('code');
+  });
+
+  it('rejects a code that matches an existing teacher\'s derived code', async () => {
+    const { admin, sid } = await adminWithSchool();
+    await admin.call('createTeacher', { schoolId: sid, teacher: teacherInput('SCC001') });
+    const err = await admin
+      .call('importSetup', { schoolId: sid, subjectsVersion: NONE, subjects: [], teachers: [tch(2, { name: 'Other', code: 'kp', grades: '6' })] })
+      .then(
+        () => null,
+        (e: { details?: { errors?: unknown[] } }) => e,
+      );
+    expect(err?.details?.errors).toContainEqual(expect.objectContaining({ code: 'codeTaken', row: 2, column: 'code' }));
   });
 
   it('re-checks staff IDs against fresh server state', async () => {

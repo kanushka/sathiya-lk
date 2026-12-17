@@ -13,7 +13,7 @@ import {
   type SubjectColumn,
   type TeacherColumn,
 } from './importSheet';
-import { formatStaffId, isValidStaffId, nextStaffNumber } from './staff';
+import { formatStaffId, isValidStaffId, nextStaffNumber, suggestTeacherCode, TEACHER_CODE_RE } from './staff';
 import { defaultPrimaryGrades } from './staffing';
 import { SHORT_MAX, SUBJECT_SWATCHES, nameTaken, shortTaken, suggestSubjectShort } from './subjectShort';
 import { TEACHER_TITLES, type Subject, type Teacher } from './types';
@@ -28,6 +28,7 @@ export interface ImportContext {
   schoolGrades: number[];
   subjects: Pick<Subject, 'id' | 'nameEn' | 'nameSi' | 'short'>[];
   staffIds: string[];
+  codes: string[];
 }
 
 export interface ImportSubject {
@@ -160,6 +161,7 @@ function validateTeachers(
   const used = new Set([...ctx.staffIds, ...explicit.filter((id) => id !== '')]);
   let nextNo = nextStaffNumber(ctx.staffIds, prefix);
   const seenExplicit = new Set<string>();
+  const takenCodes = new Set(ctx.codes.map((x) => x.toUpperCase()));
   const out: ImportTeacher[] = [];
 
   const findSubject = (token: string): SubjectRef | null => {
@@ -204,6 +206,22 @@ function validateTeachers(
     }
     if (name.length > NAME_MAX) err('name', 'tooLong', { max: NAME_MAX });
     if (nameSi.length > NAME_MAX) err('nameSi', 'tooLong', { max: NAME_MAX });
+
+    let code: string | undefined;
+    const codeText = (c.code ?? '').trim().toUpperCase();
+    if (codeText !== '') {
+      if (!TEACHER_CODE_RE.test(codeText)) err('code', 'codeFormat');
+      else {
+        if (takenCodes.has(codeText)) err('code', 'codeTaken', { value: codeText });
+        takenCodes.add(codeText);
+        code = codeText;
+      }
+    } else {
+      const derived = suggestTeacherCode(name);
+      if (derived === '') {
+        if ((name !== '' || nameSi !== '') && !bad.has('code')) err('code', 'codeRequired');
+      } else takenCodes.add(derived);
+    }
 
     const phone = c.phone;
     if (phone && !PHONE_RE.test(phone)) err('phone', 'phone', { value: phone });
@@ -263,6 +281,7 @@ function validateTeachers(
         name,
         ...(nameSi !== '' && { nameSi }),
         ...(title && { title }),
+        ...(code && { code }),
         isPrimary,
         grades,
         maxPerDay,

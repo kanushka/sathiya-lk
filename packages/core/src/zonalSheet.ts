@@ -1,0 +1,234 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Kanushka Gayan
+
+import { chooseSnapshots, uniqueSheetNames, type SheetCell, type SheetCellKind, type TimetableSheet } from './exportSheet';
+import { activityName, pickName } from './names';
+import type { ClassSnapshot, SnapshotCell, TeacherSnapshot } from './publish';
+import { staffNumber, teacherCode } from './staff';
+import type { DayIndex, Entry, Lang, SchoolContext, Subject, Teacher, TemplateRow } from './types';
+
+export interface ZonalText {
+  days: readonly [string, string, string, string, string];
+  day: string;
+  period: string;
+  free: string;
+  interval: string;
+  teacherListSheet: string;
+  teacherSheet: string;
+  gradeSheet: (grade: number) => string;
+  teacherListTitle: (year: string) => string;
+  teacherTitle: (year: string) => string;
+  gradeTitle: (grade: number, year: string) => string;
+  staffNo: string;
+  name: string;
+  code: string;
+  teacher: string;
+  subject: string;
+  classTeacher: string;
+}
+
+export interface ZonalInput {
+  ctx: SchoolContext;
+  entries: Entry[];
+  snaps: { classes: ClassSnapshot[]; teachers: TeacherSnapshot[] };
+}
+
+export interface ZonalOptions {
+  lang: Lang;
+  text: ZonalText;
+}
+
+type Row = (SheetCell | null)[];
+
+const DAYS: DayIndex[] = [0, 1, 2, 3, 4];
+const byNumber = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });
+
+export function joinedClassText(names: readonly string[]): string {
+  const grade = /^\d+/.exec(names[0] ?? '')?.[0];
+  const shared = names.length > 1 && grade !== undefined && names.every((n) => /^\d+/.exec(n)?.[0] === grade && n.slice(grade.length).trim() !== '');
+  return shared ? [names[0]!, ...names.slice(1).map((n) => n.slice(grade.length).trim())].join('/') : names.join('/');
+}
+
+const spanning = (text: string, kind: SheetCellKind, width: number): Row => [{ text, kind, span: width }, ...Array<null>(width - 1).fill(null)];
+
+function rowLabel(row: TemplateRow, lang: Lang, text: ZonalText): string {
+  return activityName(row, lang) || (row.type === 'interval' ? text.interval : '');
+}
+
+function periodNumber(rows: TemplateRow[], index: number): number {
+  return rows.slice(0, index + 1).filter((r) => r.type === 'period').length;
+}
+
+function cellsBySlot(cells: SnapshotCell[]): Map<string, SnapshotCell[]> {
+  const out = new Map<string, SnapshotCell[]>();
+  for (const c of cells) {
+    const key = `${c.day}-${c.period}`;
+    out.set(key, [...(out.get(key) ?? []), c]);
+  }
+  return out;
+}
+
+function slotCell(cells: SnapshotCell[] | undefined, text: ZonalText, lessonText: (c: SnapshotCell) => string): SheetCell {
+  return cells?.length ? { text: cells.map(lessonText).join('\n'), kind: 'lesson' } : { text: text.free, kind: 'free' };
+}
+
+function body(dayRows: (d: DayIndex) => TemplateRow[][], opts: ZonalOptions, columnCell: (col: number, d: DayIndex, rows: TemplateRow[], i: number) => SheetCell): Row[] {
+  const { lang, text } = opts;
+  const out: Row[] = [];
+  for (const d of DAYS) {
+    const columns = dayRows(d);
+    const count = Math.max(0, ...columns.map((r) => r.length));
+    for (let i = 0; i < count; i++) {
+      const dayCell: SheetCell | null = i === 0 ? { text: text.days[d], kind: 'period', rowSpan: count } : null;
+      const here = columns.map((rows) => rows[i]);
+      const first = here[0];
+      if (first && first.type !== 'period' && here.every((r) => r && r.type === first.type && r.start === first.start && r.end === first.end && rowLabel(r, lang, text) === rowLabel(first, lang, text))) {
+        out.push([dayCell, ...spanning(rowLabel(first, lang, text), 'band', 1 + columns.length)]);
+        continue;
+      }
+      const labelCol = columns.findIndex((rows) => rows[i]?.type === 'period');
+      const period: SheetCell = { text: labelCol < 0 ? '' : String(periodNumber(columns[labelCol]!, i)), kind: 'period' };
+      out.push([
+        dayCell,
+        period,
+        ...columns.map((rows, col): SheetCell => {
+          const row = rows[i];
+          if (!row) return { text: '', kind: 'none' };
+          if (row.type !== 'period') return { text: rowLabel(row, lang, text), kind: 'activity' };
+          return columnCell(col, d, rows, i);
+        }),
+      ]);
+    }
+  }
+  return out;
+}
+
+function teacherListSheet(teachers: Teacher[], ctx: SchoolContext, year: string, opts: ZonalOptions): Omit<TimetableSheet, 'name'> {
+  const { lang, text } = opts;
+  const prefix = ctx.school.staffPrefix;
+  return {
+    rows: [
+      spanning(pickName(ctx.school, lang), 'school', 3),
+      spanning(text.teacherListTitle(year), 'title', 3),
+      [],
+      [text.staffNo, text.name, text.code].map((t): SheetCell => ({ text: t, kind: 'head' })),
+      ...teachers.map((t) => [staffNumber(prefix, t.staffId), teacherName(t, lang), codeOf(t, prefix)].map((v): SheetCell => ({ text: v, kind: 'lesson' }))),
+    ],
+    columns: [10, 36, 12],
+    print: { titleRows: 4, titleCols: 0, orientation: 'portrait' },
+  };
+}
+
+function teacherName(t: Teacher, lang: Lang): string {
+  return pickName({ nameEn: t.name, ...(t.nameSi === undefined ? {} : { nameSi: t.nameSi }) }, lang);
+}
+
+function codeOf(t: Teacher, prefix: string): string {
+  return teacherCode(t) || staffNumber(prefix, t.staffId);
+}
+
+function subjectName(subjects: Map<string, Subject>, id: string | undefined, lang: Lang): string {
+  const subject = id === undefined ? undefined : subjects.get(id);
+  return subject ? pickName(subject, lang) : '';
+}
+
+function teacherTimetableSheet(teachers: Teacher[], input: ZonalInput, title: string, opts: ZonalOptions): Omit<TimetableSheet, 'name'> {
+  const { ctx, snaps } = input;
+  const { lang, text } = opts;
+  const prefix = ctx.school.staffPrefix;
+  const subjects = new Map(ctx.subjects.map((s) => [s.id, s]));
+  const width = 2 + teachers.length;
+  const classNames = new Map(ctx.classes.map((c) => [c.id, c.name]));
+  const snapOf = new Map(snaps.teachers.map((s) => [s.teacherId, s]));
+  const slots = teachers.map((t) => cellsBySlot(snapOf.get(t.id)?.cells ?? []));
+  const weekRows = snaps.teachers[0]?.rows;
+
+  const header = (label: string, values: string[]): Row => [{ text: label, kind: 'head', span: 2 }, null, ...values.map((v): SheetCell => ({ text: v, kind: 'head' }))];
+  const subjectsOf = (t: Teacher) => t.subjectIds.flatMap((id) => subjects.get(id)?.short || []).join('/') || text.free;
+  const classesOf = (t: Teacher) =>
+    ctx.classes
+      .filter((c) => c.classTeacherId === t.id)
+      .map((c) => c.name)
+      .sort(byNumber)
+      .join('/') || text.free;
+  const lesson = (c: SnapshotCell) => {
+    const name = subjectName(subjects, c.subjectId, lang) || (lang === 'si' && c.subSi) || c.sub;
+    const names = c.classIds ? c.classIds.map((id) => classNames.get(id) ?? id) : c.title.split('+');
+    return `${joinedClassText(names.sort(byNumber))} ${name}`;
+  };
+
+  return {
+    rows: [
+      spanning(title, 'title', width),
+      header(text.teacher, teachers.map((t) => `${staffNumber(prefix, t.staffId)} ${codeOf(t, prefix)}`)),
+      header(text.subject, teachers.map(subjectsOf)),
+      header(text.classTeacher, teachers.map(classesOf)),
+      ...body(
+        (d) => teachers.map(() => weekRows?.[d] ?? []),
+        opts,
+        (col, d, rows, i) => slotCell(slots[col]!.get(`${d}-${periodNumber(rows, i)}`), text, lesson),
+      ),
+    ],
+    columns: [14, 8, ...teachers.map(() => 16)],
+    print: { titleRows: 4, titleCols: 2, orientation: 'landscape' },
+  };
+}
+
+function gradeSheet(classes: ClassSnapshot[], input: ZonalInput, title: string, opts: ZonalOptions): Omit<TimetableSheet, 'name'> {
+  const { ctx } = input;
+  const { lang, text } = opts;
+  const prefix = ctx.school.staffPrefix;
+  const subjects = new Map(ctx.subjects.map((s) => [s.id, s]));
+  const teachers = new Map(ctx.teachers.map((t) => [t.id, t]));
+  const entries = new Map(input.entries.map((e) => [e.id, e]));
+  const slots = classes.map((c) => cellsBySlot(c.cells));
+  const code = (id: string | null) => {
+    const t = id === null ? undefined : teachers.get(id);
+    return t ? codeOf(t, prefix) : '';
+  };
+
+  const lesson = (c: SnapshotCell) => {
+    const e = c.entryId === undefined ? undefined : entries.get(c.entryId);
+    if (c.isGroup && e) {
+      const names = [...new Set(e.lessons.map((l) => subjectName(subjects, l.subjectId, lang)))].filter(Boolean).join('/');
+      const codes = [...new Set(e.lessons.map((l) => code(l.teacherId)))].filter(Boolean).map((k) => `(${k})`).join(' ');
+      return codes ? `${names}\n${codes}` : names;
+    }
+    const name = subjectName(subjects, c.subjectId, lang) || (lang === 'si' && c.titleSi) || c.title;
+    const k = code(e?.lessons[0]?.teacherId ?? null);
+    return k ? `${name}\n${k}` : name;
+  };
+
+  return {
+    rows: [
+      spanning(title, 'title', 2 + classes.length),
+      [text.day, text.period, ...classes.map((c) => c.className)].map((t): SheetCell => ({ text: t, kind: 'head' })),
+      ...body(
+        (d) => classes.map((c) => c.rows[d] ?? []),
+        opts,
+        (col, d, rows, i) => slotCell(slots[col]!.get(`${d}-${periodNumber(rows, i)}`), text, lesson),
+      ),
+    ],
+    columns: [14, 8, ...classes.map(() => 20)],
+    print: { titleRows: 2, titleCols: 2, orientation: 'landscape' },
+  };
+}
+
+export function zonalSheets(input: ZonalInput, opts: ZonalOptions): TimetableSheet[] {
+  const { ctx } = input;
+  const { lang, text } = opts;
+  const { classes } = chooseSnapshots(input.snaps, { kind: 'zonal' });
+  const year = input.snaps.classes[0]?.yearLabel ?? input.snaps.teachers[0]?.yearLabel ?? '';
+  const school = pickName(ctx.school, lang);
+  const prefix = ctx.school.staffPrefix;
+  const teachers = [...ctx.teachers].sort((a, b) => byNumber(staffNumber(prefix, a.staffId), staffNumber(prefix, b.staffId)) || byNumber(a.staffId, b.staffId));
+  const grades = [...new Set(classes.map((c) => c.gradeNumber))];
+
+  const sheets: { base: string; sheet: Omit<TimetableSheet, 'name'> }[] = [{ base: text.teacherListSheet, sheet: teacherListSheet(teachers, ctx, year, opts) }];
+  if (teachers.length) sheets.push({ base: text.teacherSheet, sheet: teacherTimetableSheet(teachers, input, `${school} · ${text.teacherTitle(year)}`, opts) });
+  for (const g of grades) {
+    sheets.push({ base: text.gradeSheet(g), sheet: gradeSheet(classes.filter((c) => c.gradeNumber === g), input, `${school} · ${text.gradeTitle(g, year)}`, opts) });
+  }
+  const names = uniqueSheetNames(sheets.map((s) => ({ base: s.base })));
+  return sheets.map((s, i) => ({ name: names[i]!, ...s.sheet }));
+}
