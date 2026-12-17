@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { buildSnapshots, chooseSnapshots, codeClashes, teacherCode, timetableSheets, zonalSheets, type Entry, type ExportChoice, type Lang, type SchoolContext, type Year } from '@sathiya/core';
+import { buildSnapshots, chooseSnapshots, codeClashes, teacherCode, teacherDisplayName, timetableSheets, zonalSheets, type Entry, type ExportChoice, type Lang, type SchoolContext, type Year } from '@sathiya/core';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '../../ui/Alert';
@@ -52,7 +52,7 @@ export function ExportModal({ ctx, entries, year, onClose }: ExportModalProps) {
   const count = kind === 'zonal' ? zonal.length : chosen.classes.length + chosen.teachers.length;
   const teacherName = (id: string) => {
     const teacher = ctx.teachers.find((x) => x.id === id);
-    return teacher ? (lang === 'si' && teacher.nameSi) || teacher.name : id;
+    return teacher ? teacherDisplayName(teacher, lang) : id;
   };
   const clashes = kind === 'zonal' ? codeClashes(ctx.teachers) : [];
   const missing = kind === 'zonal' ? ctx.teachers.filter((x) => !teacherCode(x)).map((x) => teacherName(x.id)) : [];

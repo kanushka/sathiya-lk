@@ -123,7 +123,7 @@ describe('ExportModal', () => {
       const clashing = { ...coded, teachers: coded.teachers.map((t, i) => (i < 2 ? { ...t, code: 'NS' } : t)) };
       const { user } = show(clashing);
       await user.click(screen.getByRole('radio', { name: /For zonal office/ }));
-      const names = clashing.teachers.slice(0, 2).map((x) => x.name).join(', ');
+      const names = clashing.teachers.slice(0, 2).map((x) => core.teacherDisplayName(x, 'en')).join(', ');
       expect(screen.getByText(`NS is used by ${names}`)).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'Fix on the Teachers page' })).toHaveAttribute('href', `/s/${ctx.school.id}/admin/teachers`);
       expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled();
@@ -131,11 +131,19 @@ describe('ExportModal', () => {
       expect((await downloaded()).name).toBe('Sathiya-2026-zonal.xlsx');
     });
 
+    it('names a Sinhala-only teacher in the English warning', async () => {
+      const sinhalaOnly = { ...coded, teachers: coded.teachers.map((t, i) => (i === 0 ? { ...t, code: '', name: '', nameSi: 'නිමල් සිල්වා', title: undefined } : t)) };
+      const { user } = show(sinhalaOnly);
+      await user.click(screen.getByRole('radio', { name: /For zonal office/ }));
+      expect(screen.getByText('නිමල් සිල්වා has no short code. Their staff number is used instead.')).toBeInTheDocument();
+    });
+
     it('lists teachers without a short code', async () => {
       const nameless = { ...coded, teachers: coded.teachers.map((t, i) => (i === 0 ? { ...t, code: '', name: '---' } : t)) };
+      const shown = core.teacherDisplayName(nameless.teachers[0]!, 'en');
       const { user } = show(nameless);
       await user.click(screen.getByRole('radio', { name: /For zonal office/ }));
-      expect(screen.getByText('--- has no short code. Their staff number is used instead.')).toBeInTheDocument();
+      expect(screen.getByText(`${shown} has no short code. Their staff number is used instead.`)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled();
     });
   });

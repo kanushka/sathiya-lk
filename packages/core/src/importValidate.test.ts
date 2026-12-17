@@ -184,6 +184,14 @@ describe('validateImport teacher errors', () => {
     const p = run([], [tch(2, { ...okTeacher, code: 'NS' }), tch(3, { ...okTeacher, code: 'ns' })]);
     expect(errs(p)).toEqual([{ sheet: 'teachers', row: 3, column: 'code', code: 'codeTaken' }]);
   });
+  it('rejects an explicit code equal to an earlier blank row\'s derived code', () => {
+    const p = run([], [tch(2, { ...okTeacher, name: 'Nimal Silva' }), tch(3, { ...okTeacher, name: 'Kamal Perera', code: 'ns' })]);
+    expect(errs(p)).toEqual([{ sheet: 'teachers', row: 3, column: 'code', code: 'codeTaken' }]);
+  });
+  it('blank rows with the same derived code are not blocked', () => {
+    const p = run([], [tch(2, { ...okTeacher, name: 'Nimal Silva' }), tch(3, { ...okTeacher, name: 'Nadee Senanayake' })]);
+    expect(errs(p)).toEqual([]);
+  });
   it('a blank code with a derivable name is fine', () => {
     const p = one({ ...okTeacher, name: 'Nimal Silva' });
     expect(errs(p)).toEqual([]);
@@ -198,7 +206,7 @@ describe('validateImport teacher errors', () => {
     expect(only({ isPrimary: 'y' })).toEqual([e('name', 'nameMissing')]);
   });
   it('derived codes that clash with the file or the school are not errors', () => {
-    const p = run([], [tch(2, { ...okTeacher, name: 'Nimal Silva' }), tch(3, { ...okTeacher, name: 'Nuwan Senarath' }), tch(4, { ...okTeacher, name: 'A. Perera', code: 'NS' })], { ...ctx, codes: ['AP'] });
+    const p = run([], [tch(2, { ...okTeacher, name: 'Nimal Silva' }), tch(3, { ...okTeacher, name: 'Nuwan Senarath' }), tch(4, { ...okTeacher, name: 'A. Perera' })], { ...ctx, codes: ['AP'] });
     expect(errs(p)).toEqual([]);
   });
   it('staffIdTaken and staffIdDuplicate', () => {

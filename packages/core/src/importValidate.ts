@@ -216,8 +216,11 @@ function validateTeachers(
         takenCodes.add(codeText);
         code = codeText;
       }
-    } else if ((name !== '' || nameSi !== '') && !bad.has('code') && suggestTeacherCode(name) === '') {
-      err('code', 'codeRequired');
+    } else {
+      const derived = suggestTeacherCode(name);
+      if (derived === '') {
+        if ((name !== '' || nameSi !== '') && !bad.has('code')) err('code', 'codeRequired');
+      } else takenCodes.add(derived);
     }
 
     const phone = c.phone;
