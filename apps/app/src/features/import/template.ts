@@ -89,6 +89,7 @@ function exampleTeachers(opts: { staffPrefix: string; grades: number[]; subjects
     staffId: formatStaffId(opts.staffPrefix, 1),
     title: 'Mrs',
     name: opts.names[0].en,
+    code: 'AGP',
     nameSi: opts.names[0].si,
     phone: '0771234567',
     email: 'teacher@example.com',

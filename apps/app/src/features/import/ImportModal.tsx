@@ -3,6 +3,7 @@
 import {
   readSheets,
   subjectsFingerprint,
+  teacherCode,
   teacherDisplayName,
   validateImport,
   type ImportError,
@@ -137,6 +138,7 @@ export function ImportModal({ onClose }: { onClose: () => void }) {
         schoolGrades: school.grades,
         subjects,
         staffIds: teachers.map((x) => x.staffId),
+        codes: teachers.map(teacherCode),
       });
       if (seq !== readSeq.current) return;
       setView({

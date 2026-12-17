@@ -36,6 +36,11 @@ describe('IMPORT_COLUMNS', () => {
 });
 
 describe('readSheets', () => {
+  it('maps the Code column', () => {
+    const r = readSheets([{ name: 'Teachers', rows: [['Name (English)', 'Code / කෙටි කේතය'], ['A. G. Perera', 'agp']] }]);
+    expect(r.errors).toEqual([]);
+    expect(r.teachers[0]?.cells).toEqual({ name: 'A. G. Perera', code: 'agp' });
+  });
   it('matches combined, English-only and Sinhala-only headers', () => {
     const r = readSheets([
       { name: 'Teachers', rows: [['Full name / සම්පූර්ණ නම *', 'grades', 'දුරකථන'], ['A', '6', '0771234567']] },

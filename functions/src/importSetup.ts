@@ -7,11 +7,13 @@ import {
   importFingerprint,
   paths,
   subjectsFingerprint,
+  teacherCode,
   validateImport,
   type ImportError,
   type ImportRow,
   type ImportSetupRes,
   type Subject,
+  type Teacher,
 } from '@sathiya/core';
 import { logger } from 'firebase-functions/logger';
 import { onCall } from 'firebase-functions/v2/https';
@@ -51,7 +53,7 @@ export const importSetup = onCall({ ...callOpts, timeoutSeconds: 300 }, async (r
   if (subjectRows.length + teacherRows.length === 0) invalid('Nothing to import');
 
   const [teacherSnap, subjectSnap] = await Promise.all([
-    db.collection(paths.teachers(sid)).select('staffId').get(),
+    db.collection(paths.teachers(sid)).select('staffId', 'code', 'name').get(),
     db.collection(paths.subjects(sid)).get(),
   ]);
   const subjects = subjectSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Subject, 'id'>) }));
@@ -67,6 +69,7 @@ export const importSetup = onCall({ ...callOpts, timeoutSeconds: 300 }, async (r
       schoolGrades: school.grades,
       subjects,
       staffIds: teacherSnap.docs.map((d) => d.data().staffId as string),
+      codes: teacherSnap.docs.map((d) => teacherCode(d.data() as Pick<Teacher, 'code' | 'name'>)),
     },
   );
   if (plan.errors.length > 0) fail('invalid-argument', 'invalid', 'Import has errors', { errors: plan.errors });
