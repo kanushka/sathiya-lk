@@ -9,7 +9,8 @@ export type ExportChoice =
   | { kind: 'classes' }
   | { kind: 'teachers' }
   | { kind: 'grades'; grades: readonly number[] }
-  | { kind: 'someTeachers'; teacherIds: readonly string[] };
+  | { kind: 'someTeachers'; teacherIds: readonly string[] }
+  | { kind: 'zonal' };
 
 export type SheetCellKind = 'school' | 'title' | 'subtitle' | 'head' | 'period' | 'lesson' | 'free' | 'activity' | 'band' | 'none';
 
@@ -19,11 +20,21 @@ export interface SheetCell {
   fill?: string;
   /** Columns this cell covers. The covered cells to its right are null. */
   span?: number;
+  /** Rows this cell covers. The covered cells below it are null. */
+  rowSpan?: number;
+}
+
+export interface SheetPrint {
+  titleRows: number;
+  titleCols: number;
+  orientation: 'portrait' | 'landscape';
 }
 
 export interface TimetableSheet {
   name: string;
   rows: (SheetCell | null)[][];
+  columns?: number[];
+  print?: SheetPrint;
 }
 
 export interface SheetText {
@@ -64,6 +75,8 @@ export function chooseSnapshots(snaps: { classes: ClassSnapshot[]; teachers: Tea
       return { classes: classes.filter((c) => choice.grades.includes(c.gradeNumber)), teachers: [] };
     case 'someTeachers':
       return { classes: [], teachers: teachers.filter((t) => choice.teacherIds.includes(t.teacherId)) };
+    case 'zonal':
+      return { classes, teachers };
   }
 }
 
