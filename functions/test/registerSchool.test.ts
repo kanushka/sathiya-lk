@@ -72,6 +72,17 @@ describe('registerSchool', () => {
     expect(school.activeYearId).toBe(years.docs[0]!.id);
   });
 
+  it('seeds the primary templates for the grades a school teaches', async () => {
+    const c = await signUp();
+    const { schoolId } = await c.call('registerSchool', schoolReq({ grades: [1, 2, 3, 4, 5] }));
+    const tpls = (await adminDb.collection(paths.templates(schoolId)).get()).docs.map((d) => d.data() as PeriodTemplate);
+    expect(tpls.map((t) => t.name).sort()).toEqual(['Grade 5', 'Grades 1–2', 'Grades 3–4', 'School default']);
+    expect(tpls.filter((t) => t.isDefault).map((t) => t.name)).toEqual(['School default']);
+    const g12 = tpls.find((t) => t.name === 'Grades 1–2')!;
+    expect(g12.rows[0]).toEqual({ type: 'activity', start: '07:30', end: '07:45', nameEn: 'Morning assembly', nameSi: 'උදෑසන රැස්වීම' });
+    expect(g12.rows.at(-1)).toEqual({ type: 'period', start: '11:35', end: '11:45' });
+  });
+
   it('keeps an existing super flag', async () => {
     const c = await signUp();
     await makeSuper(c);
