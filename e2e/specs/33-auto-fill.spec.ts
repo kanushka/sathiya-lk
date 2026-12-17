@@ -19,9 +19,8 @@ async function readySchool(): Promise<{ email: string; password: string; sid: st
       batch.set(db.doc(`${col(school.sid)}/${doc.id}`), doc.data());
     }
   }
-  const yearId = 'y2027';
-  batch.set(db.doc(`${paths.years(school.sid)}/${yearId}`), { label: '2027', status: 'draft' });
   await batch.commit();
+  const yearId = (await db.doc(`schools/${school.sid}`).get()).get('activeYearId') as string;
   return { ...school, yearId };
 }
 
