@@ -2,7 +2,9 @@
   "noYear": {
     "title": "No timetable year yet",
     "body": "Create a year on the dashboard to start building the timetable.",
-    "action": "Go to dashboard"
+    "action": "Go to dashboard",
+    "loadError": "Could not load the timetable. Please try again.",
+    "tryAgain": "Try again"
   },
   "grid": {
     "label": "Timetable grid",

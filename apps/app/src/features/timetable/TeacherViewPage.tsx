@@ -80,8 +80,11 @@ function NoTeachers() {
 export function TeacherIndexRedirect() {
   const [params] = useSearchParams();
   const ctx = useSchool();
+  const year = useYear();
   const base = useAdminBase();
-  if (ctx.loading) return <LoadingState />;
+  const { t } = useTranslation('timetable');
+  if (ctx.loading || year.loading) return <LoadingState />;
+  if (!year.yearId) return <NoYear title={t('shell:nav.byTeacher')} />;
   const first = pickInitial('teacher', sortedTeachers(ctx), params, ['teacher', 't']);
   if (!first) return <NoTeachers />;
   return <Navigate to={`${base}/timetable/teacher/${first.id}`} replace />;
@@ -96,8 +99,8 @@ export function TeacherViewPage() {
   const year = useYear();
   const teachers = useMemo(() => sortedTeachers(ctx), [ctx]);
   if (ctx.loading || year.loading) return <LoadingState />;
-  if (teachers.length === 0) return <NoTeachers />;
   if (!year.yearId) return <NoYear title={t('shell:nav.byTeacher')} />;
+  if (teachers.length === 0) return <NoTeachers />;
   const teacher = teachers.find((x) => x.id === teacherId);
   if (!teacher) return <EmptyState icon="teacherView" title={t('teacherView.notFoundTitle')} body={t('teacherView.notFoundBody')} />;
   const template = ctx.templates.find((x) => x.isDefault);
