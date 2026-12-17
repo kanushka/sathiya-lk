@@ -273,6 +273,28 @@ describe('ClassViewPage', () => {
     expect(screen.getByRole('link', { name: 'Set up grades & classes' })).toHaveAttribute('href', '/s/siripura/admin/grades');
   });
 
+  it('asks for a year before classes when the school has neither', () => {
+    renderWithSchool(
+      <Routes>
+        <Route path="/s/siripura/admin/timetable/class" element={<ClassIndexRedirect />} />
+      </Routes>,
+      { ctx: { ...ctx, classes: [] }, years: [], yearId: '', route: '/s/siripura/admin/timetable/class' },
+    );
+    expect(screen.getByText('No timetable year yet')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Go to dashboard' })).toHaveAttribute('href', '/s/siripura/admin');
+  });
+
+  it('shows a load error instead of the no-year state when school data fails to load', () => {
+    renderWithSchool(
+      <Routes>
+        <Route path="/s/siripura/admin/timetable/class" element={<ClassIndexRedirect />} />
+      </Routes>,
+      { ctx, years: [], yearId: '', error: new Error('denied'), route: '/s/siripura/admin/timetable/class' },
+    );
+    expect(screen.getByText('Could not load the timetable. Please try again.')).toBeInTheDocument();
+    expect(screen.queryByText('No timetable year yet')).toBeNull();
+  });
+
   it('shows no setup link in read-only view', () => {
     ro.value = true;
     renderWithSchool(

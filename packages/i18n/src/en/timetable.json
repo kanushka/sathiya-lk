@@ -1,4 +1,11 @@
 {
+  "noYear": {
+    "title": "No timetable year yet",
+    "body": "Create a year on the dashboard to start building the timetable.",
+    "action": "Go to dashboard",
+    "loadError": "Could not load the timetable. Please try again.",
+    "tryAgain": "Try again"
+  },
   "grid": {
     "label": "Timetable grid",
     "interval": "Interval · {{time}}",
@@ -13,6 +20,7 @@
       "class": "Class {{name}} already has a lesson at this time"
     },
     "busy": "Auto-fill is saving to this timetable. Try again in a moment.",
+    "noYear": "Add a timetable year on the dashboard first.",
     "generic": "Could not save the timetable. Please try again."
   },
   "block": {

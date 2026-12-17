@@ -9,6 +9,7 @@ import { Button } from '../../ui/Button';
 import { LoadingState } from '../../ui/LoadingState';
 import { PageHeader } from '../../ui/PageHeader';
 import { useSchool, useYear } from '../../app/SchoolProvider';
+import { NoYear } from '../timetable/NoYear';
 import { useTimetable } from '../timetable/useTimetable';
 import { allocationKey } from './AllocationTab';
 import { OptionsStep } from './OptionsStep';
@@ -33,7 +34,9 @@ const plainCtx = (c: SchoolContext): SchoolContext => ({
 export function AutoFillPage() {
   const ctx = useSchool();
   const year = useYear();
+  const { t } = useTranslation('autofill');
   if (ctx.loading || year.loading) return <LoadingState />;
+  if (!year.yearId) return <NoYear title={t('title')} />;
   return <Flow />;
 }
 

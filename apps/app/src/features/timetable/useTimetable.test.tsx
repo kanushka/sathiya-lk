@@ -119,6 +119,20 @@ describe('useTimetable', () => {
     expect(screen.getByText(/Could not save/)).toBeInTheDocument();
   });
 
+  it('asks for a year when the school has none', async () => {
+    const api: TimetableApi = { saveEntry: vi.fn().mockRejectedValue(new ApiError('invalid', 'yearId is not a valid id')), deleteEntry: vi.fn(), applyAutoFill: vi.fn() };
+    renderWithSchool(
+      <TimetableApiContext.Provider value={api}>
+        <Probe />
+      </TimetableApiContext.Provider>,
+      { ctx, entries: [], years: [], yearId: '' },
+    );
+    await act(async () => {
+      await latest.save(draft);
+    });
+    expect(screen.getByText('Add a timetable year on the dashboard first.')).toBeInTheDocument();
+  });
+
   it('says the school is suspended when a save is refused for that reason', async () => {
     const api: TimetableApi = { saveEntry: vi.fn().mockRejectedValue(new ApiError('school-disabled', 'School is suspended')), deleteEntry: vi.fn(), applyAutoFill: vi.fn() };
     setup(api);

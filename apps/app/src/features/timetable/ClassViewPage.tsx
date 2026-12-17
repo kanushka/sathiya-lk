@@ -45,6 +45,7 @@ import { Select } from '../../ui/Select';
 import { AssignPicker } from './AssignPicker';
 import { BlockEditor } from './BlockEditor';
 import { blockKey, blockStateFor, isBlock, type BlockState } from './blockState';
+import { NoYear } from './NoYear';
 import { DayPicker, DayView, defaultDay, firstRun, ModeToggle, type TimetableMode } from './DayView';
 import { classCellView } from './labels';
 import { OutsideTemplateList } from './OutsideTemplateList';
@@ -85,8 +86,11 @@ function NoClasses() {
 export function ClassIndexRedirect() {
   const [params] = useSearchParams();
   const ctx = useSchool();
+  const year = useYear();
   const base = useAdminBase();
-  if (ctx.loading) return <LoadingState />;
+  const { t } = useTranslation('timetable');
+  if (ctx.loading || year.loading) return <LoadingState />;
+  if (!year.yearId) return <NoYear title={t('shell:nav.byClass')} />;
   const first = pickInitial('class', sortedClasses(ctx), params, ['class', 'c']);
   if (!first) return <NoClasses />;
   return <Navigate to={`${base}/timetable/class/${first.id}`} replace />;
@@ -99,6 +103,7 @@ export function ClassViewPage() {
   const year = useYear();
   const classes = useMemo(() => sortedClasses(ctx), [ctx]);
   if (ctx.loading || year.loading) return <LoadingState />;
+  if (!year.yearId) return <NoYear title={t('shell:nav.byClass')} />;
   if (classes.length === 0) return <NoClasses />;
   const cls = classes.find((c) => c.id === classId);
   const template = cls && ctx.templates.find((x) => x.id === cls.templateId);
