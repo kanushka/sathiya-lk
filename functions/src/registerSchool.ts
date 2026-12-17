@@ -14,6 +14,7 @@ import {
   titleCase,
   type MoeLang,
   type MoeSchool,
+  primaryStarterTemplates,
   type PeriodTemplate,
   type RegisterSchoolRes,
   type SchoolStatus,
@@ -181,7 +182,10 @@ export const registerSchool = onCall(callOpts, async (req): Promise<RegisterScho
   const signup = signupSource(data.signup, now);
   const schoolRef = db.doc(paths.school('_')).parent.doc();
   const sid = schoolRef.id;
-  const template: Omit<PeriodTemplate, 'id'> = { name: defaultTemplate.name, isDefault: true, mode: 'same', rows: defaultTemplate.rows };
+  const templates: Omit<PeriodTemplate, 'id'>[] = [
+    { name: defaultTemplate.name, isDefault: true, mode: 'same', rows: defaultTemplate.rows },
+    ...primaryStarterTemplates(grades),
+  ];
 
   const yearRef = db.collection(paths.years(sid)).doc();
 
@@ -215,7 +219,7 @@ export const registerSchool = onCall(callOpts, async (req): Promise<RegisterScho
       });
       if (status === 'active') tx.create(db.doc(paths.directory(sid)), directoryFields({ nameEn, nameSi, district, city, type, status }));
       tx.create(db.doc(`${paths.members(sid)}/${uid}`), { uid, role: 'admin', email: token.email?.toLowerCase(), name: adminName });
-      tx.create(db.collection(paths.templates(sid)).doc(), template);
+      for (const t of templates) tx.create(db.collection(paths.templates(sid)).doc(), t);
       tx.create(yearRef, { label: firstYearLabel(new Date(now)), status: 'draft' });
       if (censusRef) tx.create(censusRef, { schoolId: sid });
     });

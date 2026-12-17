@@ -27,6 +27,7 @@ export * from './usage';
 export * from './subjectClasses';
 export * from './remap';
 export * from './templateValidate';
+export * from './starterTemplates';
 export * from './publish';
 export * from './exportSheet';
 export * from './zonalSheet';
