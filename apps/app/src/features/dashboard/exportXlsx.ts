@@ -31,9 +31,9 @@ export function zonalText(i18n: Pick<I18n, 'getFixedT'>, lang: Lang): ZonalText 
   return {
     days: [day(0), day(1), day(2), day(3), day(4)],
     day: t('zonal.day'),
-    period: t('zonal.period'),
+    period: tc('periods.period'),
     free: t('zonal.free'),
-    interval: t('zonal.interval'),
+    interval: tc('periods.interval'),
     teacherListSheet: t('zonal.teacherListSheet'),
     teacherSheet: t('zonal.teacherSheet'),
     gradeSheet: (n) => t('zonal.gradeSheet', { n }),

@@ -45,9 +45,7 @@
   },
   "zonal": {
     "day": "Day",
-    "period": "Period",
     "free": "-",
-    "interval": "Interval",
     "teacherListSheet": "Teachers",
     "teacherSheet": "Teacher timetables",
     "gradeSheet": "Grade {{n}}",

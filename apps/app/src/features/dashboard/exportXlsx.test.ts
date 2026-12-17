@@ -150,8 +150,13 @@ describe('zonalText', () => {
       const text = zonalTextFor(createI18n(lang), lang);
       expect(text.days).toHaveLength(5);
       for (const [key, value] of Object.entries(text)) {
-        if (typeof value === 'string') expect(value, key).not.toBe('');
+        if (typeof value !== 'string') continue;
+        expect(value, key).not.toBe('');
+        expect(value, key).not.toContain('zonal.');
+        expect(value, key).not.toBe(key);
       }
+      const dynamic = [text.gradeSheet(6), text.teacherListTitle('2026'), text.teacherTitle('2026'), text.gradeTitle(6, '2026')];
+      for (const value of dynamic) expect(value).not.toMatch(/zonal\./);
       expect(text.gradeSheet(6)).toContain('6');
     }
   });

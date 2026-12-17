@@ -123,8 +123,8 @@ describe('ExportModal', () => {
       const clashing = { ...coded, teachers: coded.teachers.map((t, i) => (i < 2 ? { ...t, code: 'NS' } : t)) };
       const { user } = show(clashing);
       await user.click(screen.getByRole('radio', { name: /For zonal office/ }));
-      const first = clashing.teachers[0]!.name;
-      expect(screen.getByText(new RegExp(`NS is used by .*${first.replace('.', '\\.')}`))).toBeInTheDocument();
+      const names = clashing.teachers.slice(0, 2).map((x) => x.name).join(', ');
+      expect(screen.getByText(`NS is used by ${names}`)).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'Fix on the Teachers page' })).toHaveAttribute('href', `/s/${ctx.school.id}/admin/teachers`);
       expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled();
       await user.click(screen.getByRole('button', { name: 'Download' }));
