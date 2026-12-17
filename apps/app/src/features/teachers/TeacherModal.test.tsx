@@ -81,6 +81,37 @@ describe('teacher short code', () => {
     await waitFor(() => expect(api.updateTeacher).toHaveBeenCalled());
   });
 
+  it('does not block an old teacher whose derived code clashes after the code is cleared', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.updateTeacher).mockResolvedValue(undefined);
+    open(nimal, [nadee]);
+    await user.clear(screen.getByLabelText('Short code'));
+    await user.type(screen.getByLabelText('Phone (optional)'), '0771234567');
+    await save(user);
+    await waitFor(() => expect(api.updateTeacher).toHaveBeenCalled());
+  });
+
+  it('does not save the derived code for an old teacher with none saved', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.updateTeacher).mockResolvedValue(undefined);
+    open(nimal);
+    await user.type(screen.getByLabelText('Phone (optional)'), '0771234567');
+    await save(user);
+    await waitFor(() => expect(api.updateTeacher).toHaveBeenCalled());
+    expect(vi.mocked(api.updateTeacher).mock.calls[0]![2]).not.toHaveProperty('code');
+  });
+
+  it('saves a code the user typed for an old teacher with none saved', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.updateTeacher).mockResolvedValue(undefined);
+    open(nimal);
+    await user.clear(screen.getByLabelText('Short code'));
+    await user.type(screen.getByLabelText('Short code'), 'sil');
+    await save(user);
+    await waitFor(() => expect(api.updateTeacher).toHaveBeenCalled());
+    expect(vi.mocked(api.updateTeacher).mock.calls[0]![2]).toMatchObject({ code: 'SIL' });
+  });
+
   it('blocks an old teacher once the code is changed to a taken one', async () => {
     const user = userEvent.setup();
     open({ ...nimal, code: 'NIM' }, [{ ...nadee, code: 'NAD' }]);

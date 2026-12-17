@@ -85,7 +85,7 @@ export function TeacherModal({ teacher, onClose, footerStart }: TeacherModalProp
   const derived = suggestTeacherCode(form.name);
   const effectiveCode = code || derived;
   const codeOwner =
-    code !== openCode || !teacher
+    effectiveCode !== openCode || !teacher
       ? teachers.find((x) => x.id !== teacher?.id && teacherCode(x).toUpperCase() === effectiveCode)
       : undefined;
   const codeError =
@@ -121,7 +121,7 @@ export function TeacherModal({ teacher, onClose, footerStart }: TeacherModalProp
     if (!valid || saving) return;
     const input: api.TeacherInput = {
       staffId: form.staffId,
-      ...(code ? { code } : {}),
+      ...(code && (!teacher || teacher.code || code !== derived) ? { code } : {}),
       ...(form.title ? { title: form.title } : {}),
       name: form.name.trim(),
       ...(form.nameSi.trim() ? { nameSi: form.nameSi.trim() } : {}),
