@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { buildSnapshots, chooseSnapshots, timetableSheets, type SheetCell } from '@sathiya/core';
+import { buildSnapshots, chooseSnapshots, timetableSheets, zonalSheets, type SheetCell, type TimetableSheet, type ZonalText } from '@sathiya/core';
 import { ctx, entries } from '@sathiya/core/fixtures';
 import { createI18n } from '@sathiya/i18n';
+import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it, vi } from 'vitest';
 import { readImportFile } from '../import/readFile';
 import { exportFileName, sheetText, timetableXlsx } from './exportXlsx';
@@ -37,6 +38,91 @@ describe('timetableXlsx', () => {
   });
 });
 
+const zonalText: ZonalText = {
+  days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+  day: 'Day',
+  period: 'Period',
+  free: 'Free',
+  interval: 'Interval',
+  teacherListSheet: 'Teachers',
+  teacherSheet: 'Teacher timetables',
+  gradeSheet: (g) => `Grade ${g}`,
+  teacherListTitle: (y) => `Teachers ${y}`,
+  teacherTitle: (y) => `Teacher timetables ${y}`,
+  gradeTitle: (g, y) => `Grade ${g} ${y}`,
+  staffNo: 'No.',
+  name: 'Name',
+  code: 'Code',
+  teacher: 'Teacher',
+  subject: 'Subject',
+  classTeacher: 'Class teacher',
+};
+
+async function unzip(sheets: TimetableSheet[]): Promise<Record<string, string>> {
+  const files = unzipSync(new Uint8Array(await (await timetableXlsx(sheets)).arrayBuffer()));
+  return Object.fromEntries(Object.entries(files).map(([name, bytes]) => [name, strFromU8(bytes)]));
+}
+
+describe('zonal workbook', () => {
+  const zonal = zonalSheets({ ctx, entries, snaps }, { lang: 'en', text: zonalText });
+
+  it('writes print titles for sheets that set print', async () => {
+    const workbook = (await unzip(zonal))['xl/workbook.xml']!;
+    expect(workbook).toContain(`<definedName name="_xlnm.Print_Titles" localSheetId="1">'Teacher timetables'!$A:$B,'Teacher timetables'!$1:$4</definedName>`);
+    expect(workbook).toContain(`<definedName name="_xlnm.Print_Titles" localSheetId="0">'Teachers'!$1:$4</definedName>`);
+    expect(workbook).toContain(`<definedName name="_xlnm.Print_Titles" localSheetId="2">'Grade 1'!$A:$B,'Grade 1'!$1:$2</definedName>`);
+  });
+
+  it('doubles apostrophes in sheet names', async () => {
+    const workbook = (await unzip([{ name: "Kandy's", rows: [[{ text: 'x', kind: 'lesson' }]], print: { titleRows: 1, titleCols: 1, orientation: 'portrait' } }]))['xl/workbook.xml']!;
+    expect(workbook).toContain(`localSheetId="0">'Kandy''s'!$A:$A,'Kandy''s'!$1:$1</definedName>`);
+  });
+
+  it('definedNames sits after sheets', async () => {
+    const workbook = (await unzip(zonal))['xl/workbook.xml']!;
+    const at = workbook.indexOf('<definedNames>');
+    expect(at).toBeGreaterThan(workbook.indexOf('</sheets>'));
+    if (workbook.includes('<calcPr')) expect(at).toBeLessThan(workbook.indexOf('<calcPr'));
+    expect(workbook.match(/<definedNames/g)).toHaveLength(1);
+  });
+
+  it('rowSpan becomes a merged range', async () => {
+    const monday = zonal[1]!.rows[4]![0]!;
+    expect(monday.rowSpan).toBe(9);
+    expect((await unzip(zonal))['xl/worksheets/sheet2.xml']).toContain('<mergeCell ref="A5:A13"/>');
+  });
+
+  it('sheets keep their own column widths and orientation', async () => {
+    const files = await unzip(zonal);
+    const list = files['xl/worksheets/sheet1.xml']!;
+    const week = files['xl/worksheets/sheet2.xml']!;
+    expect(list).toMatch(/<pageSetup [^>]*orientation="portrait"/);
+    expect(week).toMatch(/<pageSetup [^>]*orientation="landscape"/);
+    expect(list).toContain('<col min="2" max="2" width="36" customWidth="1"/>');
+    expect(week).toContain('<col min="3" max="3" width="16" customWidth="1"/>');
+    expect(week).toContain('<pane ySplit="4" xSplit="2" topLeftCell="C5" activePane="bottomRight" state="frozen"/>');
+    expect(list).toContain('<pane ySplit="4" xSplit="0" topLeftCell="A5" activePane="bottomRight" state="frozen"/>');
+  });
+
+  it('fits landscape sheets to pages of ten columns across', async () => {
+    const week = (await unzip(zonal))['xl/worksheets/sheet2.xml']!;
+    const across = Math.ceil((zonal[1]!.columns!.length - 2) / 10);
+    expect(week).toMatch(new RegExp(`<pageSetup [^>]*fitToWidth="${across}" fitToHeight="0"`));
+    expect(week).toMatch(/^.*<worksheet [^>]*><sheetPr><pageSetUpPr fitToPage="1"\/><\/sheetPr><sheetViews>/s);
+    const list = (await unzip(zonal))['xl/worksheets/sheet1.xml']!;
+    expect(list).not.toContain('fitToPage');
+  });
+
+  it('leaves sheets without print settings alone', async () => {
+    const files = await unzip([{ name: 's', rows: [[{ text: 'x', kind: 'lesson' }]] }]);
+    expect(files['xl/workbook.xml']).not.toContain('<definedName ');
+    expect(files['xl/worksheets/sheet1.xml']).toMatch(/<pageSetup [^>]*orientation="landscape"/);
+    expect(files['xl/worksheets/sheet1.xml']).toContain('<col min="1" max="1" width="14" customWidth="1"/>');
+    expect(files['xl/worksheets/sheet1.xml']).not.toContain('<pane');
+    expect(files['xl/worksheets/sheet1.xml']).not.toContain('fitToPage');
+  });
+});
+
 describe('row heights', () => {
   it('makes room for a long subject name that wraps', async () => {
     const written: { data: { height?: number }[][] }[][] = [];
@@ -47,10 +133,14 @@ describe('row heights', () => {
     const { timetableXlsx: write } = await import('./exportXlsx');
     const lesson = (text: string): SheetCell => ({ text, kind: 'lesson' });
     await write([{ name: 's', rows: [[lesson('Maths\nMrs. N. Perera')], [lesson('Information & Communication Technology\nMr. A. Jayasuriya')]] }]);
+    await write([{ name: 'z', rows: [[{ text: 'Monday', kind: 'period', rowSpan: 2 }, lesson('6A Mathematics')], [null, lesson('6A Art')]], columns: [14, 12] }]);
     vi.doUnmock('write-excel-file/browser');
     const [short, long] = written[0]![0]!.data;
     expect(short![0]!.height).toBe(36);
     expect(long![0]!.height).toBe(51);
+    const [wraps, fits] = written[1]![0]!.data;
+    expect(wraps![1]!.height).toBe(36);
+    expect(fits![1]!.height).toBeUndefined();
   });
 });
 

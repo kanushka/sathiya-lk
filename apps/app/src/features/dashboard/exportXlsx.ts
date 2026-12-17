@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Kanushka Gayan
 import { SHEET_COLUMNS, type Lang, type SheetCell, type SheetCellKind, type SheetText, type TimetableSheet } from '@sathiya/core';
 import type { i18n as I18n } from 'i18next';
+import { printTitlesFeature } from './printTitles';
 
 export function sheetText(i18n: Pick<I18n, 'getFixedT'>, lang: Lang): SheetText {
   const t = i18n.getFixedT(lang, 'print');
@@ -55,34 +56,42 @@ function cell(c: SheetCell | null) {
     ...styles[c.kind],
     ...(c.fill && HEX.test(c.fill) ? { backgroundColor: c.fill } : {}),
     ...(c.span ? { columnSpan: c.span } : {}),
+    ...(c.rowSpan ? { rowSpan: c.rowSpan } : {}),
   };
 }
 
 const DAY_WIDTH = 26;
-// A width-26 column fits about 24 characters before Excel wraps the line.
-const wrappedLines = (text: string) => text.split('\n').reduce((n, line) => n + Math.max(1, Math.ceil([...line].length / (DAY_WIDTH - 2))), 0);
+const DEFAULT_COLUMNS = [14, ...Array.from({ length: SHEET_COLUMNS - 1 }, () => DAY_WIDTH)];
+// A column fits about two characters fewer than its width before Excel wraps the line.
+const wrappedLines = (text: string, width: number) => text.split('\n').reduce((n, line) => n + Math.max(1, Math.ceil([...line].length / (width - 2))), 0);
 
-function rowHeight(row: (SheetCell | null)[]): number | undefined {
-  const lines = Math.max(0, ...row.map((c) => (c && !c.span ? wrappedLines(c.text) : 0)));
+function rowHeight(row: (SheetCell | null)[], widthOf: (col: number) => number): number | undefined {
+  const lines = Math.max(0, ...row.map((c, i) => (c && !c.span && !c.rowSpan ? wrappedLines(c.text, widthOf(i)) : 0)));
   return lines > 1 ? lines * 15 + 6 : undefined;
 }
 
 export async function timetableXlsx(sheets: TimetableSheet[]): Promise<Blob> {
   const { default: writeXlsxFile } = await import('write-excel-file/browser');
-  const columns = [{ width: 14 }, ...Array.from({ length: SHEET_COLUMNS - 1 }, () => ({ width: DAY_WIDTH }))];
   return writeXlsxFile(
-    sheets.map((s) => ({
-      sheet: s.name,
-      data: s.rows.map((r) => {
-        const height = rowHeight(r);
-        return r.map((c) => {
-          const out = cell(c);
-          return out && height ? { ...out, height } : out;
-        });
-      }) as never,
-      columns,
-      orientation: 'landscape' as const,
-    })),
+    sheets.map((s) => {
+      const { columns } = s;
+      const widthOf = columns ? (col: number) => columns[col] ?? DAY_WIDTH : () => DAY_WIDTH;
+      return {
+        sheet: s.name,
+        data: s.rows.map((r) => {
+          const height = rowHeight(r, widthOf);
+          return r.map((c) => {
+            const out = cell(c);
+            return out && height ? { ...out, height } : out;
+          });
+        }) as never,
+        columns: (columns ?? DEFAULT_COLUMNS).map((width) => ({ width })),
+        // The library writes 'portrait' too, but its types only list 'landscape'.
+        orientation: (s.print?.orientation ?? 'landscape') as 'landscape',
+        ...(s.print ? { stickyRowsCount: s.print.titleRows, stickyColumnsCount: s.print.titleCols } : {}),
+      };
+    }),
+    { features: [printTitlesFeature(sheets)] },
   ).toBlob();
 }
 
