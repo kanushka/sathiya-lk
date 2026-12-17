@@ -39,6 +39,8 @@
     "titleAdd": "Add teacher",
     "titleEdit": "Edit teacher",
     "staffId": "Staff ID",
+    "code": "Short code",
+    "codeHint": "Used in the zonal office export",
     "title": "Title",
     "noTitle": "—",
     "name": "Name",
@@ -61,7 +63,10 @@
       "staffId": "Use the school prefix and 3 digits, e.g. {{example}}",
       "staffIdTaken": "This staff ID is already used",
       "maxPerDay": "Enter a number from 1 to 10",
-      "minPerWeek": "Enter a whole number from 0 to {{max}}"
+      "minPerWeek": "Enter a whole number from 0 to {{max}}",
+      "codeTaken": "Code already used by {{name}}",
+      "codeRequired": "Add a short code",
+      "codeFormat": "Use 1 to 8 letters"
     },
     "added": "Teacher added"
   },
@@ -176,5 +181,8 @@
     "moreList": "More teacher actions",
     "inviteOff": "Off",
     "inviteMore": "Invite link actions"
+  },
+  "list": {
+    "codeClash": "Code also used by another teacher"
   }
 }

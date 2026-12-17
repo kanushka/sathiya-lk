@@ -50,18 +50,18 @@ describe('updateTeacher', () => {
   const base = { nameEn: 'Kamal', subjectIds: ['a'] } as unknown as TeacherInput;
 
   it('keeps filled optional fields', async () => {
-    await updateTeacher('s1', 't1', { ...base, title: 'Mr', nameSi: 'කමල්', phone: '077', email: 'k@x.lk', minPerWeek: 0 });
+    await updateTeacher('s1', 't1', { ...base, title: 'Mr', nameSi: 'කමල්', phone: '077', email: 'k@x.lk', minPerWeek: 0, code: 'KAM' });
     expect(updateDoc).toHaveBeenCalledWith(
       { path: 'schools/s1/teachers/t1' },
-      expect.objectContaining({ nameEn: 'Kamal', title: 'Mr', nameSi: 'කමල්', phone: '077', email: 'k@x.lk', minPerWeek: 0 }),
+      expect.objectContaining({ nameEn: 'Kamal', title: 'Mr', nameSi: 'කමල්', phone: '077', email: 'k@x.lk', minPerWeek: 0, code: 'KAM' }),
     );
   });
 
   it('deletes cleared optional fields', async () => {
-    await updateTeacher('s1', 't1', { ...base, title: '', nameSi: '', phone: '', email: '' } as unknown as TeacherInput);
+    await updateTeacher('s1', 't1', { ...base, code: '', title: '', nameSi: '', phone: '', email: '' } as unknown as TeacherInput);
     expect(updateDoc).toHaveBeenCalledWith(
       { path: 'schools/s1/teachers/t1' },
-      expect.objectContaining({ title: 'DELETE', nameSi: 'DELETE', phone: 'DELETE', email: 'DELETE', minPerWeek: 'DELETE' }),
+      expect.objectContaining({ code: 'DELETE', title: 'DELETE', nameSi: 'DELETE', phone: 'DELETE', email: 'DELETE', minPerWeek: 'DELETE' }),
     );
   });
 });

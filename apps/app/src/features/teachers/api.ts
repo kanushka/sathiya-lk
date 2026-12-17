@@ -32,9 +32,10 @@ export async function unlinkTeacher(schoolId: string, teacherId: string): Promis
 }
 
 export async function updateTeacher(schoolId: string, teacherId: string, teacher: TeacherInput): Promise<void> {
-  const { title, nameSi, phone, email, minPerWeek, ...rest } = teacher;
+  const { code, title, nameSi, phone, email, minPerWeek, ...rest } = teacher;
   await updateDoc(doc(db, paths.teachers(schoolId), teacherId), {
     ...rest,
+    code: code ? code : deleteField(),
     title: title ? title : deleteField(),
     nameSi: nameSi ? nameSi : deleteField(),
     phone: phone ? phone : deleteField(),
