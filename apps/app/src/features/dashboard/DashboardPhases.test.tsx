@@ -74,6 +74,17 @@ describe('dashboard by phase', () => {
     expect(within(changes).getByRole('button', { name: 'Publish changes' })).toBeInTheDocument();
   });
 
+  it('still lists what needs attention for the published year', () => {
+    renderWithSchool(<DashboardPage />, { ctx: liveCtx, entries: [...entries, entry('e-6a-4-20', 4, 20, [C.c6a], [[S.maths, T.bandara]])], years: [published] });
+    const attention = screen.getByRole('heading', { name: 'Needs attention' }).closest('section')!;
+    expect(within(attention).getByRole('link', { name: /6A Friday P20 is outside the period template/ })).toBeInTheDocument();
+  });
+
+  it('hides the attention list for the published year when nothing needs attention', () => {
+    renderWithSchool(<DashboardPage />, { ctx: liveCtx, entries, years: [published] });
+    expect(screen.queryByRole('heading', { name: 'Needs attention' })).not.toBeInTheDocument();
+  });
+
   it('says teachers see the latest timetable when nothing changed', () => {
     renderWithSchool(<DashboardPage />, { ctx: liveCtx, entries, years: [published] });
     expect(screen.getByText('Teachers see the latest timetable.')).toBeInTheDocument();
