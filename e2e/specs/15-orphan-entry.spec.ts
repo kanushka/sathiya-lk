@@ -8,15 +8,21 @@ import { loginAdmin, shot } from '../helpers';
 
 const templateDoc = () => admin().db.doc(`${paths.templates(SID)}/${TPL.shortFriday}`);
 const orphan = entries.find((e) => e.id === 'e-6c-4-7')!;
+// A second orphan that stays, so the dashboard proves its entries loaded before the deleted one is checked.
+const marker = { ...orphan, id: 'e-6c-4-20-e2e', period: 20 };
+const entryDoc = (id: string) => admin().db.doc(`${paths.entries(SID, YEAR_ID)}/${id}`);
 
 test.beforeAll(async () => {
   await templateDoc().update({ 'days.4': shortFridayTemplate.rows.slice(0, -3) });
+  const { id, ...rest } = marker;
+  await entryDoc(id).set(rest);
 });
 
 test.afterAll(async () => {
   const { id, ...rest } = orphan;
   await templateDoc().update({ 'days.4': shortFridayTemplate.days![4] });
-  await admin().db.doc(`${paths.entries(SID, YEAR_ID)}/${id}`).set(rest);
+  await entryDoc(id).set(rest);
+  await entryDoc(marker.id).delete();
 });
 
 test('orphaned entry: follow Needs attention to the class, delete it, warning clears', async ({ page }) => {
@@ -36,9 +42,10 @@ test('orphaned entry: follow Needs attention to the class, delete it, warning cl
   await expect(confirm).toContainText('Fri P7 · 6C · Science');
   await confirm.getByRole('button', { name: 'Delete' }).click();
   await expect(confirm).toBeHidden();
-  await expect(list).toBeHidden();
+  await expect(list).not.toContainText('Fri P7');
+  await expect(list).toContainText('Fri P20');
 
   await page.goto(`/s/${SID}/admin`);
-  await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible();
-  await expect(page.getByRole('link', { name: /outside the period template/ })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /6C Friday P20 is outside the period template/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /6C Friday P7 is outside the period template/ })).toHaveCount(0);
 });
