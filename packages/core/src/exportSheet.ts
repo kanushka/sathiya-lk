@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 
-import { activityName, pickName } from './names';
+import { activityName, pickName, teacherDisplayName } from './names';
 import type { ClassSnapshot, SnapshotCell, TeacherSnapshot } from './publish';
-import type { DayIndex, Lang, Subject, TemplateRow } from './types';
+import type { DayIndex, Entry, Lang, Subject, Teacher, TemplateRow } from './types';
 
 export type ExportChoice =
   | { kind: 'classes' }
@@ -45,17 +45,18 @@ export interface SheetText {
   subtitle: (year: string) => string;
   classTeacher: (name: string) => string;
   interval: (start: string, end: string) => string;
-  group: string;
-  groupWith: (classes: string) => string;
   joined: (classes: string) => string;
-  joinedWithTeacher: (classes: string, teacher: string) => string;
   cellTime: (subject: string, time: string) => string;
+  subject: string;
+  teacher: string;
 }
 
 export interface SheetOptions {
   lang: Lang;
   text: SheetText;
   subjects: readonly Subject[];
+  teachers: readonly Teacher[];
+  entries: readonly Entry[];
 }
 
 const DAYS: DayIndex[] = [0, 1, 2, 3, 4];
@@ -101,16 +102,7 @@ function lessonText(snap: Snap, c: SnapshotCell, row: TemplateRow, stacked: bool
     const showTime = stacked || c.start !== row.start || c.end !== row.end;
     return `${classes}\n${showTime ? text.cellTime(name, `${c.start}–${c.end}`) : name}`;
   }
-  const title = c.isGroup || !subject ? (lang === 'si' && c.titleSi) || c.title : pickName(subject, lang);
-  const others = c.otherClasses ?? [];
-  const teacher = (lang === 'si' && c.subSi) || c.sub;
-  let sub = teacher;
-  if (c.isGroup) sub = others.length ? text.groupWith(others.join('+')) : text.group;
-  else if (others.length) {
-    const classes = [snap.snapshot.className, ...others].sort(byNumber).join('+');
-    sub = teacher ? text.joinedWithTeacher(classes, teacher) : text.joined(classes);
-  }
-  return sub ? `${title}\n${sub}` : title;
+  return c.isGroup || !subject ? (lang === 'si' && c.titleSi) || c.title : pickName(subject, lang);
 }
 
 function grid(snap: Snap, opts: SheetOptions): (SheetCell | null)[][] {
@@ -185,7 +177,38 @@ function sheetRows(snap: Snap, opts: SheetOptions): (SheetCell | null)[][] {
     [],
     [{ text: text.period, kind: 'head' }, ...DAYS.map((d): SheetCell => ({ text: text.days[d], kind: 'head' }))],
     ...grid(snap, opts),
+    ...(snap.kind === 'class' ? subjectList(snap.snapshot.classId, opts) : []),
   ];
+}
+
+const LIST_SPAN = SHEET_COLUMNS / 2;
+
+function subjectList(classId: string, opts: SheetOptions): (SheetCell | null)[][] {
+  const { lang, text } = opts;
+  const order = new Map(opts.subjects.map((s, i) => [s.id, i]));
+  const subjects = new Map(opts.subjects.map((s) => [s.id, s]));
+  const teachers = new Map(opts.teachers.map((t) => [t.id, t]));
+  const pairs = new Map<string, { subjectId: string; subject: string; teacher: string }>();
+  for (const e of opts.entries) {
+    if (!e.classIds.includes(classId)) continue;
+    for (const l of e.lessons) {
+      const subject = subjects.get(l.subjectId);
+      const teacher = l.teacherId === null ? undefined : teachers.get(l.teacherId);
+      const row = { subjectId: l.subjectId, subject: subject ? pickName(subject, lang) : '', teacher: teacher ? teacherDisplayName(teacher, lang) : '' };
+      pairs.set(`${l.subjectId}|${row.teacher}`, row);
+    }
+  }
+  const rows = [...pairs.values()].sort(
+    (a, b) => (order.get(a.subjectId) ?? Infinity) - (order.get(b.subjectId) ?? Infinity) || a.subject.localeCompare(b.subject) || a.teacher.localeCompare(b.teacher),
+  );
+  if (!rows.length) return [];
+  const pair = (left: string, right: string, kind: SheetCellKind): (SheetCell | null)[] => [
+    { text: left, kind, span: LIST_SPAN },
+    ...Array<null>(LIST_SPAN - 1).fill(null),
+    { text: right, kind, span: LIST_SPAN },
+    ...Array<null>(LIST_SPAN - 1).fill(null),
+  ];
+  return [[], [], [], pair(text.subject, text.teacher, 'head'), ...rows.map((r) => pair(r.subject, r.teacher, 'lesson'))];
 }
 
 const NAME_MAX = 31;

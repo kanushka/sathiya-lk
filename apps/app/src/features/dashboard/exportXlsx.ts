@@ -16,11 +16,10 @@ export function sheetText(i18n: Pick<I18n, 'getFixedT'>, lang: Lang): SheetText 
     subtitle: (year) => t('sheet.subtitle', { year }),
     classTeacher: (name) => t('sheet.classTeacher', { name }),
     interval: (start, end) => t('sheet.interval', { start, end }),
-    group: t('sheet.group'),
-    groupWith: (classes) => t('sheet.groupWith', { classes }),
     joined: (classes) => t('sheet.joined', { classes }),
-    joinedWithTeacher: (classes, teacher) => t('sheet.joinedWithTeacher', { classes, teacher }),
     cellTime: (subject, time) => t('sheet.cellTime', { subject, time }),
+    subject: t('sheet.subject'),
+    teacher: t('sheet.teacher'),
   };
 }
 

@@ -69,7 +69,7 @@ export function ExportModal({ ctx, entries, year, onClose }: ExportModalProps) {
     if (saving || count === 0) return;
     setSaving(true);
     try {
-      const sheets = kind === 'zonal' ? zonal : timetableSheets(chosen, { lang, text: sheetText(i18n, lang), subjects: ctx.subjects });
+      const sheets = kind === 'zonal' ? zonal : timetableSheets(chosen, { lang, text: sheetText(i18n, lang), subjects: ctx.subjects, teachers: ctx.teachers, entries });
       const blob = await timetableXlsx(sheets);
       // The dashboard unmounts this dialog when the school stops being active, so a late file is dropped.
       if (!open.current) return;
