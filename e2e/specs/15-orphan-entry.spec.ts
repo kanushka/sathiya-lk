@@ -42,8 +42,8 @@ test('orphaned entry: follow Needs attention to the class, delete it, warning cl
   await expect(confirm).toContainText('Fri P7 · 6C · Science');
   await confirm.getByRole('button', { name: 'Delete' }).click();
   await expect(confirm).toBeHidden();
-  await expect(list).not.toContainText('Fri P7');
   await expect(list).toContainText('Fri P20');
+  await expect(list).not.toContainText('Fri P7');
 
   await page.goto(`/s/${SID}/admin`);
   await expect(page.getByRole('link', { name: /6C Friday P20 is outside the period template/ })).toBeVisible();
