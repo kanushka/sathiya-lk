@@ -17,7 +17,9 @@
     "printed": "මුද්‍රණය කළ දිනය {{date}}",
     "madeWith": "Sathiya (සතිය) මඟින් සකසන ලදී · sathiya.kanushka.com",
     "cellTime": "{{subject}} · {{time}}",
-    "slotLabel": "{{day}}, {{n}} වන කාලචේදය"
+    "slotLabel": "{{day}}, {{n}} වන කාලචේදය",
+    "subject": "විෂය",
+    "teacher": "ගුරුවරයා"
   },
   "states": {
     "notPublishedTitle": "තවම ප්‍රකාශයට පත් කර නැත",

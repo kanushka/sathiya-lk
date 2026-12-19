@@ -17,7 +17,9 @@
     "printed": "Printed {{date}}",
     "madeWith": "Made with Sathiya (සතිය) · sathiya.kanushka.com",
     "cellTime": "{{subject}} · {{time}}",
-    "slotLabel": "{{day}}, period {{n}}"
+    "slotLabel": "{{day}}, period {{n}}",
+    "subject": "Subject",
+    "teacher": "Teacher"
   },
   "states": {
     "notPublishedTitle": "Not published yet",

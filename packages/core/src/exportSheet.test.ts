@@ -18,13 +18,12 @@ const text: SheetText = {
   subtitle: (y) => `Timetable ${y}`,
   classTeacher: (n) => `Class teacher ${n}`,
   interval: (s, e) => `Interval · ${s} – ${e}`,
-  group: 'Group',
-  groupWith: (c) => `Group · with ${c}`,
   joined: (c) => `⧉ ${c}`,
-  joinedWithTeacher: (c, t) => `⧉ ${c} · ${t}`,
   cellTime: (s, t) => `${s} · ${t}`,
+  subject: 'Subject',
+  teacher: 'Teacher',
 };
-const en: SheetOptions = { lang: 'en', text, subjects: ctx.subjects };
+const en: SheetOptions = { lang: 'en', text, subjects: ctx.subjects, teachers: ctx.teachers, entries };
 
 const texts = (row: (SheetCell | null)[] | undefined) => (row ?? []).map((c) => c?.text ?? null);
 
@@ -67,26 +66,46 @@ describe('timetableSheets', () => {
     expect(rows[2]![0]!.text).toBe('Timetable 2026 · Class teacher Mrs. N. Perera');
     expect(rows[3]).toEqual([]);
     expect(texts(rows[4])).toEqual(['Period', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']);
-    expect(rows).toHaveLength(5 + 9);
+    expect(rows).toHaveLength(5 + 9 + 4 + 15);
     expect(rows[5]![0]!.text).toBe('1\n07:45–08:30');
     expect(rows[9]![0]).toEqual({ text: 'Interval · 10:30 – 10:50', kind: 'band', span: 6 });
     expect(rows[9]!.slice(1)).toEqual([null, null, null, null, null]);
     expect(rows[10]![0]!.text).toBe('5\n10:50–11:30');
   });
 
-  it('uses full subject names and the teacher in class cells', () => {
+  it('shows only the full subject name in class cells', () => {
     const rows = timetableSheets(pick([C.c6b]), en)[0]!.rows;
-    expect(rows[5]![1]).toEqual({ text: 'Mathematics\nMrs. N. Perera', kind: 'lesson', fill: '#D4ECEA' });
+    expect(rows[5]![1]).toEqual({ text: 'Mathematics', kind: 'lesson', fill: '#D4ECEA' });
   });
 
-  it('shows a group by its name and the classes it joins', () => {
+  it('shows a group by its name only', () => {
     const rows = timetableSheets(pick([C.c6b]), en)[0]!.rows;
-    expect(rows[6]![3]!.text).toBe('Religion\nGroup · with 6A');
+    expect(rows[6]![3]!.text).toBe('Religion');
+  });
+
+  it('lists each subject and its teacher under a class timetable, one row per group option', () => {
+    const rows = timetableSheets(pick([C.c6b]), en)[0]!.rows;
+    const list = rows.slice(5 + 9);
+    expect(list.slice(0, 3)).toEqual([[], [], []]);
+    expect(list[3]).toEqual([{ text: 'Subject', kind: 'head', span: 3 }, null, null, { text: 'Teacher', kind: 'head', span: 3 }, null, null]);
+    expect(list[4]).toEqual([{ text: 'Mathematics', kind: 'lesson', span: 3 }, null, null, { text: 'Mrs. N. Perera', kind: 'lesson', span: 3 }, null, null]);
+    const pairs = list.slice(4).map((r) => [r[0]!.text, r[3]!.text]);
+    expect(pairs.map(([s]) => s)).toContain('Buddhism');
+    expect(pairs.map(([s]) => s)).toContain('Islam');
+    expect(pairs.map(([s]) => s)).not.toContain('Religion');
+    expect(new Set(pairs.map((p) => p.join('|'))).size).toBe(pairs.length);
+  });
+
+  it('adds no subject list to a teacher sheet', () => {
+    const perera = snaps.teachers.filter((t) => t.teacherId === T.perera);
+    const rows = timetableSheets({ classes: [], teachers: perera }, en)[0]!.rows;
+    expect(rows.some((r) => r[0]?.text === 'Subject')).toBe(false);
   });
 
   it('leaves empty slots free and missing days blank', () => {
     const sixC = timetableSheets(pick([C.c6c]), en)[0]!.rows;
-    const last = sixC[sixC.length - 1]!;
+    const end = sixC.findIndex((r, i) => i > 4 && r.length === 0);
+    const last = sixC[(end === -1 ? sixC.length : end) - 1]!;
     expect(last[1]).toEqual({ text: '', kind: 'free' });
     expect(last[5]).toEqual({ text: '', kind: 'none' });
   });
@@ -96,7 +115,7 @@ describe('timetableSheets', () => {
     const friday = sixB.rows[4].map((r) => (r.type === 'period' && r.start === '07:45' ? { ...r, start: '08:00', end: '08:45' } : r));
     const rows = timetableSheets({ classes: [{ ...sixB, rows: { ...sixB.rows, 4: friday } }], teachers: [] }, en)[0]!.rows;
     expect(rows[5]![0]!.text).toBe('1\n07:45–08:30');
-    expect(rows[5]![1]!.text).toBe('07:45–08:30\nMathematics\nMrs. N. Perera');
+    expect(rows[5]![1]!.text).toBe('07:45–08:30\nMathematics');
     expect(rows[5]![5]!.text.split('\n')[0]).toBe('08:00–08:45');
     expect(rows[6]![1]!.text.split('\n')[0]).toBe('Science');
   });
