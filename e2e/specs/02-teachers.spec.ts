@@ -7,7 +7,8 @@ import { loginAdmin, pick, shot } from '../helpers';
 test('admin adds a teacher, who shows as not linked', async ({ page }) => {
   await loginAdmin(page, ADMIN.email, ADMIN.password);
   await shot(page, 'admin-dashboard');
-  await page.getByRole('link', { name: 'Teachers' }).click();
+  // The draft-year dashboard also links "N teachers have no periods", so reach Teachers through the sidebar.
+  await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Teachers' }).click();
   await page.getByRole('button', { name: '+ Add teacher' }).click();
 
   const modal = page.getByRole('dialog', { name: 'Add teacher' });
