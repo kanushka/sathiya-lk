@@ -20,7 +20,7 @@ function fingerprint(summary: ClassTemplateSummary, entries: Entry[], classes: S
     summary,
     changing.map((c) => [c.id, c.templateId]),
     templates.filter((t) => used.has(t.id)).map((t) => [t.id, DAY_INDEXES.map((d) => periodsFor(t, d).map((p) => [p.start, p.end]))]),
-    entries.filter((e) => e.classIds.some((id) => summary.classIds.includes(id))).map((e) => [e.id, e.day, e.period, e.classIds]),
+    entries.filter((e) => e.classIds.some((id) => summary.classIds.includes(id))).map((e) => [e.id, e.day, e.period, e.classIds, e.groupKey, e.lessons.map((l) => [l.subjectId, l.teacherId])]),
   ];
   return createHash('sha256').update(JSON.stringify(state)).digest('hex');
 }

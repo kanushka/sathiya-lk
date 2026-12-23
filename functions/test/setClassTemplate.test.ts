@@ -73,6 +73,10 @@ describe('setClassTemplate', () => {
     await expectFnError(save(admin, sid, [C.c1a], TPL.default, checked), 'failed-precondition', 'stale');
     expect(await templateOf(sid, C.c1a)).toBe(TPL.primary);
 
+    const before = await check(admin, sid, [C.c1a], TPL.default);
+    await putEntries(sid, [entry('new', 0, 1, [C.c1a], [[S.maths, T.kumari]])]);
+    await expectFnError(save(admin, sid, [C.c1a], TPL.default, before.checked), 'failed-precondition', 'stale');
+
     const again = await check(admin, sid, [C.c1a], TPL.default);
     await adminDb.doc(`${paths.templates(sid)}/${TPL.default}`).update({ rows: [{ type: 'period', start: '08:00', end: '08:45' }] });
     await expectFnError(save(admin, sid, [C.c1a], TPL.default, again.checked), 'failed-precondition', 'stale');
