@@ -63,6 +63,13 @@ describe('PrintClassPage', () => {
     renderWithSchool(<PrintClassPage />, { ctx, entries: combined, route: `/admin/print/class/${C.c6b}`, path: '/admin/print/class/:id' });
     const slot = screen.getAllByTestId('print-slot').find((s) => s.dataset.day === '0' && s.dataset.period === '5')!;
     expect(slot).toHaveTextContent('⧉ 6A+6B');
+    expect(slot).not.toHaveTextContent('Perera');
+  });
+
+  it.each(['en', 'si'] as const)('keeps teacher names out of the cells and in the header (%s)', (lang) => {
+    setup(C.c6b, '', lang);
+    for (const slot of screen.getAllByTestId('print-slot')) expect(slot).not.toHaveTextContent(/Mrs?\.|Ms\.|Rev\./);
+    expect(screen.getAllByText(/Mrs\. N\. Perera/)).toHaveLength(1);
   });
 
   it('uses Sinhala labels when lang is si', () => {
@@ -71,7 +78,6 @@ describe('PrintClassPage', () => {
     expect(mon2).toHaveTextContent('කණ්ඩායම');
     expect(screen.getByRole('button', { name: 'මුද්‍රණය' })).toBeInTheDocument();
     expect(screen.getByText(/සිරිපුර මධ්‍ය විද්‍යාලය/)).toBeInTheDocument();
-    expect(screen.getAllByText(/Mrs\. N\. Perera/).length).toBeGreaterThan(1);
   });
 
   it('prints once when auto=1', async () => {

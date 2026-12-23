@@ -51,13 +51,12 @@ export function PrintSheet(props: Props) {
       return { title: classes, sub: showTime ? t('sheet.cellTime', { subject, time: `${c.start}–${c.end}` }) : subject };
     }
     const others = c.otherClasses ?? [];
-    const teacher = (lang === 'si' && c.subSi) || c.sub;
     if (c.isGroup) return { title, sub: others.length ? t('sheet.groupWith', { classes: others.join('+') }) : t('sheet.group') };
     if (others.length) {
       const classes = [className, ...others].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join('+');
-      return { title, sub: teacher ? t('sheet.joinedWithTeacher', { classes, teacher }) : t('sheet.joined', { classes }) };
+      return { title, sub: t('sheet.joined', { classes }) };
     }
-    return { title, sub: teacher };
+    return { title, sub: '' };
   }
 
   const groupNames = kind === 'class' ? [...new Set(snapshot.cells.filter((c) => c.isGroup).map((c) => (lang === 'si' && c.titleSi ? c.titleSi : c.title)))] : [];
