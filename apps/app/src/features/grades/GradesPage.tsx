@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { classTeacherChangeIsQuiet, isClassTeacherLed, staffingFor, teacherDisplayName, type ClassTeacherChange, type ClassTeacherSummary, type Lang, type PeriodTemplate, type PlanItem, type SchoolClass } from '@sathiya/core';
+import { classTeacherChangeIsQuiet, classTemplateChangeIsQuiet, isClassTeacherLed, staffingFor, teacherDisplayName, type ClassTeacherChange, type ClassTeacherSummary, type Lang, type PeriodTemplate, type PlanItem, type SchoolClass, type SetClassTemplateRes } from '@sathiya/core';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSchool } from '../../app/SchoolProvider';
+import { useSchool, useYear } from '../../app/SchoolProvider';
 import { useReadOnly } from '../../ui/AdminLayout';
 import { ActionMenu } from '../../ui/ActionMenu';
 import { Icon } from '../../ui/Icon';
@@ -22,23 +22,26 @@ import { AddGradeModal } from './AddGradeModal';
 import { ClassCard } from './ClassCard';
 import { ClassPlanModal } from './ClassPlanModal';
 import { ClassTeacherModal } from './ClassTeacherModal';
+import { ClassTemplateModal } from './ClassTemplateModal';
 import { CopyPlanModal } from './CopyPlanModal';
 import { nextClassName, planCapacity, planIssues } from './planModel';
 import { PlanEditor } from './PlanEditor';
 import { StaffingCard } from './StaffingCard';
 
-type Dialog = { kind: 'addGrade' } | { kind: 'copyPlan' } | { kind: 'deleteGrade' } | { kind: 'plan'; cls: SchoolClass } | { kind: 'delete'; cls: SchoolClass } | { kind: 'classTeacher'; changes: ClassTeacherChange[]; summary: ClassTeacherSummary } | null;
+type Dialog = { kind: 'addGrade' } | { kind: 'copyPlan' } | { kind: 'deleteGrade' } | { kind: 'plan'; cls: SchoolClass } | { kind: 'delete'; cls: SchoolClass } | { kind: 'classTeacher'; changes: ClassTeacherChange[]; summary: ClassTeacherSummary } | { kind: 'template'; cls: SchoolClass; templateId: string; summary: SetClassTemplateRes } | null;
 
 export function GradesPage() {
   const { t, i18n } = useTranslation('grades');
   const lang = i18n.language as Lang;
   const school = useSchool();
+  const { years } = useYear();
   const readOnly = useReadOnly();
   const base = useAdminBase();
   const toast = useToast();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [teacherBusy, setTeacherBusy] = useState(false);
+  const [templateBusy, setTemplateBusy] = useState(false);
 
   const sid = school.school.id;
   const grades = [...school.grades].sort((a, b) => a.number - b.number);
@@ -114,6 +117,27 @@ export function GradesPage() {
     }
   }
 
+  function templateError(err: unknown) {
+    const { code } = toApiError(err);
+    const key =
+      code === 'stale' || code === 'template-in-use' ? 'classTemplate.stale' : code === 'busy' ? 'classTemplate.yearBusy' : code === 'school-disabled' ? 'shell:suspended.writeBlocked' : 'page.saveFailed';
+    toast.show(t(key), 'error');
+  }
+
+  async function changeTemplate(cls: SchoolClass, templateId: string) {
+    if (templateId === cls.templateId || templateBusy) return;
+    setTemplateBusy(true);
+    try {
+      const summary = await api.checkClassTemplate(sid, [cls.id], templateId);
+      if (!classTemplateChangeIsQuiet(summary)) return setDialog({ kind: 'template', cls, templateId, summary });
+      await api.setClassTemplate(sid, [cls.id], templateId, summary.checked);
+    } catch (err) {
+      templateError(err);
+    } finally {
+      setTemplateBusy(false);
+    }
+  }
+
   const classTeacherName = (c: SchoolClass) => {
     const x = school.teachers.find((tt) => tt.id === c.classTeacherId);
     return x ? teacherDisplayName(x, lang) : t('classes.noTeacher');
@@ -154,10 +178,11 @@ export function GradesPage() {
                       teachers={school.teachers}
                       templates={school.templates}
                       readOnly={readOnly}
-                      teacherBusy={teacherBusy}
+                      teacherBusy={teacherBusy || templateBusy}
                       canSwapWith={(o) => canSwap(c, o)}
                       onTeacher={(id) => void changeTeacher(c, id)}
-                      onTemplate={(id) => void guard(() => api.updateClass(sid, c.id, { templateId: id }))}
+                      templateBusy={teacherBusy || templateBusy}
+                      onTemplate={(id) => void changeTemplate(c, id)}
                       onCustomPlan={() => setDialog({ kind: 'plan', cls: c })}
                       onRemove={() => setDialog({ kind: 'delete', cls: c })}
                     />
@@ -315,6 +340,34 @@ export function GradesPage() {
               return false;
             }
             toast.show(t('classTeacher.saved'), 'success');
+            return true;
+          }}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === 'template' && (
+        <ClassTemplateModal
+          ctx={school}
+          cls={dialog.cls}
+          templateId={dialog.templateId}
+          summary={dialog.summary}
+          onCheck={async (ids) => {
+            try {
+              return await api.checkClassTemplate(sid, ids, dialog.templateId);
+            } catch (err) {
+              templateError(err);
+              return null;
+            }
+          }}
+          onConfirm={async (ids, checked) => {
+            try {
+              await api.setClassTemplate(sid, ids, dialog.templateId, checked);
+            } catch (err) {
+              templateError(err);
+              return false;
+            }
+            const published = years.some((y) => y.id === school.school.activeYearId && y.status === 'published');
+            toast.show(t(published ? 'classTemplate.savedPublish' : 'classTemplate.saved'), 'success');
             return true;
           }}
           onClose={() => setDialog(null)}

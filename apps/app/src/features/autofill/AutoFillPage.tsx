@@ -16,6 +16,7 @@ import { OptionsStep } from './OptionsStep';
 import { PreviewPage } from './PreviewPage';
 import { ReadinessList } from './ReadinessList';
 import { SolvingChips } from './SolvingChips';
+import { periodTimesChanged } from './staleTimes';
 import { useSolver } from './useSolver';
 
 type Step = 'readiness' | 'options' | 'solve';
@@ -52,11 +53,13 @@ function Flow() {
   const [overrides, setOverrides] = useState<Allocation[]>([]);
   const [ranWith, setRanWith] = useState<Entry[]>([]);
   const [ranClasses, setRanClasses] = useState<SchoolClass[]>([]);
+  const [ranCtx, setRanCtx] = useState<SchoolContext>(ctx);
 
   function run(seed: number, ov: Allocation[] = overrides) {
     setOverrides(ov);
     setRanWith(entries);
     setRanClasses(ctx.classes);
+    setRanCtx(plainCtx(ctx));
     setStep('solve');
     solver.run({ ctx: plainCtx(ctx), entries, mode, seed, ...(ov.length > 0 ? { overrides: ov } : {}) });
   }
@@ -88,7 +91,7 @@ function Flow() {
     );
   }
   if (solver.state === 'done' && solver.result) {
-    return <PreviewPage result={solver.result} entries={ranWith} teachersChanged={classTeachersChanged(ranClasses, ctx.classes)} onRerun={(changed) => rerun(changed, solver.result?.seed ?? newSeed())} onTryAgain={(changed) => rerun(changed, newSeed())} onDiscard={backToOptions} onFillAround={fillAroundOptions} />;
+    return <PreviewPage result={solver.result} entries={ranWith} teachersChanged={classTeachersChanged(ranClasses, ctx.classes)} timesChanged={periodTimesChanged(ranCtx, ctx)} onRerun={(changed) => rerun(changed, solver.result?.seed ?? newSeed())} onTryAgain={(changed) => rerun(changed, newSeed())} onDiscard={backToOptions} onFillAround={fillAroundOptions} />;
   }
   if (solver.state === 'error') {
     return (

@@ -17,12 +17,13 @@ export interface ClassCardProps {
   teacherBusy: boolean;
   canSwapWith: (other: SchoolClass) => boolean;
   onTeacher: (teacherId: string | null) => void;
+  templateBusy: boolean;
   onTemplate: (templateId: string) => void;
   onCustomPlan: () => void;
   onRemove: () => void;
 }
 
-export function ClassCard({ cls, classes, teachers, templates, readOnly, teacherBusy, canSwapWith, onTeacher, onTemplate, onCustomPlan, onRemove }: ClassCardProps) {
+export function ClassCard({ cls, classes, teachers, templates, readOnly, teacherBusy, canSwapWith, onTeacher, templateBusy, onTemplate, onCustomPlan, onRemove }: ClassCardProps) {
   const { t } = useTranslation('grades');
   const { lang } = useLang();
   const teacherId = useId();
@@ -59,7 +60,7 @@ export function ClassCard({ cls, classes, teachers, templates, readOnly, teacher
       </label>
       <Select
         id={templateId}
-        disabled={readOnly}
+        disabled={readOnly || templateBusy}
         value={cls.templateId}
         onChange={onTemplate}
         options={templates.map((x) => ({

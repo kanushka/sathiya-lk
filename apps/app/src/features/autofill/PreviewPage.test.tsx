@@ -39,7 +39,7 @@ function makeApi(apply: TimetableApi['applyAutoFill'] = vi.fn(async () => ({ wri
   return { saveEntry: vi.fn(), deleteEntry: vi.fn(), applyAutoFill: apply };
 }
 
-function setup(api = makeApi(), res: SolveResult = result, context: SchoolContext = ctx, teachersChanged = false) {
+function setup(api = makeApi(), res: SolveResult = result, context: SchoolContext = ctx, teachersChanged = false, timesChanged = false) {
   const onRerun = vi.fn();
   const onTryAgain = vi.fn();
   const onDiscard = vi.fn();
@@ -49,7 +49,7 @@ function setup(api = makeApi(), res: SolveResult = result, context: SchoolContex
       <Routes>
         <Route
           path="/s/siripura/admin/timetable/auto-fill"
-          element={<PreviewPage result={res} entries={entries6B} teachersChanged={teachersChanged} onRerun={onRerun} onTryAgain={onTryAgain} onDiscard={onDiscard} onFillAround={onFillAround} />}
+          element={<PreviewPage result={res} entries={entries6B} teachersChanged={teachersChanged} timesChanged={timesChanged} onRerun={onRerun} onTryAgain={onTryAgain} onDiscard={onDiscard} onFillAround={onFillAround} />}
         />
         <Route path="/s/siripura/admin/timetable/class" element={<p>class view</p>} />
       </Routes>
@@ -66,6 +66,14 @@ describe('PreviewPage', () => {
     expect(screen.getByText(/1 item not fully placed/)).toBeInTheDocument();
     expect(screen.getByText('Grade 6')).toBeInTheDocument();
     expect(screen.getByText(/Try 42/)).toBeInTheDocument();
+  });
+
+  it('must run again when period times changed after the run', async () => {
+    const { onRerun } = setup(makeApi(), result, ctx, false, true);
+    expect(screen.getByText('Period times changed after this was made. Run it again before saving.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Re-run placement' }));
+    expect(onRerun).toHaveBeenCalledWith([]);
   });
 
   it('editing allocation marks stale', async () => {

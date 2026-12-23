@@ -445,7 +445,7 @@ describe('one class per class teacher', () => {
     expect(taken).toHaveAttribute('aria-disabled', 'true');
     expect(taken).toHaveTextContent('Class teacher of 6A');
     await user.click(taken);
-    expect(api.updateClass).not.toHaveBeenCalled();
+    expect(api.setClassTemplate).not.toHaveBeenCalled();
   });
 });
 
