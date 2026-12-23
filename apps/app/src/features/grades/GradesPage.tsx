@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { staffingFor, teacherDisplayName, type Lang, type PeriodTemplate, type PlanItem, type SchoolClass } from '@sathiya/core';
+import { classTeacherChangeIsQuiet, isClassTeacherLed, staffingFor, teacherDisplayName, type ClassTeacherChange, type ClassTeacherSummary, type Lang, type PeriodTemplate, type PlanItem, type SchoolClass } from '@sathiya/core';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSchool } from '../../app/SchoolProvider';
@@ -14,18 +14,20 @@ import { LoadingState } from '../../ui/LoadingState';
 import { PageHeader } from '../../ui/PageHeader';
 import { PHONE_QUERY, useMediaQuery } from '../../ui/PhoneNotice';
 import { useAdminBase } from '../timetable/paths';
+import { toApiError } from '../../lib/callable';
 import { useToast } from '../../ui/Toast';
 import { DeleteSetupModal } from '../teachers/DeleteSetupModal';
 import * as api from './api';
 import { AddGradeModal } from './AddGradeModal';
 import { ClassCard } from './ClassCard';
 import { ClassPlanModal } from './ClassPlanModal';
+import { ClassTeacherModal } from './ClassTeacherModal';
 import { CopyPlanModal } from './CopyPlanModal';
 import { nextClassName, planCapacity, planIssues } from './planModel';
 import { PlanEditor } from './PlanEditor';
 import { StaffingCard } from './StaffingCard';
 
-type Dialog = { kind: 'addGrade' } | { kind: 'copyPlan' } | { kind: 'deleteGrade' } | { kind: 'plan'; cls: SchoolClass } | { kind: 'delete'; cls: SchoolClass } | null;
+type Dialog = { kind: 'addGrade' } | { kind: 'copyPlan' } | { kind: 'deleteGrade' } | { kind: 'plan'; cls: SchoolClass } | { kind: 'delete'; cls: SchoolClass } | { kind: 'classTeacher'; changes: ClassTeacherChange[]; summary: ClassTeacherSummary } | null;
 
 export function GradesPage() {
   const { t, i18n } = useTranslation('grades');
@@ -36,6 +38,7 @@ export function GradesPage() {
   const toast = useToast();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
+  const [teacherBusy, setTeacherBusy] = useState(false);
 
   const sid = school.school.id;
   const grades = [...school.grades].sort((a, b) => a.number - b.number);
@@ -80,6 +83,37 @@ export function GradesPage() {
     );
   };
 
+  function teacherError(err: unknown) {
+    const { code } = toApiError(err);
+    const key = code === 'stale' ? 'classTeacher.stale' : code === 'busy' ? 'classTeacher.yearBusy' : code === 'school-disabled' ? 'shell:suspended.writeBlocked' : 'page.saveFailed';
+    toast.show(t(key), 'error');
+  }
+
+  const canSwap = (a: SchoolClass, b: SchoolClass) => isClassTeacherLed(a, school) && isClassTeacherLed(b, school);
+
+  async function changeTeacher(cls: SchoolClass, to: string | null) {
+    const from = cls.classTeacherId ?? null;
+    if (to === from || teacherBusy) return;
+    const owns = to === null ? undefined : school.classes.find((o) => o.id !== cls.id && o.classTeacherId === to);
+    const who = school.teachers.find((x) => x.id === to);
+    if (owns && !canSwap(cls, owns)) {
+      return toast.show(t('classes.teacherTakenError', { teacher: who ? teacherDisplayName(who, lang) : '', class: owns.name }), 'error');
+    }
+    const changes: ClassTeacherChange[] = [{ classId: cls.id, from, to }, ...(owns ? [{ classId: owns.id, from: to, to: from }] : [])];
+    setTeacherBusy(true);
+    try {
+      if (isClassTeacherLed(cls, school)) {
+        const summary = await api.setClassTeachers(sid, changes, true);
+        if (owns || !classTeacherChangeIsQuiet(summary)) return setDialog({ kind: 'classTeacher', changes, summary });
+      }
+      await api.setClassTeachers(sid, changes);
+    } catch (err) {
+      teacherError(err);
+    } finally {
+      setTeacherBusy(false);
+    }
+  }
+
   const classTeacherName = (c: SchoolClass) => {
     const x = school.teachers.find((tt) => tt.id === c.classTeacherId);
     return x ? teacherDisplayName(x, lang) : t('classes.noTeacher');
@@ -120,12 +154,9 @@ export function GradesPage() {
                       teachers={school.teachers}
                       templates={school.templates}
                       readOnly={readOnly}
-                      onTeacher={(id) => {
-                        const owns = id && school.classes.find((o) => o.id !== c.id && o.classTeacherId === id);
-                        const who = id && school.teachers.find((x) => x.id === id);
-                        if (owns && who) return toast.show(t('classes.teacherTakenError', { teacher: teacherDisplayName(who, lang), class: owns.name }), 'error');
-                        void guard(() => api.updateClass(sid, c.id, { classTeacherId: id }));
-                      }}
+                      teacherBusy={teacherBusy}
+                      canSwapWith={(o) => canSwap(c, o)}
+                      onTeacher={(id) => void changeTeacher(c, id)}
                       onTemplate={(id) => void guard(() => api.updateClass(sid, c.id, { templateId: id }))}
                       onCustomPlan={() => setDialog({ kind: 'plan', cls: c })}
                       onRemove={() => setDialog({ kind: 'delete', cls: c })}
@@ -268,6 +299,24 @@ export function GradesPage() {
           grade={grade}
           template={school.templates.find((x) => x.id === dialog.cls.templateId) ?? defaultTemplate!}
           subjects={school.subjects}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === 'classTeacher' && (
+        <ClassTeacherModal
+          ctx={school}
+          changes={dialog.changes}
+          summary={dialog.summary}
+          onConfirm={async () => {
+            try {
+              await api.setClassTeachers(sid, dialog.changes);
+            } catch (err) {
+              teacherError(err);
+              return false;
+            }
+            toast.show(t('classTeacher.saved'), 'success');
+            return true;
+          }}
           onClose={() => setDialog(null)}
         />
       )}

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 
-import { readiness, type Allocation, type Entry, type FillMode, type SchoolContext } from '@sathiya/core';
+import { readiness, type Allocation, type Entry, type FillMode, type SchoolClass, type SchoolContext } from '@sathiya/core';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '../../ui/Alert';
@@ -21,6 +21,9 @@ import { useSolver } from './useSolver';
 type Step = 'readiness' | 'options' | 'solve';
 
 const newSeed = (): number => Math.floor(Math.random() * 2 ** 31);
+
+const classTeachersChanged = (before: SchoolClass[], now: SchoolClass[]): boolean =>
+  before.some((b) => now.some((c) => c.id === b.id && c.classTeacherId !== b.classTeacherId));
 
 const plainCtx = (c: SchoolContext): SchoolContext => ({
   school: c.school,
@@ -48,10 +51,12 @@ function Flow() {
   const [mode, setMode] = useState<FillMode>({ kind: 'fillAround' });
   const [overrides, setOverrides] = useState<Allocation[]>([]);
   const [ranWith, setRanWith] = useState<Entry[]>([]);
+  const [ranClasses, setRanClasses] = useState<SchoolClass[]>([]);
 
   function run(seed: number, ov: Allocation[] = overrides) {
     setOverrides(ov);
     setRanWith(entries);
+    setRanClasses(ctx.classes);
     setStep('solve');
     solver.run({ ctx: plainCtx(ctx), entries, mode, seed, ...(ov.length > 0 ? { overrides: ov } : {}) });
   }
@@ -83,7 +88,7 @@ function Flow() {
     );
   }
   if (solver.state === 'done' && solver.result) {
-    return <PreviewPage result={solver.result} entries={ranWith} onRerun={(changed) => rerun(changed, solver.result?.seed ?? newSeed())} onTryAgain={(changed) => rerun(changed, newSeed())} onDiscard={backToOptions} onFillAround={fillAroundOptions} />;
+    return <PreviewPage result={solver.result} entries={ranWith} teachersChanged={classTeachersChanged(ranClasses, ctx.classes)} onRerun={(changed) => rerun(changed, solver.result?.seed ?? newSeed())} onTryAgain={(changed) => rerun(changed, newSeed())} onDiscard={backToOptions} onFillAround={fillAroundOptions} />;
   }
   if (solver.state === 'error') {
     return (

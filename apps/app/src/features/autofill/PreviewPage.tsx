@@ -38,6 +38,7 @@ function saveError(err: unknown): SaveError {
 export function PreviewPage({
   result,
   entries,
+  teachersChanged = false,
   onRerun,
   onTryAgain,
   onDiscard,
@@ -45,6 +46,7 @@ export function PreviewPage({
 }: {
   result: SolveResult;
   entries: Entry[];
+  teachersChanged?: boolean;
   onRerun(overrides: Allocation[]): void;
   onTryAgain(overrides: Allocation[]): void;
   onDiscard(): void;
@@ -65,7 +67,7 @@ export function PreviewPage({
   const [edits, setEdits] = useState<Map<string, string>>(new Map());
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<SaveError | null>(null);
-  const stale = edits.size > 0;
+  const stale = edits.size > 0 || teachersChanged;
 
   const { kept, added } = useMemo(() => {
     const removed = new Set(result.deleteEntryIds);
@@ -162,7 +164,7 @@ export function PreviewPage({
 
       {stale && (
         <Alert tone="warning" className="mb-4">
-          <p className="m-0">{t('preview.stale')}</p>
+          <p className="m-0">{t(teachersChanged ? 'preview.teachersChanged' : 'preview.stale')}</p>
           <Button variant="primary" size="sm" className="mt-2" onClick={() => onRerun(edited())}>
             {t('preview.rerunPlacement')}
           </Button>

@@ -105,6 +105,7 @@
       "unplaced": "Unplaced ({{count}})"
     },
     "stale": "You changed the allocation. Re-run placement to see the new timetable.",
+    "teachersChanged": "The class teachers changed after this was made. Run it again before saving.",
     "rerunPlacement": "Re-run placement",
     "tryAgain": "Try again",
     "discard": "Discard",

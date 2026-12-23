@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { C, ctx, entries, G, mahasen, S } from '@sathiya/core/fixtures';
+import { C, ctx, entries, G, mahasen, S, T } from '@sathiya/core/fixtures';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pickOption } from '../../test/pickOption';
-import { call } from '../../lib/callable';
+import { ApiError, call } from '../../lib/callable';
 import { installMatchMedia } from '../../test/matchMedia';
 import { renderWithSchool } from '../../test/renderWithSchool';
 import * as api from './api';
@@ -446,5 +446,104 @@ describe('one class per class teacher', () => {
     expect(taken).toHaveTextContent('Class teacher of 6A');
     await user.click(taken);
     expect(api.updateClass).not.toHaveBeenCalled();
+  });
+});
+
+describe('changing a class teacher', () => {
+  const c1b = 'c-1b';
+  const primary = {
+    ...ctx,
+    classes: [...ctx.classes, { id: c1b, gradeId: G.g1, name: '1B', classTeacherId: T.kumari, templateId: ctx.classes[0]!.templateId }],
+  };
+  const row = (classId: string, from: string | null, to: string | null, over = {}) => ({ classId, from, to, assigned: 0, unassigned: 0, busy: [], others: 0, wrongGrade: false, ...over });
+  const card = (name: string) => screen.getByText(name, { selector: 'strong' }).closest('[data-testid="class-card"]') as HTMLElement;
+  const teacherSelect = (name: string) => within(card(name)).getByRole('combobox', { name: /^Class teacher/ });
+
+  function open() {
+    const user = userEvent.setup();
+    renderWithSchool(<GradesPage />, { ctx: primary, entries });
+    return user;
+  }
+
+  it('offers a swap for a primary teacher who has another class and saves both changes', async () => {
+    const changes = [
+      { classId: C.c1a, from: T.wickramasinghe, to: T.kumari },
+      { classId: c1b, from: T.kumari, to: T.wickramasinghe },
+    ];
+    vi.mocked(api.setClassTeachers).mockResolvedValue({
+      classes: [row(C.c1a, T.wickramasinghe, T.kumari, { assigned: 30 }), row(c1b, T.kumari, T.wickramasinghe, { assigned: 1, others: 2 })],
+      overLimit: [],
+    });
+    const user = open();
+    await pickOption(user, teacherSelect('1A'), /Kumari.*Class teacher of 1B/);
+    const dialog = await screen.findByRole('dialog', { name: 'Swap the class teachers of 1A and 1B?' });
+    expect(api.setClassTeachers).toHaveBeenCalledExactlyOnceWith('siripura', changes, true);
+    expect(dialog).toHaveTextContent(/30 lessons go to .*Kumari/);
+    expect(dialog).toHaveTextContent(/1 lesson goes to .*Wickramasinghe/);
+    expect(dialog).toHaveTextContent('2 lessons taught by other teachers do not change.');
+    await user.click(within(dialog).getByRole('button', { name: 'Swap' }));
+    expect(api.setClassTeachers).toHaveBeenLastCalledWith('siripura', changes);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(await screen.findByText('Class teacher saved.')).toBeInTheDocument();
+  });
+
+  it('keeps a grade 6 class teacher unavailable to a primary class', async () => {
+    const user = open();
+    await user.click(teacherSelect('1A'));
+    expect(screen.getByRole('option', { name: /P\. Bandara/ })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('removing a class teacher shows what is left with no teacher, and cancel saves nothing', async () => {
+    vi.mocked(api.setClassTeachers).mockResolvedValue({ classes: [row(C.c1a, T.wickramasinghe, null, { unassigned: 30 })], overLimit: [] });
+    const user = open();
+    await pickOption(user, teacherSelect('1A'), 'Not assigned');
+    const dialog = await screen.findByRole('dialog', { name: 'Remove the class teacher of 1A?' });
+    expect(dialog).toHaveTextContent('30 lessons stay in the timetable with no teacher.');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(api.setClassTeachers).toHaveBeenCalledTimes(1);
+  });
+
+  it('lists busy lessons, a grade mismatch and days over the limit', async () => {
+    vi.mocked(api.setClassTeachers).mockResolvedValue({
+      classes: [row(C.c1a, T.wickramasinghe, T.fernando, { assigned: 29, busy: [{ day: 1, period: 2, subjectId: S.maths }], wrongGrade: true })],
+      overLimit: [{ teacherId: T.fernando, day: 0, load: 8, max: 7 }],
+    });
+    const user = open();
+    await pickOption(user, teacherSelect('1A'), /Fernando/);
+    const dialog = await screen.findByRole('dialog', { name: 'Change the class teacher of 1A?' });
+    expect(dialog).toHaveTextContent(/is busy during 1 lesson of 1A/);
+    expect(dialog).toHaveTextContent('Tuesday P2 · Mathematics');
+    expect(dialog).toHaveTextContent(/Grade 1 is not in the grades .*Fernando teaches/);
+    expect(dialog).toHaveTextContent(/will have 8 periods on Monday\. The daily limit is 7/);
+  });
+
+  it('saves straight away when no lessons move', async () => {
+    vi.mocked(api.setClassTeachers).mockResolvedValue({ classes: [row(C.c1a, T.wickramasinghe, null)], overLimit: [] });
+    const user = open();
+    await pickOption(user, teacherSelect('1A'), 'Not assigned');
+    expect(api.setClassTeachers).toHaveBeenLastCalledWith('siripura', [{ classId: C.c1a, from: T.wickramasinghe, to: null }]);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('changes a grade 6 class teacher in one call with no dialog', async () => {
+    const user = await openGrade6();
+    await pickOption(user, teacherSelect('6B'), 'Not assigned');
+    expect(api.setClassTeachers).toHaveBeenCalledExactlyOnceWith('siripura', [{ classId: C.c6b, from: T.perera, to: null }]);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['stale', 'The class teachers have changed. Check the list and try again.'],
+    ['busy', 'Someone else is saving to this timetable. Try again in a moment.'],
+    ['invalid', 'Could not save the change. Try again.'],
+  ] as const)('keeps the dialog open and explains a %s error', async (code, message) => {
+    vi.mocked(api.setClassTeachers)
+      .mockResolvedValueOnce({ classes: [row(C.c1a, T.wickramasinghe, null, { unassigned: 1 })], overLimit: [] })
+      .mockRejectedValueOnce(new ApiError(code, code));
+    const user = open();
+    await pickOption(user, teacherSelect('1A'), 'Not assigned');
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove' }));
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 });

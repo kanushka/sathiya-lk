@@ -4,6 +4,7 @@ import type { PlanItem } from '@sathiya/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../lib/firebase', () => ({ db: {} }));
+vi.mock('../../lib/callable', () => ({ call: vi.fn() }));
 vi.mock('firebase/firestore', () => ({
   addDoc: vi.fn(),
   collection: vi.fn((_db: unknown, path: string) => ({ path })),
@@ -14,7 +15,8 @@ vi.mock('firebase/firestore', () => ({
 }));
 
 import { addDoc, updateDoc, writeBatch } from 'firebase/firestore';
-import { addClass, addGrade, copyGradePlan, saveGradePlan, saveGradeStaffing, setPlanOverride, updateClass } from './api';
+import { call } from '../../lib/callable';
+import { addClass, addGrade, copyGradePlan, saveGradePlan, saveGradeStaffing, setClassTeachers, setPlanOverride, updateClass } from './api';
 
 const plan: PlanItem[] = [{ kind: 'subject', subjectId: 's1', perWeek: 4 }];
 
@@ -60,13 +62,18 @@ describe('class writes', () => {
     expect(addDoc).toHaveBeenNthCalledWith(2, { path: 'schools/s1/classes' }, { ...cls, classTeacherId: 'tch' });
   });
 
-  it('updates only the fields in the patch and clears a null class teacher', async () => {
+  it('updates the template of a class', async () => {
     await updateClass('s1', 'c1', { templateId: 't2' });
-    await updateClass('s1', 'c1', { classTeacherId: null });
-    await updateClass('s1', 'c1', { classTeacherId: 'tch' });
-    expect(updateDoc).toHaveBeenNthCalledWith(1, { path: 'schools/s1/classes/c1' }, { templateId: 't2' });
-    expect(updateDoc).toHaveBeenNthCalledWith(2, { path: 'schools/s1/classes/c1' }, { classTeacherId: 'DELETE' });
-    expect(updateDoc).toHaveBeenNthCalledWith(3, { path: 'schools/s1/classes/c1' }, { classTeacherId: 'tch' });
+    expect(updateDoc).toHaveBeenCalledWith({ path: 'schools/s1/classes/c1' }, { templateId: 't2' });
+  });
+
+  it('changes class teachers through the callable', async () => {
+    const changes = [{ classId: 'c1', from: null, to: 'tch' }];
+    await setClassTeachers('s1', changes, true);
+    await setClassTeachers('s1', changes);
+    expect(call).toHaveBeenNthCalledWith(1, 'setClassTeachers', { schoolId: 's1', changes, dryRun: true });
+    expect(call).toHaveBeenNthCalledWith(2, 'setClassTeachers', { schoolId: 's1', changes });
+    expect(updateDoc).not.toHaveBeenCalled();
   });
 
   it('sets or removes a plan override', async () => {
