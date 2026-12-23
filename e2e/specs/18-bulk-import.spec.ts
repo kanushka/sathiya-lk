@@ -9,7 +9,7 @@ const csv = (name: string, ...lines: string[]) => ({ name, mimeType: 'text/csv',
 
 test('admin bulk-imports teachers and subjects from a template', async ({ page }) => {
   await loginAdmin(page, ADMIN.email, ADMIN.password);
-  await page.getByRole('link', { name: 'Teachers' }).click();
+  await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Teachers' }).click();
   await page.getByRole('button', { name: 'Import', exact: true }).click();
 
   const modal = page.getByRole('dialog', { name: 'Import subjects and teachers' });

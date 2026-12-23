@@ -13,12 +13,17 @@ test.use({ viewport: { width: W, height: 844 }, isMobile: true, hasTouch: true }
 const PHONE_REQUEST = { uid: 'e2e-phone-requester', email: 'phone.request@siripura.example.com', name: 'P. Request' } as const;
 const requestDoc = () => admin().db.doc(`${paths.joinRequests(SID)}/${PHONE_REQUEST.uid}`);
 
+// Earlier specs place the seed's only unused subject, so this file adds its own.
+const unusedSubjectDoc = () => admin().db.doc(`${paths.subjects(SID)}/e2e-phone-unused`);
+
 test.beforeAll(async () => {
   await requestDoc().set({ ...PHONE_REQUEST, staffId: 'SCC007', teacherId: T.kumari, createdAt: Date.now(), status: 'pending' });
+  await unusedSubjectDoc().set({ nameEn: 'Phone Unused', nameSi: 'භාවිත නොකළ', short: 'Unused', color: '#E9E9E9' });
 });
 
 test.afterAll(async () => {
   await requestDoc().delete();
+  await unusedSubjectDoc().delete();
 });
 
 async function box(l: Locator) {

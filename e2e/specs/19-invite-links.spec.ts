@@ -12,7 +12,7 @@ test.beforeAll(async () => {
 
 test('admin approves a join request and the teacher sees their timetable', async ({ page, browser }) => {
   await loginAdmin(page, ADMIN.email, ADMIN.password);
-  await page.getByRole('link', { name: 'Teachers' }).click();
+  await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Teachers' }).click();
   const requests = page.getByRole('region', { name: 'Join requests (1)' });
   await expect(requests).toContainText(REQUESTER.email);
   await expect(requests).toContainText('says they are Mrs. D. Kumari · SCC007');
@@ -39,7 +39,7 @@ test('a teacher whose email matches their record joins with the school link at o
 
   const adminPage = await (await browser.newContext()).newPage();
   await loginAdmin(adminPage, ADMIN.email, ADMIN.password);
-  await adminPage.getByRole('link', { name: 'Teachers' }).click();
+  await adminPage.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Teachers' }).click();
   await expect(adminPage.getByRole('row', { name: /SCC014/ })).toContainText('Linked');
 });
 
