@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Kanushka Gayan
 
 import type { ClassTeacherChange, ClassTeacherSummary } from './classTeacher';
+import type { ClassTemplateSummary } from './classTemplate';
 import type { MoeSchool } from './moe';
 import type { ImportRow, SubjectColumn, TeacherColumn } from './importSheet';
 import type { TemplatePatch } from './templateValidate';
@@ -34,6 +35,7 @@ export const callables = {
   unlinkTeacher: 'unlinkTeacher',
   saveTemplate: 'saveTemplate',
   setClassTeachers: 'setClassTeachers',
+  setClassTemplate: 'setClassTemplate',
   saveReliefDay: 'saveReliefDay',
   lookupCensus: 'lookupCensus',
   reviewSchool: 'reviewSchool',
@@ -82,6 +84,8 @@ export interface SaveTemplateReq { schoolId: string; templateId: string; patch: 
 export interface SaveTemplateRes { moved: number; blocked: number; orphaned: number }
 export interface SetClassTeachersReq { schoolId: string; changes: ClassTeacherChange[]; dryRun?: boolean }
 export type SetClassTeachersRes = ClassTeacherSummary;
+export interface SetClassTemplateReq { schoolId: string; classIds: string[]; templateId: string; dryRun?: boolean }
+export type SetClassTemplateRes = ClassTemplateSummary;
 export interface ReportSchoolReq { schoolId: string; reason: ReportReason; details?: string; email?: string }
 export interface ReportSchoolRes { ok: true }
 export interface SendAuthEmailReq { kind: AuthEmailKind; email?: string; lang: Lang; continuePath?: string }
@@ -147,6 +151,7 @@ interface CallableMap {
   unlinkTeacher: { req: UnlinkTeacherReq; res: UnlinkTeacherRes };
   saveTemplate: { req: SaveTemplateReq; res: SaveTemplateRes };
   setClassTeachers: { req: SetClassTeachersReq; res: SetClassTeachersRes };
+  setClassTemplate: { req: SetClassTemplateReq; res: SetClassTemplateRes };
   saveReliefDay: { req: SaveReliefDayReq; res: SaveReliefDayRes };
   lookupCensus: { req: LookupCensusReq; res: LookupCensusRes };
   reviewSchool: { req: ReviewSchoolReq; res: ReviewSchoolRes };

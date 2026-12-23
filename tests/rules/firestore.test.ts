@@ -497,6 +497,11 @@ describe('class teacher reads their own class', () => {
     await assertFails(update('admin', own, { name: '6Z', classTeacherId: 't2' }));
     await assertFails(update('admin', notOwn, { classTeacherId: 't1' }));
   });
+  it('lets no admin change the period template directly', async () => {
+    await assertFails(update('admin', own, { templateId: 'p2' }));
+    await assertFails(update('admin', own, { name: '6Z', templateId: 'p2' }));
+    await assertSucceeds(update('admin', own, { name: '6Z' }));
+  });
   it('stays read-only for the class teacher', async () => {
     await assertFails(update('teacher', own, { name: '6Z' }));
     await assertFails(update('teacher', own, { classTeacherId: 't2' }));

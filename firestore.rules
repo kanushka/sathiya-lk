@@ -144,7 +144,8 @@ service cloud.firestore {
         allow create: if adminWrite(sid) && request.resource.data.keys().hasAll(['gradeId', 'name', 'templateId'])
           && classOk(request.resource.data.keys());
         // classTeacherId changes only through the setClassTeachers callable, which moves the class lessons with it.
-        allow update: if adminWrite(sid) && classOk(changed()) && !('classTeacherId' in changed());
+        // templateId changes only through the setClassTemplate callable, which checks the class lessons against the new times.
+        allow update: if adminWrite(sid) && classOk(changed()) && !changed().hasAny(['classTeacherId', 'templateId']);
       }
       function gradeOk(keys) {
         return keys.hasOnly(['number', 'plan', 'staffing'])

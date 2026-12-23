@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { paths, type ClassTeacherChange, type Grade, type PlanItem, type SchoolClass, type SetClassTeachersRes } from '@sathiya/core';
+import { paths, type ClassTeacherChange, type Grade, type PlanItem, type SchoolClass, type SetClassTeachersRes, type SetClassTemplateRes } from '@sathiya/core';
 import { addDoc, collection, deleteField, doc, updateDoc, writeBatch } from 'firebase/firestore';
 import { call } from '../../lib/callable';
 import { db } from '../../lib/firebase';
@@ -61,18 +61,12 @@ export async function addClass(schoolId: string, cls: NewClass): Promise<void> {
   await addDoc(collection(db, paths.classes(schoolId)), { ...rest, ...(classTeacherId ? { classTeacherId } : {}) });
 }
 
-export interface ClassPatch {
-  templateId?: string;
-}
-
-export async function updateClass(schoolId: string, classId: string, patch: ClassPatch): Promise<void> {
-  const data: Record<string, unknown> = {};
-  if (patch.templateId !== undefined) data.templateId = patch.templateId;
-  await updateDoc(doc(db, paths.classes(schoolId), classId), data);
-}
-
 export function setClassTeachers(schoolId: string, changes: ClassTeacherChange[], dryRun = false): Promise<SetClassTeachersRes> {
   return call('setClassTeachers', { schoolId, changes, ...(dryRun ? { dryRun } : {}) });
+}
+
+export function setClassTemplate(schoolId: string, classIds: string[], templateId: string, dryRun = false): Promise<SetClassTemplateRes> {
+  return call('setClassTemplate', { schoolId, classIds, templateId, ...(dryRun ? { dryRun } : {}) });
 }
 
 export async function setPlanOverride(schoolId: string, classId: string, plan: PlanItem[] | null): Promise<void> {
