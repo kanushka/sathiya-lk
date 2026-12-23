@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { classPlacement, formatSummary, type SchoolContext } from '@sathiya/core';
+import { classPlacement, formatSummary, teacherDayLoad, type SchoolContext } from '@sathiya/core';
 import { C, ctx, entries, entry, mahasen, S, shortFridayTemplate, T, TPL } from '@sathiya/core/fixtures';
 import { describe, expect, it } from 'vitest';
 import { attentionItems, classChips, dashboardStats, publishProblems } from './model';
@@ -74,7 +74,7 @@ describe('dashboard model', () => {
     expect(items[0]!.kind).toBe('orphaned');
     const limits = items.filter((i) => i.kind === 'over-limit');
     expect(limits.map((i) => i.key)).toEqual([`over-limit:${T.bandara}`, `over-limit:${T.kumara}`]);
-    expect(limits[0]!.days!.map((d) => d.day)).toEqual([0, 2]);
+    expect(limits[0]!.days).toEqual(([0, 2] as const).map((d) => ({ day: d, n: teacherDayLoad(T.bandara, d, [...entries, ...over], shrunk) })));
     const kinds = items.map((i) => i.kind);
     expect(kinds.lastIndexOf('over-limit')).toBeLessThan(kinds.indexOf('over-target'));
   });

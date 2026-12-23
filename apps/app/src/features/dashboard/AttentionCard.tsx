@@ -17,13 +17,10 @@ const KINDS: [Warning['kind'], string][] = [
 
 export interface AttentionCardProps {
   items: AttentionItem[];
-  /** Teachers with no periods. */
   idle?: number;
-  /** Waiting join requests. */
   requests?: number;
   base: string;
   phone: boolean;
-  /** One summary line per problem type, for narrow cards. */
   stacked?: boolean;
   className?: string;
 }

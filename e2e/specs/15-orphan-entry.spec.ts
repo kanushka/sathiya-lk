@@ -27,7 +27,7 @@ test.afterAll(async () => {
 
 test('orphaned entry: follow Needs attention to the class, delete it, warning clears', async ({ page }) => {
   await loginAdmin(page, ADMIN.email, ADMIN.password);
-  await page.getByRole('heading', { name: 'Needs attention' }).click();
+  await page.locator('details', { hasText: '6C Friday P7 is outside the period template' }).locator('summary').click();
   const warning = page.getByRole('link', { name: /6C Friday P7 is outside the period template/ });
   await expect(warning).toBeVisible();
   await warning.click();
@@ -47,7 +47,7 @@ test('orphaned entry: follow Needs attention to the class, delete it, warning cl
   await expect(list).not.toContainText('Fri P7');
 
   await page.goto(`/s/${SID}/admin`);
-  await page.getByRole('heading', { name: 'Needs attention' }).click();
+  await page.locator('details', { hasText: '6C Friday P20 is outside the period template' }).locator('summary').click();
   await expect(page.getByRole('link', { name: /6C Friday P20 is outside the period template/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /6C Friday P7 is outside the period template/ })).toHaveCount(0);
 });
