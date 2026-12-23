@@ -103,8 +103,8 @@
     "title": "අවධානය අවශ්‍යයි",
     "none": "අවධානය අවශ්‍ය කිසිවක් නැත.",
     "over-limit": {
-      "title": "{{teacher}} — {{dayName}} කාලච්ඡේද {{n}}",
-      "detail": "දෛනික සීමාව {{max}} කි"
+      "title": "{{teacher}}",
+      "detail": "{{days}}. දෛනික සීමාව {{max}} කි"
     },
     "over-target": {
       "title": "{{class}} {{subject}} {{placed}} / {{needed}}",

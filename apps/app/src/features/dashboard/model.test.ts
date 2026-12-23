@@ -58,12 +58,25 @@ describe('dashboard model', () => {
     const items = attentionItems(ctx, [...entries, ...over], 'en');
     const limit = items.find((i) => i.kind === 'over-limit' && i.params.teacher === 'Mr. S. Kumara')!;
     expect(limit.to).toBe('/timetable/teacher?t=t-kumara');
-    expect(limit.params).toMatchObject({ n: 8, max: 7, day: 0 });
+    expect(limit).toMatchObject({ days: [{ day: 0, n: 8 }], params: { max: 7 } });
     const target = items.find((i) => i.kind === 'over-target')!;
     expect(target.to).toMatch(/^\/timetable\/class\?c=c-6a/);
     expect(JSON.stringify(items)).not.toMatch(/periods on|outside the class/);
     const si = attentionItems(ctx, [...entries, ...over], 'si').find((i) => i.kind === 'over-limit')!;
     expect(si.params.teacher).toBe('Mr. S. Kumara');
+  });
+
+  it('puts orphaned entries first, then one row per teacher by days over the limit', () => {
+    const day = (prefix: string, d: 0 | 1 | 2, teacher: string, cls: string, count = 8) =>
+      Array.from({ length: count }, (_, i) => entry(`${prefix}${d}${i}`, d, i + 1, [cls], [[S.health, teacher]]));
+    const over = [...day('k', 0, T.kumara, C.c6a), ...day('b', 0, T.bandara, C.c12a), ...day('b', 2, T.bandara, C.c12a, 9)];
+    const items = attentionItems(shrunk, [...entries, ...over], 'en');
+    expect(items[0]!.kind).toBe('orphaned');
+    const limits = items.filter((i) => i.kind === 'over-limit');
+    expect(limits.map((i) => i.key)).toEqual([`over-limit:${T.bandara}`, `over-limit:${T.kumara}`]);
+    expect(limits[0]!.days!.map((d) => d.day)).toEqual([0, 2]);
+    const kinds = items.map((i) => i.kind);
+    expect(kinds.lastIndexOf('over-limit')).toBeLessThan(kinds.indexOf('over-target'));
   });
 
   it('class chips match the class page placement, capping over-plan and leaving out orphans', () => {
