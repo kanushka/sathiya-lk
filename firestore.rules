@@ -143,7 +143,8 @@ service cloud.firestore {
             && resource.data.get('classTeacherId', null) == membership(sid).get('t', null));
         allow create: if adminWrite(sid) && request.resource.data.keys().hasAll(['gradeId', 'name', 'templateId'])
           && classOk(request.resource.data.keys());
-        allow update: if adminWrite(sid) && classOk(changed());
+        // classTeacherId changes only through the setClassTeachers callable, which moves the class lessons with it.
+        allow update: if adminWrite(sid) && classOk(changed()) && !('classTeacherId' in changed());
       }
       function gradeOk(keys) {
         return keys.hasOnly(['number', 'plan', 'staffing'])

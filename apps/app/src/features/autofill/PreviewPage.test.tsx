@@ -39,7 +39,7 @@ function makeApi(apply: TimetableApi['applyAutoFill'] = vi.fn(async () => ({ wri
   return { saveEntry: vi.fn(), deleteEntry: vi.fn(), applyAutoFill: apply };
 }
 
-function setup(api = makeApi(), res: SolveResult = result, context: SchoolContext = ctx) {
+function setup(api = makeApi(), res: SolveResult = result, context: SchoolContext = ctx, teachersChanged = false) {
   const onRerun = vi.fn();
   const onTryAgain = vi.fn();
   const onDiscard = vi.fn();
@@ -49,7 +49,7 @@ function setup(api = makeApi(), res: SolveResult = result, context: SchoolContex
       <Routes>
         <Route
           path="/s/siripura/admin/timetable/auto-fill"
-          element={<PreviewPage result={res} entries={entries6B} onRerun={onRerun} onTryAgain={onTryAgain} onDiscard={onDiscard} onFillAround={onFillAround} />}
+          element={<PreviewPage result={res} entries={entries6B} teachersChanged={teachersChanged} onRerun={onRerun} onTryAgain={onTryAgain} onDiscard={onDiscard} onFillAround={onFillAround} />}
         />
         <Route path="/s/siripura/admin/timetable/class" element={<p>class view</p>} />
       </Routes>
@@ -78,6 +78,14 @@ describe('PreviewPage', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Re-run placement' }));
     expect(onRerun).toHaveBeenCalledWith([{ classId: C.c6b, planKey: `subject:${S.maths}`, subjectId: S.maths, teacherId: T.bandara }]);
+  });
+
+  it('must run again once class teachers have changed', async () => {
+    const { onRerun } = setup(makeApi(), result, ctx, true);
+    expect(screen.getByText('The class teachers changed after this was made. Run it again before saving.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Re-run placement' }));
+    expect(onRerun).toHaveBeenCalledWith([]);
   });
 
   it('Try again asks for a new seed', async () => {

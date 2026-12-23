@@ -492,6 +492,11 @@ describe('class teacher reads their own class', () => {
     await assertFails(read('disabledTeacher', `${paths.classes('sd')}/c2`));
     await assertFails(byTeacher('disabledTeacher', 'sd', 'td'));
   });
+  it('lets no admin change the class teacher directly', async () => {
+    await assertFails(update('admin', own, { classTeacherId: 't2' }));
+    await assertFails(update('admin', own, { name: '6Z', classTeacherId: 't2' }));
+    await assertFails(update('admin', notOwn, { classTeacherId: 't1' }));
+  });
   it('stays read-only for the class teacher', async () => {
     await assertFails(update('teacher', own, { name: '6Z' }));
     await assertFails(update('teacher', own, { classTeacherId: 't2' }));

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { paths, type Grade, type PlanItem, type SchoolClass } from '@sathiya/core';
+import { paths, type ClassTeacherChange, type Grade, type PlanItem, type SchoolClass, type SetClassTeachersRes } from '@sathiya/core';
 import { addDoc, collection, deleteField, doc, updateDoc, writeBatch } from 'firebase/firestore';
+import { call } from '../../lib/callable';
 import { db } from '../../lib/firebase';
 
 const timing = (p: PlanItem) => ({
@@ -61,15 +62,17 @@ export async function addClass(schoolId: string, cls: NewClass): Promise<void> {
 }
 
 export interface ClassPatch {
-  classTeacherId?: string | null;
   templateId?: string;
 }
 
 export async function updateClass(schoolId: string, classId: string, patch: ClassPatch): Promise<void> {
   const data: Record<string, unknown> = {};
   if (patch.templateId !== undefined) data.templateId = patch.templateId;
-  if (patch.classTeacherId !== undefined) data.classTeacherId = patch.classTeacherId === null ? deleteField() : patch.classTeacherId;
   await updateDoc(doc(db, paths.classes(schoolId), classId), data);
+}
+
+export function setClassTeachers(schoolId: string, changes: ClassTeacherChange[], dryRun = false): Promise<SetClassTeachersRes> {
+  return call('setClassTeachers', { schoolId, changes, ...(dryRun ? { dryRun } : {}) });
 }
 
 export async function setPlanOverride(schoolId: string, classId: string, plan: PlanItem[] | null): Promise<void> {

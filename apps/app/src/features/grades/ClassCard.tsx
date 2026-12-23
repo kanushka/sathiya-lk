@@ -14,13 +14,15 @@ export interface ClassCardProps {
   teachers: Teacher[];
   templates: PeriodTemplate[];
   readOnly: boolean;
+  teacherBusy: boolean;
+  canSwapWith: (other: SchoolClass) => boolean;
   onTeacher: (teacherId: string | null) => void;
   onTemplate: (templateId: string) => void;
   onCustomPlan: () => void;
   onRemove: () => void;
 }
 
-export function ClassCard({ cls, classes, teachers, templates, readOnly, onTeacher, onTemplate, onCustomPlan, onRemove }: ClassCardProps) {
+export function ClassCard({ cls, classes, teachers, templates, readOnly, teacherBusy, canSwapWith, onTeacher, onTemplate, onCustomPlan, onRemove }: ClassCardProps) {
   const { t } = useTranslation('grades');
   const { lang } = useLang();
   const teacherId = useId();
@@ -41,14 +43,14 @@ export function ClassCard({ cls, classes, teachers, templates, readOnly, onTeach
       </label>
       <Select
         id={teacherId}
-        disabled={readOnly}
+        disabled={readOnly || teacherBusy}
         value={cls.classTeacherId ?? ''}
         onChange={(v) => onTeacher(v || null)}
         options={[
           { value: '', label: t('classes.noTeacher') },
           ...teachers.map((x) => {
             const owns = classes.find((c) => c.id !== cls.id && c.classTeacherId === x.id);
-            return { value: x.id, label: teacherDisplayName(x, lang), ...(owns && { disabled: true, hint: t('classes.teacherTaken', { class: owns.name }) }) };
+            return { value: x.id, label: teacherDisplayName(x, lang), ...(owns && { disabled: !canSwapWith(owns), hint: t('classes.teacherTaken', { class: owns.name }) }) };
           }),
         ]}
       />

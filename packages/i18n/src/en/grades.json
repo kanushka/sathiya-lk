@@ -34,6 +34,32 @@
     "teacherTaken": "Class teacher of {{class}}",
     "teacherTakenError": "{{teacher}} is already class teacher of {{class}}. A teacher can own only one class."
   },
+  "classTeacher": {
+    "title": {
+      "swap": "Swap the class teachers of {{class}} and {{other}}?",
+      "change": "Change the class teacher of {{class}}?",
+      "remove": "Remove the class teacher of {{class}}?"
+    },
+    "confirm": { "swap": "Swap", "change": "Change", "remove": "Remove" },
+    "cancel": "Cancel",
+    "from": "Now: {{teacher}}",
+    "to": "New: {{teacher}}",
+    "assigned_one": "{{count}} lesson goes to {{teacher}}.",
+    "assigned_other": "{{count}} lessons go to {{teacher}}.",
+    "unassigned_one": "{{count}} lesson stays in the timetable with no teacher.",
+    "unassigned_other": "{{count}} lessons stay in the timetable with no teacher.",
+    "others_one": "{{count}} lesson taught by another teacher does not change.",
+    "others_other": "{{count}} lessons taught by other teachers do not change.",
+    "busy_one": "{{teacher}} is busy during {{count}} lesson of {{class}}. It will have no teacher.",
+    "busy_other": "{{teacher}} is busy during {{count}} lessons of {{class}}. They will have no teacher.",
+    "busySlot": "{{day}} {{period}} · {{subject}}",
+    "wrongGrade": "Grade {{n}} is not in the grades {{teacher}} teaches.",
+    "overLimit": "{{teacher}} will have {{load}} periods on {{day}}. The daily limit is {{max}}.",
+    "note": "Periods and subjects stay the same. A published timetable changes only when you publish again.",
+    "saved": "Class teacher saved.",
+    "stale": "The class teachers have changed. Check the list and try again.",
+    "yearBusy": "Someone else is saving to this timetable. Try again in a moment."
+  },
   "plan": {
     "noSubjects": "The school has no subjects yet.",
     "goSubjects": "Go to subjects",

@@ -23,6 +23,7 @@ export * from './progress';
 export * from './availability';
 export * from './blocks';
 export * from './fill';
+export * from './classTeacher';
 export * from './usage';
 export * from './subjectClasses';
 export * from './remap';

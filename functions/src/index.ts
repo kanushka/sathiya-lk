@@ -18,6 +18,7 @@ export { deleteEntry } from './deleteEntry';
 export { applyAutoFill } from './applyAutoFill';
 export { deleteSetupItem } from './deleteSetupItem';
 export { saveTemplate } from './saveTemplate';
+export { setClassTeachers } from './setClassTeachers';
 export { publishYear } from './publishYear';
 export { reportSchool } from './reportSchool';
 export { sendAuthEmail } from './sendAuthEmail';

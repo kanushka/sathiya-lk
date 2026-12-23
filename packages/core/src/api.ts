@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 
+import type { ClassTeacherChange, ClassTeacherSummary } from './classTeacher';
 import type { MoeSchool } from './moe';
 import type { ImportRow, SubjectColumn, TeacherColumn } from './importSheet';
 import type { TemplatePatch } from './templateValidate';
@@ -32,6 +33,7 @@ export const callables = {
   cancelTeacherLink: 'cancelTeacherLink',
   unlinkTeacher: 'unlinkTeacher',
   saveTemplate: 'saveTemplate',
+  setClassTeachers: 'setClassTeachers',
   saveReliefDay: 'saveReliefDay',
   lookupCensus: 'lookupCensus',
   reviewSchool: 'reviewSchool',
@@ -78,6 +80,8 @@ export interface DeleteSetupItemReq { schoolId: string; kind: 'teacher' | 'subje
 export interface DeleteSetupItemRes { deleted: boolean; usedIn: number; uses?: SetupUses }
 export interface SaveTemplateReq { schoolId: string; templateId: string; patch: TemplatePatch; dryRun?: boolean }
 export interface SaveTemplateRes { moved: number; blocked: number; orphaned: number }
+export interface SetClassTeachersReq { schoolId: string; changes: ClassTeacherChange[]; dryRun?: boolean }
+export type SetClassTeachersRes = ClassTeacherSummary;
 export interface ReportSchoolReq { schoolId: string; reason: ReportReason; details?: string; email?: string }
 export interface ReportSchoolRes { ok: true }
 export interface SendAuthEmailReq { kind: AuthEmailKind; email?: string; lang: Lang; continuePath?: string }
@@ -142,6 +146,7 @@ interface CallableMap {
   cancelTeacherLink: { req: CancelTeacherLinkReq; res: CancelTeacherLinkRes };
   unlinkTeacher: { req: UnlinkTeacherReq; res: UnlinkTeacherRes };
   saveTemplate: { req: SaveTemplateReq; res: SaveTemplateRes };
+  setClassTeachers: { req: SetClassTeachersReq; res: SetClassTeachersRes };
   saveReliefDay: { req: SaveReliefDayReq; res: SaveReliefDayRes };
   lookupCensus: { req: LookupCensusReq; res: LookupCensusRes };
   reviewSchool: { req: ReviewSchoolReq; res: ReviewSchoolRes };
