@@ -52,6 +52,8 @@ jobs:
               - 'firestore.indexes.json'
               - 'tests/rules/**'
               - 'packages/core/**'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
       - id: gate
         env:
           RUN: ${{ github.event_name != 'pull_request' || steps.filter.outputs.emulators == 'true' }}
