@@ -103,8 +103,8 @@
     "title": "Needs attention",
     "none": "Nothing needs attention.",
     "over-limit": {
-      "title": "{{teacher}} — {{n}} periods on {{dayName}}",
-      "detail": "Daily limit is {{max}}"
+      "title": "{{teacher}}",
+      "detail": "{{days}}. Daily limit is {{max}}"
     },
     "over-target": {
       "title": "{{class}} {{subject}} {{placed}} / {{needed}}",

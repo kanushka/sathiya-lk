@@ -3,6 +3,7 @@
 import { buildSnapshots, type ReliefDay, type SchoolContext, type Year } from '@sathiya/core';
 import { C, ctx, entries, entry, S, T } from '@sathiya/core/fixtures';
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithSchool } from '../../test/renderWithSchool';
 import { DashboardPage } from './DashboardPage';
@@ -46,7 +47,8 @@ describe('dashboard by phase', () => {
     expect(screen.getByRole('heading', { name: 'Subjects left to place' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Teacher load' })).toBeInTheDocument();
     expect(screen.getByRole('radiogroup', { name: 'Show teachers' })).toBeInTheDocument();
-    expect(screen.getByText('2 join requests')).toBeInTheDocument();
+    const attention = screen.getByRole('heading', { name: 'Needs attention' }).closest('summary')!;
+    expect(within(attention).getByText(/2 join requests/)).toBeVisible();
     expect(screen.queryByRole('heading', { name: /^Today/ })).not.toBeInTheDocument();
   });
 
@@ -74,10 +76,23 @@ describe('dashboard by phase', () => {
     expect(within(changes).getByRole('button', { name: 'Publish changes' })).toBeInTheDocument();
   });
 
-  it('still lists what needs attention for the published year', () => {
+  it('collapses what needs attention for the published year behind a summary', async () => {
     renderWithSchool(<DashboardPage />, { ctx: liveCtx, entries: [...entries, entry('e-6a-4-20', 4, 20, [C.c6a], [[S.maths, T.bandara]])], years: [published] });
-    const attention = screen.getByRole('heading', { name: 'Needs attention' }).closest('section')!;
+    const heading = screen.getByRole('heading', { name: 'Needs attention' });
+    const attention = heading.closest('details')!;
+    expect(attention).not.toHaveAttribute('open');
+    expect(within(heading.closest('summary')!).getByText('1 entry outside the period template')).toBeVisible();
+    expect(within(attention).getByText(/6A Friday P20/)).not.toBeVisible();
+    await userEvent.setup().click(heading);
+    expect(attention).toHaveAttribute('open');
     expect(within(attention).getByRole('link', { name: /6A Friday P20 is outside the period template/ })).toBeInTheDocument();
+  });
+
+  it('says nothing needs attention on a draft with no problems', () => {
+    live.value = { ...live.value, requests: 0 };
+    renderWithSchool(<DashboardPage />, { ctx: { ...ctx, teachers: [] }, entries: [] });
+    expect(screen.getByText('Nothing needs attention.')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Needs attention' }).closest('details')).toBeNull();
   });
 
   it('hides the attention list for the published year when nothing needs attention', () => {

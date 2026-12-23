@@ -56,6 +56,7 @@ export interface AttentionItem {
   severity: 'high' | 'medium';
   to: string;
   day?: DayIndex;
+  days?: { day: DayIndex; n: number }[];
   params: Record<string, string | number>;
 }
 
@@ -106,17 +107,24 @@ const orphanLink = (id: string) => `/timetable/class/${encodeURIComponent(id)}#$
 
 export function attentionItems(ctx: SchoolContext, entries: Entry[], lang: Lang): AttentionItem[] {
   const out: AttentionItem[] = [];
+  const overLimit = new Map<string, AttentionItem & { days: { day: DayIndex; n: number }[] }>();
   for (const w of warnings(entries, ctx)) {
     if (w.kind === 'over-limit') {
       const teacher = ctx.teachers.find((t) => t.id === w.refId);
       if (!teacher || w.day === undefined) continue;
-      out.push({
-        key: `${w.kind}:${w.refId}:${w.day}`,
+      const over = { day: w.day, n: teacherDayLoad(teacher.id, w.day, entries, ctx) };
+      const row = overLimit.get(teacher.id);
+      if (row) {
+        row.days.push(over);
+        continue;
+      }
+      overLimit.set(teacher.id, {
+        key: `${w.kind}:${w.refId}`,
         kind: w.kind,
         severity: 'high',
         to: `/timetable/teacher?t=${encodeURIComponent(teacher.id)}`,
-        day: w.day,
-        params: { teacher: teacherDisplayName(teacher, lang), n: teacherDayLoad(teacher.id, w.day, entries, ctx), max: teacher.maxPerDay, day: w.day },
+        days: [over],
+        params: { teacher: teacherDisplayName(teacher, lang), max: teacher.maxPerDay },
       });
     } else if (w.kind === 'over-target') {
       const cls = ctx.classes.find((c) => c.id === w.refId);
@@ -159,7 +167,11 @@ export function attentionItems(ctx: SchoolContext, entries: Entry[], lang: Lang)
       });
     }
   }
-  return out;
+  return [
+    ...out.filter((i) => i.kind === 'orphaned'),
+    ...[...overLimit.values()].sort((a, b) => b.days.length - a.days.length),
+    ...out.filter((i) => i.kind !== 'orphaned'),
+  ];
 }
 
 export interface PublishProblems {

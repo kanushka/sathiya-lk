@@ -17,6 +17,7 @@ import { Select } from '../../ui/Select';
 import { colomboNow, greetingKey } from '../teacher/colomboNow';
 import { useAdminBase } from '../timetable/paths';
 import * as api from './api';
+import { AttentionCard } from './AttentionCard';
 import { ChangesCard, ReliefYearCard, StaffCard, SubjectsLeftCard, TeacherLoadCard, TodayCard } from './DashboardCards';
 import { ExportModal } from './ExportModal';
 import { attentionItems, classChips, dashboardStats, publishProblems, type ChipStatus } from './model';
@@ -180,22 +181,6 @@ export function DashboardPage() {
     </div>
   );
 
-  const attentionLinks = items.map((i) => {
-    const params = { ...i.params, ...(i.day !== undefined && { dayName: tc(`days.long.${i.day}`) }) };
-    return (
-      <Link key={i.key} to={base + i.to} className="flex gap-3 border-t border-line-soft py-3 text-ink no-underline">
-        <span
-          aria-hidden="true"
-          className={cx('mt-1.5 h-2 w-2 shrink-0 rounded-full', i.severity === 'high' ? 'bg-danger' : 'bg-fill-warning')}
-        />
-        <span>
-          <strong className="block text-sm">{t(`attention.${i.kind}.title`, params)}</strong>
-          <span className="text-[13px] text-ink-soft">{t(`attention.${i.kind}.detail`, params)}</span>
-        </span>
-      </Link>
-    );
-  });
-
   return (
     <div>
       {isPhone ? phoneHeader : (
@@ -291,25 +276,7 @@ export function DashboardPage() {
               ))}
             </section>
 
-            <section className={cx('min-w-[280px] flex-[1_1_300px] rounded-[14px] border border-line-soft bg-white', isPhone ? 'p-4' : 'p-5')}>
-              <h2 className="m-0 mb-3 text-[17px] font-bold">{t('attention.title')}</h2>
-              {items.length === 0 && idle === 0 && liveData.requests === 0 && <p className="m-0 text-sm text-ink-muted">{t('attention.none')}</p>}
-              {attentionLinks}
-              {[
-                idle > 0 && { key: 'idle', to: `${base}/timetable/teacher`, title: t('more.idle', { count: idle }), detail: t('more.idleDetail') },
-                liveData.requests > 0 && { key: 'join', to: `${base}/teachers`, title: t('more.joinRequests', { count: liveData.requests }), detail: t('more.joinDetail') },
-              ]
-                .filter((x) => !!x)
-                .map((x) => (
-                  <Link key={x.key} to={x.to} className="flex gap-3 border-t border-line-soft py-3 text-ink no-underline">
-                    <span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-fill-warning" />
-                    <span>
-                      <strong className="block text-sm">{x.title}</strong>
-                      <span className="text-[13px] text-ink-soft">{x.detail}</span>
-                    </span>
-                  </Link>
-                ))}
-            </section>
+            <AttentionCard items={items} idle={idle} requests={liveData.requests} base={base} phone={isPhone} stacked className="min-w-[280px] flex-[1_1_300px]" />
           </div>
           )}
 
@@ -322,12 +289,7 @@ export function DashboardPage() {
 
           {live && year && (
             <>
-              {items.length > 0 && (
-                <section className={cx('mb-5 rounded-[14px] border border-line-soft bg-white', isPhone ? 'p-4' : 'p-5')}>
-                  <h2 className="m-0 mb-3 text-[17px] font-bold">{t('attention.title')}</h2>
-                  {attentionLinks}
-                </section>
-              )}
+              {items.length > 0 && <AttentionCard items={items} base={base} phone={isPhone} className="mb-5" />}
               <div className={cx('flex flex-wrap items-start', isPhone ? 'gap-4' : 'gap-5')}>
                 <TodayCard today={relief} weekend={weekend} dateLabel={dateFmt(new Date())} reliefLink={`${base}/relief`} />
                 <StaffCard
