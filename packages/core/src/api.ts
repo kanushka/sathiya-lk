@@ -84,8 +84,8 @@ export interface SaveTemplateReq { schoolId: string; templateId: string; patch: 
 export interface SaveTemplateRes { moved: number; blocked: number; orphaned: number }
 export interface SetClassTeachersReq { schoolId: string; changes: ClassTeacherChange[]; dryRun?: boolean }
 export type SetClassTeachersRes = ClassTeacherSummary;
-export interface SetClassTemplateReq { schoolId: string; classIds: string[]; templateId: string; dryRun?: boolean }
-export type SetClassTemplateRes = ClassTemplateSummary;
+export interface SetClassTemplateReq { schoolId: string; classIds: string[]; templateId: string; dryRun?: boolean; checked?: string }
+export interface SetClassTemplateRes extends ClassTemplateSummary { checked: string }
 export interface ReportSchoolReq { schoolId: string; reason: ReportReason; details?: string; email?: string }
 export interface ReportSchoolRes { ok: true }
 export interface SendAuthEmailReq { kind: AuthEmailKind; email?: string; lang: Lang; continuePath?: string }

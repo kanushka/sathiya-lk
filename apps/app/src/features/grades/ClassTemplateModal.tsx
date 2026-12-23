@@ -9,10 +9,10 @@ import {
   teacherDisplayName,
   type ClassTemplateClash,
   type ClassTemplateLesson,
-  type ClassTemplateSummary,
   type Lang,
   type SchoolClass,
   type SchoolContext,
+  type SetClassTemplateRes,
 } from '@sathiya/core';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -32,23 +32,23 @@ export interface ClassTemplateModalProps {
   ctx: SchoolContext;
   cls: SchoolClass;
   templateId: string;
-  summary: ClassTemplateSummary;
+  summary: SetClassTemplateRes;
   /** Resolves to null when the check failed and the error was shown. */
-  onCheck: (classIds: string[]) => Promise<ClassTemplateSummary | null>;
-  onConfirm: (classIds: string[]) => Promise<boolean>;
+  onCheck: (classIds: string[]) => Promise<SetClassTemplateRes | null>;
+  onConfirm: (classIds: string[], checked: string) => Promise<boolean>;
   onClose: () => void;
 }
 
 export function ClassTemplateModal({ ctx, cls, templateId, summary: first, onCheck, onConfirm, onClose }: ClassTemplateModalProps) {
   const { t, i18n } = useTranslation('grades');
   const lang = i18n.language as Lang;
-  const [scope, setScope] = useState<Scope>('class');
-  const [summaries, setSummaries] = useState<Partial<Record<Scope, ClassTemplateSummary>>>({ class: first });
+  const [grade, setGrade] = useState<{ ids: string[]; summary: SetClassTemplateRes } | null>(null);
   const [checking, setChecking] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const gradeOf = (c: SchoolClass) => ctx.grades.find((g) => g.id === c.gradeId);
-  const summary = summaries[scope] ?? first;
+  const scope: Scope = grade ? 'grade' : 'class';
+  const summary = grade?.summary ?? first;
   const blocked = classTemplateChangeIsBlocked(summary);
   const listOf = (ids: string[]) => ids.map((id) => classNames(ctx, [id])).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join(', ');
   const names = listOf(summary.classIds);
@@ -59,7 +59,6 @@ export function ClassTemplateModal({ ctx, cls, templateId, summary: first, onChe
   const fromIds = [...new Set(ctx.classes.filter((c) => summary.classIds.includes(c.id)).map((c) => c.templateId))];
   const from = fromIds.flatMap((id) => ctx.templates.filter((x) => x.id === id));
   const times = target ? from.flatMap((x) => periodTimeChanges(x, target).map((g) => ({ ...g, template: x }))) : [];
-  const totals = totalGroups(summary);
   const offTarget = new Set(summary.totals.filter(leavesTarget).map((r) => r.key)).size;
 
   const day = (d: number) => t(`days.long.${d}`, { ns: 'common' });
@@ -67,10 +66,11 @@ export function ClassTemplateModal({ ctx, cls, templateId, summary: first, onChe
   const range = (x: { start: string; end: string } | null) => (x ? `${x.start}–${x.end}` : '–');
   const itemName = (classId: string, key: string) => {
     const c = ctx.classes.find((x) => x.id === classId);
-    const grade = c && gradeOf(c);
-    const item = c && grade && effectivePlan(c, grade).find((p) => planKey(p) === key);
+    const g = c && gradeOf(c);
+    const item = c && g && effectivePlan(c, g).find((p) => planKey(p) === key);
     return item ? planItemName(item, ctx, lang) : key;
   };
+  const totals = totalGroups(summary, itemName);
   const lessonName = (l: ClassTemplateLesson) => {
     if (l.groupKey !== undefined) return itemName(l.classIds[0]!, `group:${l.groupKey}`);
     const s = ctx.subjects.find((x) => x.id === l.subjectId);
@@ -84,20 +84,17 @@ export function ClassTemplateModal({ ctx, cls, templateId, summary: first, onChe
 
   async function choose(next: Scope) {
     if (checking || saving || next === scope) return;
-    if (!summaries[next]) {
-      setChecking(true);
-      const res = await onCheck(gradeIds);
-      setChecking(false);
-      if (!res) return;
-      setSummaries((s) => ({ ...s, [next]: res }));
-    }
-    setScope(next);
+    if (next === 'class') return setGrade(null);
+    setChecking(true);
+    const res = await onCheck(gradeIds);
+    setChecking(false);
+    if (res) setGrade({ ids: gradeIds, summary: res });
   }
 
   async function confirm() {
     if (saving || checking) return;
     setSaving(true);
-    if (await onConfirm(summary.classIds)) onClose();
+    if (await onConfirm(summary.classIds, summary.checked)) onClose();
     else setSaving(false);
   }
 
@@ -135,7 +132,7 @@ export function ClassTemplateModal({ ctx, cls, templateId, summary: first, onChe
           onChange={(v) => void choose(v)}
           options={[
             { value: 'class', label: t('classTemplate.only', { classes: listOf(first.classIds) }), disabled: checking || saving },
-            { value: 'grade', label: t('classTemplate.grade', { n: gradeOf(cls)?.number ?? '', classes: listOf(gradeIds) }), disabled: checking || saving },
+            { value: 'grade', label: t('classTemplate.grade', { n: gradeOf(cls)?.number ?? '', classes: listOf(grade?.ids ?? gradeIds) }), disabled: checking || saving },
           ]}
         />
       )}

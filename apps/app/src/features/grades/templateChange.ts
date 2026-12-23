@@ -8,7 +8,6 @@ export interface TimeChange {
   after: { start: Hhmm; end: Hhmm } | null;
 }
 
-/** Periods whose time changes, with days that change the same way grouped together. */
 export function periodTimeChanges(before: PeriodTemplate, after: PeriodTemplate): Array<{ days: DayIndex[]; rows: TimeChange[] }> {
   const groups = new Map<string, { days: DayIndex[]; rows: TimeChange[] }>();
   for (const day of DAY_INDEXES) {
@@ -26,13 +25,12 @@ export function periodTimeChanges(before: PeriodTemplate, after: PeriodTemplate)
   return [...groups.values()];
 }
 
-/** Subject totals, with classes that change the same way grouped together. */
-export function totalGroups(summary: ClassTemplateSummary): Array<{ classIds: string[]; rows: ClassTemplateTotal[] }> {
+export function totalGroups(summary: ClassTemplateSummary, nameOf: (classId: string, key: string) => string): Array<{ classIds: string[]; rows: ClassTemplateTotal[] }> {
   const groups = new Map<string, { classIds: string[]; rows: ClassTemplateTotal[] }>();
   for (const id of summary.classIds) {
     const rows = summary.totals.filter((r) => r.classId === id);
     if (rows.length === 0) continue;
-    const key = JSON.stringify(rows.map(({ classId: _, ...r }) => r));
+    const key = JSON.stringify(rows.map(({ classId, ...r }) => ({ ...r, name: nameOf(classId, r.key) })));
     const group = groups.get(key);
     if (group) group.classIds.push(id);
     else groups.set(key, { classIds: [id], rows });

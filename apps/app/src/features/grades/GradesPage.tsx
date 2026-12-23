@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { classTeacherChangeIsQuiet, classTemplateChangeIsQuiet, isClassTeacherLed, staffingFor, teacherDisplayName, type ClassTeacherChange, type ClassTeacherSummary, type ClassTemplateSummary, type Lang, type PeriodTemplate, type PlanItem, type SchoolClass } from '@sathiya/core';
+import { classTeacherChangeIsQuiet, classTemplateChangeIsQuiet, isClassTeacherLed, staffingFor, teacherDisplayName, type ClassTeacherChange, type ClassTeacherSummary, type Lang, type PeriodTemplate, type PlanItem, type SchoolClass, type SetClassTemplateRes } from '@sathiya/core';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSchool, useYear } from '../../app/SchoolProvider';
@@ -28,7 +28,7 @@ import { nextClassName, planCapacity, planIssues } from './planModel';
 import { PlanEditor } from './PlanEditor';
 import { StaffingCard } from './StaffingCard';
 
-type Dialog = { kind: 'addGrade' } | { kind: 'copyPlan' } | { kind: 'deleteGrade' } | { kind: 'plan'; cls: SchoolClass } | { kind: 'delete'; cls: SchoolClass } | { kind: 'classTeacher'; changes: ClassTeacherChange[]; summary: ClassTeacherSummary } | { kind: 'template'; cls: SchoolClass; templateId: string; summary: ClassTemplateSummary } | null;
+type Dialog = { kind: 'addGrade' } | { kind: 'copyPlan' } | { kind: 'deleteGrade' } | { kind: 'plan'; cls: SchoolClass } | { kind: 'delete'; cls: SchoolClass } | { kind: 'classTeacher'; changes: ClassTeacherChange[]; summary: ClassTeacherSummary } | { kind: 'template'; cls: SchoolClass; templateId: string; summary: SetClassTemplateRes } | null;
 
 export function GradesPage() {
   const { t, i18n } = useTranslation('grades');
@@ -128,9 +128,9 @@ export function GradesPage() {
     if (templateId === cls.templateId || templateBusy) return;
     setTemplateBusy(true);
     try {
-      const summary = await api.setClassTemplate(sid, [cls.id], templateId, true);
+      const summary = await api.checkClassTemplate(sid, [cls.id], templateId);
       if (!classTemplateChangeIsQuiet(summary)) return setDialog({ kind: 'template', cls, templateId, summary });
-      await api.setClassTemplate(sid, [cls.id], templateId);
+      await api.setClassTemplate(sid, [cls.id], templateId, summary.checked);
     } catch (err) {
       templateError(err);
     } finally {
@@ -353,15 +353,15 @@ export function GradesPage() {
           summary={dialog.summary}
           onCheck={async (ids) => {
             try {
-              return await api.setClassTemplate(sid, ids, dialog.templateId, true);
+              return await api.checkClassTemplate(sid, ids, dialog.templateId);
             } catch (err) {
               templateError(err);
               return null;
             }
           }}
-          onConfirm={async (ids) => {
+          onConfirm={async (ids, checked) => {
             try {
-              await api.setClassTemplate(sid, ids, dialog.templateId);
+              await api.setClassTemplate(sid, ids, dialog.templateId, checked);
             } catch (err) {
               templateError(err);
               return false;

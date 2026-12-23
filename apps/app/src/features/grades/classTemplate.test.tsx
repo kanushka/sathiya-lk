@@ -23,7 +23,9 @@ beforeEach(() => void vi.resetAllMocks());
 
 async function choose(name: string, template: RegExp, entries: Entry[], opts: { ctx?: SchoolContext; years?: Year[]; extra?: Partial<ClassTemplateSummary> } = {}) {
   const c = opts.ctx ?? ctx;
-  vi.mocked(api.setClassTemplate).mockImplementation(async (_sid, classIds, templateId) => ({ ...changeClassTemplate({ ctx: c, entries, classIds, templateId }), ...opts.extra }));
+  const answer = async (_sid: string, classIds: string[], templateId: string) => ({ ...changeClassTemplate({ ctx: c, entries, classIds, templateId }), ...opts.extra, checked: `seen ${classIds.join()}` });
+  vi.mocked(api.checkClassTemplate).mockImplementation(answer);
+  vi.mocked(api.setClassTemplate).mockImplementation(answer);
   const user = userEvent.setup();
   renderWithSchool(<GradesPage />, { ctx: c, entries, ...(opts.years ? { years: opts.years } : {}) });
   await user.click(screen.getByRole('button', { name: new RegExp(`^Grade ${parseInt(name)}\\b`) }));
@@ -31,12 +33,12 @@ async function choose(name: string, template: RegExp, entries: Entry[], opts: { 
   await pickOption(user, within(card).getByRole('combobox', { name: /^Period template/ }), template);
   return user;
 }
-const saves = () => vi.mocked(api.setClassTemplate).mock.calls.filter((c) => c[3] !== true);
+const saves = () => vi.mocked(api.setClassTemplate).mock.calls;
 
 describe('changing a period template', () => {
   it('saves at once when the class has no lessons', async () => {
     await choose('1A', /School default/, []);
-    await waitFor(() => expect(saves()).toEqual([['siripura', [C.c1a], TPL.default]]));
+    await waitFor(() => expect(saves()).toEqual([['siripura', [C.c1a], TPL.default, `seen ${C.c1a}`]]));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
@@ -49,7 +51,7 @@ describe('changing a period template', () => {
     expect(within(dialog).getByText('1 subject will no longer match its weekly target.')).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Change template' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(saves()).toEqual([['siripura', [C.c1a], TPL.default]]);
+    expect(saves()).toEqual([['siripura', [C.c1a], TPL.default, `seen ${C.c1a}`]]);
     expect(screen.getByText('Period template changed.')).toBeInTheDocument();
   });
 
@@ -76,7 +78,16 @@ describe('changing a period template', () => {
     const user = await choose('6B', /Primary/, [entry('a', 0, 5, [C.c6a], [[S.maths, T.perera]]), entry('b', 0, 6, [C.c6b], [[S.maths, T.perera]])]);
     await user.click(await screen.findByRole('radio', { name: /^All Grade 6 classes/ }));
     await user.click(await screen.findByRole('button', { name: 'Change template' }));
-    await waitFor(() => expect(saves()).toEqual([['siripura', [C.c6a, C.c6b, C.c6c], TPL.primary]]));
+    await waitFor(() => expect(saves()).toEqual([['siripura', [C.c6a, C.c6b, C.c6c], TPL.primary, `seen ${C.c6a},${C.c6b},${C.c6c}`]]));
+  });
+
+  it('checks the grade again each time it is chosen', async () => {
+    const user = await choose('6B', /Primary/, [entry('b', 0, 6, [C.c6b], [[S.maths, T.perera]])]);
+    const pickScope = async (name: RegExp) => user.click(await screen.findByRole('radio', { name }));
+    await pickScope(/^All Grade 6 classes/);
+    await pickScope(/^6B only/);
+    await pickScope(/^All Grade 6 classes/);
+    await waitFor(() => expect(vi.mocked(api.checkClassTemplate)).toHaveBeenCalledTimes(3));
   });
 
   it('takes along classes that share lessons', async () => {

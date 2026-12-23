@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Kanushka Gayan
 import { DAY_INDEXES, rowsFor, type SchoolContext } from '@sathiya/core';
 
-/** Period times of a class differ from those an auto-fill result was made with. */
 export function periodTimesChanged(before: SchoolContext, now: SchoolContext): boolean {
   const times = (ctx: SchoolContext, classId: string): string => {
     const cls = ctx.classes.find((c) => c.id === classId);

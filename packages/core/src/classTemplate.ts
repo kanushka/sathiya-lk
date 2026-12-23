@@ -13,16 +13,11 @@ export interface ClassTemplateClashSide { entryId: string; classIds: string[]; p
 export interface ClassTemplateClash { kind: Conflict['kind']; id: string; day: DayIndex; sides: [ClassTemplateClashSide, ClassTemplateClashSide] }
 export interface ClassTemplateTotal { classId: string; key: string; unit: AmountUnit; before: number; after: number; needed: number }
 export interface ClassTemplateSummary {
-  /** The classes that change together: the ones asked for and every class that shares a lesson with them. */
   classIds: string[];
   lessons: number;
-  /** Lessons that fit now and would fall outside the new template. */
   outside: ClassTemplateLesson[];
-  /** Clashes the change would create. */
   clashes: ClassTemplateClash[];
-  /** Plan items whose placed amount changes. */
   totals: ClassTemplateTotal[];
-  /** Label of an older published year that also has lessons for these classes. */
   olderPublished?: string;
 }
 

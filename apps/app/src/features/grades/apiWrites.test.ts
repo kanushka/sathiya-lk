@@ -16,7 +16,7 @@ vi.mock('firebase/firestore', () => ({
 
 import { addDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import { call } from '../../lib/callable';
-import { addClass, addGrade, copyGradePlan, saveGradePlan, saveGradeStaffing, setClassTeachers, setClassTemplate, setPlanOverride } from './api';
+import { addClass, addGrade, checkClassTemplate, copyGradePlan, saveGradePlan, saveGradeStaffing, setClassTeachers, setClassTemplate, setPlanOverride } from './api';
 
 const plan: PlanItem[] = [{ kind: 'subject', subjectId: 's1', perWeek: 4 }];
 
@@ -71,10 +71,10 @@ describe('class writes', () => {
   });
 
   it('changes the period template through the server, never directly', async () => {
-    await setClassTemplate('s1', ['c1', 'c2'], 't2', true);
-    await setClassTemplate('s1', ['c1'], 't2');
+    await checkClassTemplate('s1', ['c1', 'c2'], 't2');
+    await setClassTemplate('s1', ['c1'], 't2', 'seen');
     expect(call).toHaveBeenNthCalledWith(1, 'setClassTemplate', { schoolId: 's1', classIds: ['c1', 'c2'], templateId: 't2', dryRun: true });
-    expect(call).toHaveBeenNthCalledWith(2, 'setClassTemplate', { schoolId: 's1', classIds: ['c1'], templateId: 't2' });
+    expect(call).toHaveBeenNthCalledWith(2, 'setClassTemplate', { schoolId: 's1', classIds: ['c1'], templateId: 't2', checked: 'seen' });
     expect(updateDoc).not.toHaveBeenCalled();
   });
 

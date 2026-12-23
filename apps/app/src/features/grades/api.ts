@@ -65,8 +65,12 @@ export function setClassTeachers(schoolId: string, changes: ClassTeacherChange[]
   return call('setClassTeachers', { schoolId, changes, ...(dryRun ? { dryRun } : {}) });
 }
 
-export function setClassTemplate(schoolId: string, classIds: string[], templateId: string, dryRun = false): Promise<SetClassTemplateRes> {
-  return call('setClassTemplate', { schoolId, classIds, templateId, ...(dryRun ? { dryRun } : {}) });
+export function checkClassTemplate(schoolId: string, classIds: string[], templateId: string): Promise<SetClassTemplateRes> {
+  return call('setClassTemplate', { schoolId, classIds, templateId, dryRun: true });
+}
+
+export function setClassTemplate(schoolId: string, classIds: string[], templateId: string, checked: string): Promise<SetClassTemplateRes> {
+  return call('setClassTemplate', { schoolId, classIds, templateId, checked });
 }
 
 export async function setPlanOverride(schoolId: string, classId: string, plan: PlanItem[] | null): Promise<void> {

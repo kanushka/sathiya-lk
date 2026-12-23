@@ -6,15 +6,19 @@ import { describe, expect, it } from 'vitest';
 import { adminDb, expectFnError, signUp, type Client } from './helpers';
 import { entriesOf, publishedSeed, putEntries, seededSchool, YEAR } from './seed';
 
-const change = (c: Client, sid: string, classIds: string[], templateId: string, dryRun?: boolean) =>
-  c.call('setClassTemplate', { schoolId: sid, classIds, templateId, ...(dryRun ? { dryRun } : {}) }) as Promise<SetClassTemplateRes>;
+const check = (c: Client, sid: string, classIds: string[], templateId: string) =>
+  c.call('setClassTemplate', { schoolId: sid, classIds, templateId, dryRun: true }) as Promise<SetClassTemplateRes>;
+const save = (c: Client, sid: string, classIds: string[], templateId: string, checked: string) =>
+  c.call('setClassTemplate', { schoolId: sid, classIds, templateId, checked }) as Promise<SetClassTemplateRes>;
+const change = async (c: Client, sid: string, classIds: string[], templateId: string) =>
+  save(c, sid, classIds, templateId, (await check(c, sid, classIds, templateId)).checked);
 const templateOf = async (sid: string, id: string) => (await adminDb.doc(`${paths.classes(sid)}/${id}`).get()).get('templateId') as string;
 
 describe('setClassTemplate', () => {
   it('checks without writing, then saves and keeps every period number', async () => {
     const { admin, sid } = await seededSchool();
     await putEntries(sid, [entry('e1', 0, 5, [C.c1a], [[S.maths, T.wickramasinghe]])]);
-    await expect(change(admin, sid, [C.c1a], TPL.default, true)).resolves.toMatchObject({ classIds: [C.c1a], lessons: 1, outside: [], clashes: [] });
+    await expect(check(admin, sid, [C.c1a], TPL.default)).resolves.toMatchObject({ classIds: [C.c1a], lessons: 1, outside: [], clashes: [] });
     expect(await templateOf(sid, C.c1a)).toBe(TPL.primary);
     await change(admin, sid, [C.c1a], TPL.default);
     expect(await templateOf(sid, C.c1a)).toBe(TPL.default);
@@ -39,7 +43,7 @@ describe('setClassTemplate', () => {
   it('needs every class of a shared lesson', async () => {
     const { admin, sid } = await seededSchool();
     await putEntries(sid, [entry('ab', 0, 1, [C.c6a, C.c6b], [[S.maths, T.perera]])]);
-    await expect(change(admin, sid, [C.c6a], TPL.primary, true)).resolves.toMatchObject({ classIds: [C.c6a, C.c6b] });
+    await expect(check(admin, sid, [C.c6a], TPL.primary)).resolves.toMatchObject({ classIds: [C.c6a, C.c6b] });
     await expectFnError(change(admin, sid, [C.c6a], TPL.primary), 'failed-precondition', 'stale');
     expect(await templateOf(sid, C.c6a)).toBe(TPL.default);
   });
@@ -57,8 +61,32 @@ describe('setClassTemplate', () => {
   it('checks the latest year and names an older published one', async () => {
     const { admin, sid } = await publishedSeed([entry('e8', 0, 8, [C.c6a], [[S.maths, T.bandara]])]);
     await adminDb.doc(`${paths.years(sid)}/y2028`).set({ label: '2028', status: 'draft' });
-    await expect(change(admin, sid, [C.c6a], TPL.primary, true)).resolves.toMatchObject({ lessons: 0, outside: [], olderPublished: '2027' });
-    await expect(change(admin, sid, [C.c1a], TPL.default, true)).resolves.not.toHaveProperty('olderPublished');
+    await expect(check(admin, sid, [C.c6a], TPL.primary)).resolves.toMatchObject({ lessons: 0, outside: [], olderPublished: '2027' });
+    await expect(check(admin, sid, [C.c1a], TPL.default)).resolves.not.toHaveProperty('olderPublished');
+  });
+
+  it('refuses to save what was not checked', async () => {
+    const { admin, sid } = await seededSchool();
+    await putEntries(sid, []);
+    const { checked } = await check(admin, sid, [C.c1a], TPL.default);
+    await putEntries(sid, [entry('new', 0, 1, [C.c1a], [[S.maths, T.wickramasinghe]])]);
+    await expectFnError(save(admin, sid, [C.c1a], TPL.default, checked), 'failed-precondition', 'stale');
+    expect(await templateOf(sid, C.c1a)).toBe(TPL.primary);
+
+    const again = await check(admin, sid, [C.c1a], TPL.default);
+    await adminDb.doc(`${paths.templates(sid)}/${TPL.default}`).update({ rows: [{ type: 'period', start: '08:00', end: '08:45' }] });
+    await expectFnError(save(admin, sid, [C.c1a], TPL.default, again.checked), 'failed-precondition', 'stale');
+    await expectFnError(admin.call('setClassTemplate', { schoolId: sid, classIds: [C.c1a], templateId: TPL.default }), 'invalid-argument', 'invalid');
+  });
+
+  it('refuses too many linked classes already in the check', async () => {
+    const { admin, sid } = await seededSchool();
+    const ids = Array.from({ length: 101 }, (_, i) => `many-${i}`);
+    const batch = adminDb.batch();
+    ids.forEach((id) => batch.set(adminDb.doc(`${paths.classes(sid)}/${id}`), { gradeId: 'g-6', name: id, templateId: TPL.default }));
+    await batch.commit();
+    await putEntries(sid, [entry('all', 0, 1, ids, [[S.maths, T.perera]])]);
+    await expectFnError(check(admin, sid, [ids[0]!], TPL.primary), 'invalid-argument', 'invalid');
   });
 
   it('waits for an auto-fill that is being saved', async () => {
