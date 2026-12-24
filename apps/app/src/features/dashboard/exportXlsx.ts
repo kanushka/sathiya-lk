@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Kanushka Gayan
 import { SHEET_COLUMNS, type Lang, type SheetCell, type SheetCellKind, type SheetText, type TimetableSheet, type ZonalText } from '@sathiya/core';
 import type { i18n as I18n } from 'i18next';
+import { BASE_SIZE, printLayout, type PrintLayout } from './printLayout';
 import { printTitlesFeature } from './printTitles';
 
 export function sheetText(i18n: Pick<I18n, 'getFixedT'>, lang: Lang): SheetText {
@@ -72,12 +73,18 @@ const styles: Record<SheetCellKind, object> = {
   band: { ...grid, fontWeight: 'bold', textColor: BAND_INK, backgroundColor: BAND },
 };
 
-function cell(c: SheetCell | null) {
+function fontSize(kind: SheetCellKind, layout: PrintLayout | undefined): { fontSize?: number } {
+  if (!layout || kind === 'title') return {};
+  return { fontSize: kind === 'lesson' ? layout.lessonSize : BASE_SIZE };
+}
+
+function cell(c: SheetCell | null, layout?: PrintLayout) {
   if (!c) return null;
   return {
     value: c.text,
     type: String,
     ...styles[c.kind],
+    ...fontSize(c.kind, layout),
     ...(c.fill && HEX.test(c.fill) ? { backgroundColor: c.fill } : {}),
     ...(c.span ? { columnSpan: c.span } : {}),
     ...(c.rowSpan ? { rowSpan: c.rowSpan } : {}),
@@ -96,16 +103,18 @@ function rowHeight(row: (SheetCell | null)[], widthOf: (col: number) => number):
 
 export async function timetableXlsx(sheets: TimetableSheet[]): Promise<Blob> {
   const { default: writeXlsxFile } = await import('write-excel-file/browser');
+  const layouts = sheets.map(printLayout);
   return writeXlsxFile(
-    sheets.map((s) => {
-      const { columns } = s;
+    sheets.map((s, i) => {
+      const layout = layouts[i];
+      const columns = layout?.columns ?? s.columns;
       const widthOf = columns ? (col: number) => columns[col] ?? DAY_WIDTH : () => DAY_WIDTH;
       return {
         sheet: s.name,
-        data: s.rows.map((r) => {
-          const height = rowHeight(r, widthOf);
+        data: s.rows.map((r, row) => {
+          const height = layout ? layout.heights[row] : rowHeight(r, widthOf);
           return r.map((c) => {
-            const out = cell(c);
+            const out = cell(c, layout);
             return out && height ? { ...out, height } : out;
           });
         }) as never,
@@ -115,7 +124,7 @@ export async function timetableXlsx(sheets: TimetableSheet[]): Promise<Blob> {
         ...(s.print ? { stickyRowsCount: s.print.titleRows, stickyColumnsCount: s.print.titleCols } : {}),
       };
     }),
-    { features: [printTitlesFeature(sheets)] },
+    { features: [printTitlesFeature(sheets, layouts)] },
   ).toBlob();
 }
 

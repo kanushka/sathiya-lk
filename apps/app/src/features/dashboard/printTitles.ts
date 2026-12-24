@@ -11,10 +11,9 @@ import {
   replaceElement,
   sanitizeTextContent,
 } from 'write-excel-file/utility';
+import type { PrintLayout } from './printLayout';
 
 type FileContent = File | Blob | ArrayBuffer;
-
-const PAGE_COLUMNS = 10;
 
 const columnLetter = (n: number) => getCellAddress(0, n - 1).replace(/\d+$/, '');
 
@@ -25,13 +24,13 @@ function printTitles(sheet: TimetableSheet): string | undefined {
   return ranges.length ? ranges.join(',') : undefined;
 }
 
-function pagesAcross(sheet: TimetableSheet): number | undefined {
-  if (sheet.print?.orientation !== 'landscape') return undefined;
-  const width = sheet.columns?.length ?? Math.max(0, ...sheet.rows.map((r) => r.length));
-  return Math.max(1, Math.ceil((width - sheet.print.titleCols) / PAGE_COLUMNS));
+function pageBreaks(layout: PrintLayout): string {
+  const markup = (tag: string, ids: number[], max: number) =>
+    ids.length ? `<${tag} count="${ids.length}" manualBreakCount="${ids.length}">${ids.map((id) => `<brk id="${id}" max="${max}" man="1"/>`).join('')}</${tag}>` : '';
+  return markup('rowBreaks', layout.rowBreaks, 16383) + markup('colBreaks', layout.columnBreaks, 1048575);
 }
 
-export function printTitlesFeature(sheets: TimetableSheet[]): Feature<FileContent> {
+export function printTitlesFeature(sheets: TimetableSheet[], layouts: (PrintLayout | undefined)[]): Feature<FileContent> {
   return {
     files: {
       transform: {
@@ -50,16 +49,10 @@ export function printTitlesFeature(sheets: TimetableSheet[]): Feature<FileConten
           },
         },
         'xl/worksheets/sheet{id}.xml': {
-          transformElementAttributes(tagName, attributes, _index, _options, { sheetIndex }) {
-            const across = tagName === 'pageSetup' ? pagesAcross(sheets[sheetIndex]!) : undefined;
-            return across ? { ...attributes, fitToWidth: across, fitToHeight: 0 } : attributes;
-          },
           transform(xml, _options, { sheetIndex }) {
-            if (!pagesAcross(sheets[sheetIndex]!)) return xml;
-            const fit = '<pageSetUpPr fitToPage="1"/>';
-            const sheetPr = findElement(xml, 'sheetPr');
-            if (!sheetPr) return insertElementMarkupAccordingToOrderOfSiblings(xml, `<sheetPr>${fit}</sheetPr>`, getOrderOfSiblings('xl/worksheets/sheet{id}.xml', 'worksheet')!, 'worksheet');
-            return sheetPr.selfClosingTag ? replaceElement(xml, sheetPr, `<sheetPr>${fit}</sheetPr>`) : appendMarkupInsideElement(xml, sheetPr, fit);
+            const layout = layouts[sheetIndex];
+            const breaks = layout ? pageBreaks(layout) : '';
+            return breaks ? insertElementMarkupAccordingToOrderOfSiblings(xml, breaks, getOrderOfSiblings('xl/worksheets/sheet{id}.xml', 'worksheet')!, 'worksheet') : xml;
           },
         },
       },
