@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { paths, type Entry, type TransferTeacherReq, type TransferTeacherRes } from '@sathiya/core';
-import { C, entry, S, T } from '@sathiya/core/fixtures';
+import { paths, type Entry, type TemplateRow, type TransferTeacherReq, type TransferTeacherRes } from '@sathiya/core';
+import { C, entry, S, T, TPL } from '@sathiya/core/fixtures';
 import { describe, expect, it } from 'vitest';
 import { linkTeacher } from '../src/lib/linkTeacher';
 import { syncClaims } from '../src/lib/claims';
@@ -154,6 +154,19 @@ describe('transferTeacher', () => {
     await expectFnError(save(undefined), 'invalid-argument', 'invalid');
     expect((await teacherDoc(sid, from)).exists).toBe(true);
     await expect(user.claims()).resolves.toMatchObject({ schools: { [sid]: { t: from } } });
+  });
+
+  it('refuses when new period times make the chosen teacher busy, then leaves that lesson empty', async () => {
+    const { admin, check, save, sid } = await school([entry('a', 0, 1, [C.c6b], [[S.maths, from]]), entry('next', 0, 2, [C.c6c], [[S.health, to]])]);
+    const before = await check(to);
+    expect(before.years[0]!.busy).toEqual([]);
+    const ref = adminDb.doc(`${paths.templates(sid)}/${TPL.default}`);
+    const rows = (await ref.get()).get('rows') as TemplateRow[];
+    const [first, second] = rows.filter((r) => r.type === 'period');
+    await ref.update({ rows: rows.map((r) => (r === first ? { ...r, end: second!.end } : r)) });
+    await expectFnError(admin.call('transferTeacher', { schoolId: sid, teacherId: from, toTeacherId: to, moveIds: false, checked: before.checked }), 'failed-precondition', 'stale');
+    await save(to);
+    expect(await holders(sid)).toEqual({ a: null, next: to });
   });
 
   it('refuses while an auto-fill is being saved', async () => {
