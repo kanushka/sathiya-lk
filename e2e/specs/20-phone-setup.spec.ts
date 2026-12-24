@@ -63,7 +63,7 @@ test('Sinhala list rows stay inside the screen', async ({ page }) => {
   await loginAdmin(page, ADMIN.email, ADMIN.password);
   await page.goto(`/s/${SID}/admin/teachers`);
   await page.getByRole('button', { name: 'Open menu' }).tap();
-  await page.getByRole('button', { name: /^Language/ }).tap();
+  await page.getByRole('radio', { name: 'සිංහල' }).tap();
   await page.getByRole('button', { name: 'මෙනුව වසන්න' }).tap();
   for (const path of ['/admin/teachers', '/admin/members', '/admin/subjects']) {
     await page.goto(`/s/${SID}${path}`);
@@ -76,5 +76,5 @@ test('Sinhala list rows stay inside the screen', async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(375);
   }
   await page.getByRole('button', { name: 'මෙනුව විවෘත කරන්න' }).tap();
-  await page.getByRole('button', { name: /^භාෂාව/ }).tap();
+  await page.getByRole('radio', { name: 'English' }).tap();
 });

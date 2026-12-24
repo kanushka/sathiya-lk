@@ -9,6 +9,7 @@ import { useAuth } from '../app/AuthProvider';
 import { AnalyticsSettingsLink } from '../app/ConsentBanner';
 import { useMaybeLang } from '../app/LangProvider';
 import { useSchool, useYear } from '../app/SchoolProvider';
+import { LanguageToggle } from '../features/auth/AuthChrome';
 import { SuperAdminLink } from '../features/superadmin/SuperAdminLink';
 import { useJoinRequests } from '../features/teachers/useJoinRequests';
 import { webUrl } from '../lib/urls';
@@ -129,7 +130,7 @@ export function Sidebar({ basePath: baseProp, readOnly = false }: SidebarProps) 
             aria-label={toggleLabel}
             title={toggleLabel}
             className={cx(
-              'mb-2 flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-white text-ink-muted hover:bg-surface',
+              'mb-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-white text-ink-muted hover:bg-surface',
               school.logoUrl && 'mt-2.5',
             )}
           >
@@ -185,7 +186,12 @@ export function Sidebar({ basePath: baseProp, readOnly = false }: SidebarProps) 
         </>
       )}
 
-      <div className={cx('flex flex-col', collapsed ? 'items-center gap-1' : 'mt-3.5')}>
+      <div
+        className={cx(
+          'flex min-h-40 shrink-0 grow basis-0 flex-col overflow-y-auto pb-3 pt-0.5',
+          collapsed ? '-mx-3 items-center gap-1 self-stretch' : '-mx-3.5 mt-3 px-3.5',
+        )}
+      >
         {groups.map((group) => {
           const items = navItems.filter((i) => i.group === group);
           return (
@@ -240,7 +246,7 @@ export function Sidebar({ basePath: baseProp, readOnly = false }: SidebarProps) 
         })}
       </div>
 
-      <div className={cx('mt-auto flex flex-col gap-0.5 border-t border-line-soft pt-3', collapsed ? 'w-full items-center' : '')}>
+      <div className={cx('flex shrink-0 flex-col gap-0.5 border-t border-line-soft pt-3', collapsed ? 'w-full items-center' : '')}>
         {teacherIdOf(claims, school.id) && !readOnly && (
           <NavLink
             to={`/s/${school.id}/me`}
@@ -272,17 +278,10 @@ export function Sidebar({ basePath: baseProp, readOnly = false }: SidebarProps) 
           className={cx(linkBase, collapsed ? 'h-11 w-11 justify-center' : 'gap-2.5 px-3 py-[9px]')}
         />
         {langCtl && (
-          <button
-            type="button"
-            onClick={() => langCtl.setLang(langCtl.lang === 'en' ? 'si' : 'en')}
-            aria-label={`${t('sidebar.language')}: ${t(`common:languages.${langCtl.lang === 'en' ? 'si' : 'en'}`)}`}
-            title={t('sidebar.language')}
-            className={cx(linkBase, collapsed ? 'h-11 w-11 justify-center text-xs font-bold' : 'gap-2.5 px-3 py-[9px]')}
-          >
-            {collapsed
-              ? t(`sidebar.langShort.${langCtl.lang === 'en' ? 'si' : 'en'}`)
-              : t(`common:languages.${langCtl.lang === 'en' ? 'si' : 'en'}`)}
-          </button>
+          <LanguageToggle
+            short={collapsed}
+            className={collapsed ? 'my-1 flex-col [&>button]:px-2' : 'mx-1 my-1.5 [&>button]:flex-1'}
+          />
         )}
         <button
           type="button"
