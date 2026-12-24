@@ -151,13 +151,37 @@ describe('zonalSheets', () => {
     const g7 = sheet('Grade 7');
     expect(g7.print).toEqual({ titleRows: 2, titleCols: 2, orientation: 'landscape' });
     expect(g7.rows[0]).toEqual([{ text: 'Siripura Central College · Grade 7 timetable 2026', kind: 'title', span: 4 }, null, null, null]);
-    expect(texts(g7.rows[1])).toEqual(['Day', 'Period', '7A', '7B']);
+    expect(texts(g7.rows[1])).toEqual(['Day', 'Period', '7A\nAGP', '7B']);
     expect(g7.rows[2]!.slice(1)).toEqual([{ text: 'Assembly', kind: 'band', span: 3 }, null, null]);
     expect(texts(g7.rows[3])).toEqual([null, '1', 'Science\nAGP', 'Science\nAGP']);
     expect(texts(g7.rows[4])).toEqual([null, '2', 'Art/Dance\n(AGP) (NS)', '-']);
     const g6 = sheet('Grade 6').rows;
     expect(g6[6]![2]).toEqual({ text: 'Mathematics', kind: 'lesson' });
     expect(g6[8]![2]).toEqual({ text: 'Mathematics\n3', kind: 'lesson' });
+  });
+
+  it('primary cells leave out the class teacher, who is in the header', () => {
+    const c: SchoolContext = {
+      ...ctx,
+      grades: [{ id: 'g-5', number: 5, plan: [] }],
+      classes: [
+        { id: 'c-5a', gradeId: 'g-5', name: '5A', templateId: mainTemplate.id, classTeacherId: agp.id },
+        { id: 'c-5b', gradeId: 'g-5', name: '5B', templateId: mainTemplate.id },
+      ],
+    };
+    const own = [
+      entry('e-own', 0, 1, ['c-5a'], [[S.science, agp.id]]),
+      entry('e-other', 0, 2, ['c-5a'], [[S.maths, ns.id]]),
+      entry('e-own-group', 1, 1, ['c-5a'], [[S.art, agp.id], [S.dance, agp.id]], 'aesthetic'),
+      entry('e-mixed-group', 1, 2, ['c-5a'], [[S.art, agp.id], [S.dance, ns.id]], 'aesthetic'),
+      entry('e-no-class-teacher', 0, 1, ['c-5b'], [[S.maths, ns.id]]),
+    ];
+    const rows = zonalSheets({ ctx: c, entries: own, snaps: buildSnapshots(c, own, year) }, { lang: 'en', text }).find((s) => s.name === 'Grade 5')!.rows;
+    expect(texts(rows[1])).toEqual(['Day', 'Period', '5A\nAGP', '5B']);
+    expect(texts(rows[3])).toEqual([null, '1', 'Science', 'Mathematics\nNS']);
+    expect(texts(rows[4])).toEqual([null, '2', 'Mathematics\nNS', '-']);
+    expect(texts(rows[8])).toEqual([null, '1', 'Art/Dance', '-']);
+    expect(texts(rows[9])).toEqual([null, '2', 'Art/Dance\n(AGP) (NS)', '-']);
   });
 
   it('uneven templates in a grade', () => {
