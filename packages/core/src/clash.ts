@@ -40,3 +40,38 @@ export function findConflicts(draft: EntryDraft, existing: Entry[], ctx: SchoolC
   }
   return out;
 }
+
+export interface Clash { kind: Conflict['kind']; id: string; entryIds: [string, string] }
+export interface TimetableState { ctx: SchoolContext; entries: Entry[] }
+
+function allClashes({ ctx, entries }: TimetableState): Map<string, Clash> {
+  const byDay = new Map<number, Array<{ entry: Entry; window: { start: number; end: number }; teachers: string[] }>>();
+  for (const entry of entries) {
+    const window = entryWindow(entry, ctx);
+    if (!window) continue;
+    const day = byDay.get(entry.day) ?? [];
+    day.push({ entry, window, teachers: lessonTeachers(entry) });
+    byDay.set(entry.day, day);
+  }
+  const out = new Map<string, Clash>();
+  const add = (kind: Clash['kind'], id: string, a: Entry, b: Entry) => {
+    const entryIds: Clash['entryIds'] = a.id < b.id ? [a.id, b.id] : [b.id, a.id];
+    out.set([kind, id, ...entryIds].join('|'), { kind, id, entryIds });
+  };
+  for (const day of byDay.values()) {
+    day.forEach((a, i) => {
+      for (const b of day.slice(i + 1)) {
+        if (!overlaps(a.window, b.window)) continue;
+        for (const t of a.teachers) if (b.teachers.includes(t)) add('teacher', t, a.entry, b.entry);
+        for (const c of new Set(a.entry.classIds)) if (b.entry.classIds.includes(c)) add('class', c, a.entry, b.entry);
+      }
+    });
+  }
+  return out;
+}
+
+/** Clashes in `after` that `before` did not have, each pair of lessons once. */
+export function newClashes(before: TimetableState, after: TimetableState): Clash[] {
+  const old = allClashes(before);
+  return [...allClashes(after)].filter(([key]) => !old.has(key)).map(([, clash]) => clash);
+}

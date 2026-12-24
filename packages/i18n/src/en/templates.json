@@ -8,6 +8,8 @@
     "saved": "Template saved",
     "inUse_one": "{{count}} lesson sits in a period you removed, merged or turned into a break. Move it first.",
     "inUse_other": "{{count}} lessons sit in periods you removed, merged or turned into breaks. Move them first.",
+    "clashes_one": "{{count}} clash would be created by the new times. Move one of the lessons first.",
+    "clashes_other": "{{count}} clashes would be created by the new times. Move the lessons first.",
     "tooManyMoves": "Too many timetable entries would move at once. Edit fewer periods per save.",
     "saveFailed": "Could not save. Try again."
   },

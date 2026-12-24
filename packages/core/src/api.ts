@@ -85,7 +85,7 @@ export interface SetSchoolStatusRes { ok: true }
 export interface DeleteSetupItemReq { schoolId: string; kind: 'teacher' | 'subject' | 'class' | 'template' | 'grade'; id: string }
 export interface DeleteSetupItemRes { deleted: boolean; usedIn: number; uses?: SetupUses }
 export interface SaveTemplateReq { schoolId: string; templateId: string; patch: TemplatePatch; dryRun?: boolean }
-export interface SaveTemplateRes { moved: number; blocked: number; orphaned: number }
+export interface SaveTemplateRes { moved: number; blocked: number; orphaned: number; clashes: number }
 export interface SetClassTeachersReq { schoolId: string; changes: ClassTeacherChange[]; dryRun?: boolean }
 export type SetClassTeachersRes = ClassTeacherSummary;
 export interface SetClassTemplateReq { schoolId: string; classIds: string[]; templateId: string; dryRun?: boolean; checked?: string }
