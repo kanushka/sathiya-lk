@@ -8,6 +8,7 @@ import { useAuth } from '../app/AuthProvider';
 import { AnalyticsSettingsLink } from '../app/ConsentBanner';
 import { useMaybeLang } from '../app/LangProvider';
 import { useSchool, useYear } from '../app/SchoolProvider';
+import { LanguageToggle } from '../features/auth/AuthChrome';
 import { SuperAdminLink } from '../features/superadmin/SuperAdminLink';
 import { webUrl } from '../lib/urls';
 import { cx } from './cx';
@@ -115,16 +116,7 @@ export function PhoneMenu({ basePath: baseProp, readOnly, onClose }: PhoneMenuPr
         </a>
         <AnalyticsSettingsLink iconSize={20} onOpen={onClose} className={cx(linkBase, item)} />
         <SuperAdminLink className={cx(linkBase, item)} />
-        {langCtl && (
-          <button
-            type="button"
-            onClick={() => langCtl.setLang(langCtl.lang === 'en' ? 'si' : 'en')}
-            aria-label={`${t('sidebar.language')}: ${t(`common:languages.${langCtl.lang === 'en' ? 'si' : 'en'}`)}`}
-            className={cx(linkBase, item)}
-          >
-            {t(`common:languages.${langCtl.lang === 'en' ? 'si' : 'en'}`)}
-          </button>
-        )}
+        {langCtl && <LanguageToggle className="mx-2 my-1.5 [&>button]:h-11 [&>button]:flex-1" />}
         <button type="button" onClick={() => void signOut()} className={cx(linkBase, item)}>
           <Icon name="logout" size={20} />
           {t('sidebar.signOut')}

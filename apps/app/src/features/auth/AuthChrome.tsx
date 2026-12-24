@@ -40,7 +40,7 @@ export function BrandLockup({ layout = 'stacked' }: { layout?: 'stacked' | 'inli
   );
 }
 
-export function LanguageToggle() {
+export function LanguageToggle({ short = false, className }: { short?: boolean; className?: string }) {
   const { lang, setLang } = useLang();
   const { t } = useTranslation(['common', 'shell']);
   return (
@@ -48,9 +48,11 @@ export function LanguageToggle() {
       aria-label={t('shell:sidebar.language')}
       value={lang}
       onChange={setLang}
+      className={className}
       options={(['si', 'en'] as const).map((l) => ({
         value: l,
-        label: <span lang={l}>{t(`common:languages.${l}`)}</span>,
+        label: <span lang={l}>{t(short ? `shell:sidebar.langShort.${l}` : `common:languages.${l}`)}</span>,
+        ...(short && { ariaLabel: t(`common:languages.${l}`) }),
       }))}
     />
   );

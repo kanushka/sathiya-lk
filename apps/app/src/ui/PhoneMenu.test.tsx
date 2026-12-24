@@ -80,6 +80,8 @@ describe('PhoneTopBar and PhoneMenu', () => {
     ]);
     expect(within(dialog).getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
     expect(within(dialog).getByLabelText('Timetable year')).toHaveTextContent('2027 · draft');
+    expect(within(dialog).getByRole('radio', { name: 'English' })).toBeChecked();
+    expect(within(dialog).getByRole('radio', { name: 'සිංහල' })).not.toBeChecked();
     expect(within(dialog).getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
   });
 

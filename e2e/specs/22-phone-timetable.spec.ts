@@ -79,7 +79,7 @@ test('Sinhala day names fit their columns on a phone', async ({ page }) => {
   await loginAdmin(page, ADMIN.email, ADMIN.password);
   await page.goto(`/s/${SID}/admin/timetable/class/c-12a`);
   await page.getByRole('button', { name: 'Open menu' }).tap();
-  await page.getByRole('button', { name: /^Language/ }).tap();
+  await page.getByRole('radio', { name: 'සිංහල' }).tap();
   await page.getByRole('button', { name: /මෙනුව වසන්න/ }).tap();
   await page.getByRole('radio', { name: 'සතිය' }).tap();
   for (const d of ['සඳු', 'අඟ', 'බදා']) {
@@ -89,7 +89,7 @@ test('Sinhala day names fit their columns on a phone', async ({ page }) => {
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(W);
   await page.getByRole('button', { name: 'මෙනුව විවෘත කරන්න' }).tap();
-  await page.getByRole('button', { name: /^භාෂාව|^Language/ }).tap();
+  await page.getByRole('radio', { name: 'English' }).tap();
 });
 
 test('teacher view header fits one row on a phone', async ({ page }) => {

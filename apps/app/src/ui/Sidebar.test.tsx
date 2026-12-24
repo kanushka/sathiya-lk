@@ -3,9 +3,10 @@
 
 import type { Claims, Year } from '@sathiya/core';
 import { ctx } from '@sathiya/core/fixtures';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { LangContextProvider } from '../app/LangProvider';
 import { pickOption } from '../test/pickOption';
 import { renderWithSchool } from '../test/renderWithSchool';
 import { Sidebar, navItems } from './Sidebar';
@@ -91,6 +92,21 @@ describe('Sidebar', () => {
     expect(screen.getByRole('option', { name: '2026 · published' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Teachers' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute('aria-current');
+  });
+
+  it.each(['expanded', 'collapsed'])('shows both languages and switches when %s', async (state) => {
+    localStorage.setItem('sathiya.sidebar', state);
+    const setLang = vi.fn();
+    renderWithSchool(
+      <LangContextProvider value={{ lang: 'en', setLang }}>
+        <Sidebar />
+      </LangContextProvider>,
+      { ctx, years: twoYears, route: '/s/siripura/admin' },
+    );
+    const group = within(screen.getByRole('radiogroup', { name: 'Language' }));
+    expect(group.getByRole('radio', { name: 'English' })).toBeChecked();
+    await userEvent.click(group.getByRole('radio', { name: 'සිංහල' }));
+    expect(setLang).toHaveBeenCalledWith('si');
   });
 
   it('collapses to the icon rail and persists the choice', async () => {
