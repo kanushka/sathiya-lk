@@ -54,6 +54,7 @@ const text: ZonalText = {
   days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
   day: 'Day',
   period: 'Period',
+  time: 'Time',
   free: '-',
   interval: 'Interval',
   teacherListSheet: 'Teachers',
@@ -151,15 +152,15 @@ describe('zonalSheets', () => {
 
   it('grade cell text', () => {
     const g7 = sheet('Grade 7');
-    expect(g7.print).toEqual({ titleRows: 2, titleCols: 2, orientation: 'landscape', daysPerPage: 2 });
-    expect(g7.rows[0]).toEqual([{ text: 'Siripura Central College · Grade 7 timetable 2026', kind: 'title', span: 4 }, null, null, null]);
-    expect(texts(g7.rows[1])).toEqual(['Day', 'Period', '7A\nAGP', '7B']);
-    expect(g7.rows[2]!.slice(1)).toEqual([{ text: 'Assembly', kind: 'band', span: 3 }, null, null]);
-    expect(texts(g7.rows[3])).toEqual([null, '1', 'Science\nAGP', 'Science\nAGP']);
-    expect(texts(g7.rows[4])).toEqual([null, '2', 'Art/Dance\n(AGP) (NS)', '-']);
+    expect(g7.print).toEqual({ titleRows: 2, titleCols: 3, orientation: 'landscape', daysPerPage: 2 });
+    expect(g7.rows[0]).toEqual([{ text: 'Siripura Central College · Grade 7 timetable 2026', kind: 'title', span: 5 }, null, null, null, null]);
+    expect(texts(g7.rows[1])).toEqual(['Day', 'Period', 'Time', '7A\nAGP', '7B']);
+    expect(g7.rows[2]!.slice(1)).toEqual([{ text: '', kind: 'band' }, { text: '07:30–07:45', kind: 'band' }, { text: 'Assembly', kind: 'band', span: 2 }, null]);
+    expect(texts(g7.rows[3])).toEqual([null, '1', '07:45–08:25', 'Science\nAGP', 'Science\nAGP']);
+    expect(texts(g7.rows[4])).toEqual([null, '2', '08:25–09:05', 'Art/Dance\n(AGP) (NS)', '-']);
     const g6 = sheet('Grade 6').rows;
-    expect(g6[6]![2]).toEqual({ text: 'Mathematics', kind: 'lesson' });
-    expect(g6[8]![2]).toEqual({ text: 'Mathematics\n3', kind: 'lesson' });
+    expect(g6[6]![3]).toEqual({ text: 'Mathematics', kind: 'lesson' });
+    expect(g6[8]![3]).toEqual({ text: 'Mathematics\n3', kind: 'lesson' });
   });
 
   it('primary cells leave out the class teacher, who is in the header', () => {
@@ -179,21 +180,45 @@ describe('zonalSheets', () => {
       entry('e-no-class-teacher', 0, 1, ['c-5b'], [[S.maths, ns.id]]),
     ];
     const rows = zonalSheets({ ctx: c, entries: own, snaps: buildSnapshots(c, own, year) }, { lang: 'en', text }).find((s) => s.name === 'Grade 5')!.rows;
-    expect(texts(rows[1])).toEqual(['Day', 'Period', '5A\nAGP', '5B']);
-    expect(texts(rows[3])).toEqual([null, '1', 'Science', 'Mathematics\nNS']);
-    expect(texts(rows[4])).toEqual([null, '2', 'Mathematics\nNS', '-']);
-    expect(texts(rows[8])).toEqual([null, '1', 'Art/Dance', '-']);
-    expect(texts(rows[9])).toEqual([null, '2', 'Art/Dance\n(AGP) (NS)', '-']);
+    expect(texts(rows[1])).toEqual(['Day', 'Period', 'Time', '5A\nAGP', '5B']);
+    expect(texts(rows[3])).toEqual([null, '1', '07:45–08:25', 'Science', 'Mathematics\nNS']);
+    expect(texts(rows[4])).toEqual([null, '2', '08:25–09:05', 'Mathematics\nNS', '-']);
+    expect(texts(rows[8])).toEqual([null, '1', '07:45–08:25', 'Art/Dance', '-']);
+    expect(texts(rows[9])).toEqual([null, '2', '08:25–09:05', 'Art/Dance\n(AGP) (NS)', '-']);
   });
 
   it('uneven templates in a grade', () => {
     const uneven = { ...ctx, classes: ctx.classes.map((c) => (c.id === 'c-7b' ? { ...c, templateId: noAssembly.id } : c)) };
     const rows = sheet('Grade 7', uneven).rows;
     expect(rows[2]![1]).toEqual({ text: '1', kind: 'period' });
-    expect(rows[2]![2]).toEqual({ text: 'Assembly', kind: 'activity' });
-    expect(rows[2]![3]).toEqual({ text: 'Science\nAGP', kind: 'lesson' });
+    expect(rows[2]![2]).toEqual({ text: '07:45–08:25', kind: 'period' });
+    expect(rows[2]![3]).toEqual({ text: 'Assembly\n07:30–07:45', kind: 'activity' });
+    expect(rows[2]![4]).toEqual({ text: 'Science\nAGP', kind: 'lesson' });
     expect(rows[2]![0]).toMatchObject({ text: 'Monday', rowSpan: 5 });
-    expect(rows[6]![3]).toEqual({ text: '', kind: 'none' });
+    expect(rows[6]![4]).toEqual({ text: '', kind: 'none' });
+  });
+
+  it('shows the time most classes use, and the odd class keeps its own time in its cell', () => {
+    const late: PeriodTemplate = { id: 'tpl-late', name: 'Late', isDefault: false, mode: 'same', rows: [assembly, p('07:50', '08:25'), ...week.slice(2)] };
+    const c: SchoolContext = {
+      ...ctx,
+      templates: [...ctx.templates, late],
+      classes: [{ ...classes[2]!, templateId: late.id }, classes[0]!, { ...classes[0]!, id: 'c-7c', name: '7C' }],
+    };
+    const rows = sheet('Grade 7', c).rows;
+    expect(texts(rows[3])).toEqual([null, '1', '07:45–08:25', 'Science\nAGP\n07:50–08:25', 'Science\nAGP', '-']);
+    expect(texts(rows[4])).toEqual([null, '2', '08:25–09:05', 'Art/Dance\n(AGP) (NS)', '-', '-']);
+  });
+
+  it("uses each day's own times", () => {
+    const shortFriday = { ...mainTemplate, days: { ...mainTemplate.days!, 4: [p('07:40', '08:10')] } } as PeriodTemplate;
+    const rows = sheet('Grade 7', { ...ctx, templates: [shortFriday, noAssembly] }).rows;
+    expect(texts(rows.at(-1)).slice(0, 3)).toEqual(['Friday', '1', '07:40–08:10']);
+  });
+
+  it('does not merge a band over a single class', () => {
+    const rows = sheet('Grade 6').rows;
+    expect(rows[2]!.slice(1)).toEqual([{ text: '', kind: 'band' }, { text: '07:30–07:45', kind: 'band' }, { text: 'Assembly', kind: 'band' }]);
   });
 
   it('skips a grade with no classes and the teacher sheet with no teachers', () => {
@@ -212,8 +237,8 @@ describe('zonalSheets', () => {
   it('writes Sinhala names when the language is Sinhala', () => {
     const sheets = zonalSheets({ ctx, entries, snaps: buildSnapshots(ctx, entries, year) }, { lang: 'si', text });
     expect(sheets[1]!.rows[5]![2]!.text).toBe('7A/B විද්‍යාව');
-    expect(sheets[3]!.rows[3]![2]!.text).toBe('විද්‍යාව\nAGP');
-    expect(sheets[3]!.rows[2]![1]!.text).toBe('රැස්වීම');
+    expect(sheets[3]!.rows[3]![3]!.text).toBe('විද්‍යාව\nAGP');
+    expect(sheets[3]!.rows[2]![3]!.text).toBe('රැස්වීම');
   });
 });
 
@@ -227,8 +252,13 @@ describe('zonalSheets edge cases', () => {
     const lateAssembly: PeriodTemplate = { ...noAssembly, id: 'tpl-late', rows: [{ ...assembly, start: '07:35' }, ...week.slice(1)] };
     const uneven = { ...ctx, templates: [...ctx.templates, lateAssembly], classes: ctx.classes.map((c) => (c.id === 'c-7b' ? { ...c, templateId: lateAssembly.id } : c)) };
     const rows = sheet('Grade 7', uneven).rows;
-    expect(rows[2]!.slice(1)).toEqual([{ text: '', kind: 'period' }, { text: 'Assembly', kind: 'activity' }, { text: 'Assembly', kind: 'activity' }]);
-    expect(rows[5]![1]).toEqual({ text: 'Interval', kind: 'band', span: 3 });
+    expect(rows[2]!.slice(1)).toEqual([
+      { text: '', kind: 'period' },
+      { text: '07:30–07:45', kind: 'period' },
+      { text: 'Assembly', kind: 'activity' },
+      { text: 'Assembly\n07:35–07:45', kind: 'activity' },
+    ]);
+    expect(rows[5]![3]).toEqual({ text: 'Interval', kind: 'band', span: 2 });
   });
 });
 

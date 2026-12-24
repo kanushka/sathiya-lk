@@ -45,6 +45,7 @@ const zonalText: ZonalText = {
   days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
   day: 'Day',
   period: 'Period',
+  time: 'Time',
   free: 'Free',
   interval: 'Interval',
   teacherListSheet: 'Teachers',
@@ -73,7 +74,7 @@ describe('zonal workbook', () => {
     const workbook = (await unzip(zonal))['xl/workbook.xml']!;
     expect(workbook).toContain(`<definedName name="_xlnm.Print_Titles" localSheetId="1">'Teacher timetables'!$A:$B,'Teacher timetables'!$1:$4</definedName>`);
     expect(workbook).toContain(`<definedName name="_xlnm.Print_Titles" localSheetId="0">'Teachers'!$1:$4</definedName>`);
-    expect(workbook).toContain(`<definedName name="_xlnm.Print_Titles" localSheetId="2">'Grade 1'!$A:$B,'Grade 1'!$1:$2</definedName>`);
+    expect(workbook).toContain(`<definedName name="_xlnm.Print_Titles" localSheetId="2">'Grade 1'!$A:$C,'Grade 1'!$1:$2</definedName>`);
   });
 
   it('doubles apostrophes in sheet names', async () => {

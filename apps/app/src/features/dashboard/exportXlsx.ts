@@ -32,6 +32,7 @@ export function zonalText(i18n: Pick<I18n, 'getFixedT'>, lang: Lang): ZonalText 
     days: [day(0), day(1), day(2), day(3), day(4)],
     day: t('zonal.day'),
     period: tc('periods.period'),
+    time: t('zonal.time'),
     free: t('zonal.free'),
     interval: tc('periods.interval'),
     teacherListSheet: t('zonal.teacherListSheet'),
