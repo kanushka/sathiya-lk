@@ -58,7 +58,7 @@ export function isExemptPlacement(teacherId: string, classIds: string[], ctx: Sc
   return classIds.some((id) => {
     const cls = findClass(ctx, id);
     const grade = cls && gradeOf(ctx, cls);
-    return cls?.classTeacherId === teacherId && grade !== undefined && staffingFor(grade, ctx).mode === 'classTeacherAll';
+    return cls?.classTeacherId === teacherId && grade !== undefined && staffingFor(grade, ctx).mode !== 'subjectTeachers';
   });
 }
 
