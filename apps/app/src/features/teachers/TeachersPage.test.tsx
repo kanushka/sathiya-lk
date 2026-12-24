@@ -9,6 +9,7 @@ import { ApiError, call } from '../../lib/callable';
 import { pickOption } from '../../test/pickOption';
 import { installMatchMedia } from '../../test/matchMedia';
 import { renderWithSchool } from '../../test/renderWithSchool';
+import { openRowMenu, rowAction } from '../../test/rowAction';
 import * as api from './api';
 import { TeachersPage } from './TeachersPage';
 
@@ -32,6 +33,8 @@ beforeEach(() => {
 const unused = { ...ctx, classes: ctx.classes.map(({ classTeacherId: _, ...c }) => c) };
 
 const render = () => renderWithSchool(<TeachersPage />, { ctx, entries });
+
+const menuLabels = () => screen.getAllByRole('menuitem').map((i) => i.textContent);
 
 describe('teachers page from an empty-state link', () => {
   it('opens Add teacher when the URL has ?new=1', () => {
@@ -196,7 +199,7 @@ describe('teachers page', () => {
     const withMin = { ...ctx, teachers: ctx.teachers.map((x, i) => (x.id === T.perera ? { ...x, minPerWeek: 12 } : x)) };
     renderWithSchool(<TeachersPage />, { ctx: withMin, entries });
     const row = screen.getByText('Mrs. N. Perera').closest('tr')!;
-    await user.click(within(row).getByRole('button', { name: 'Edit' }));
+    await rowAction(user, row, 'Edit');
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByLabelText('Min periods / week (optional)')).toHaveValue(12);
     await user.clear(within(dialog).getByLabelText('Min periods / week (optional)'));
@@ -211,7 +214,7 @@ describe('teachers page', () => {
     vi.mocked(api.updateTeacher).mockResolvedValue(undefined);
     render();
     const row = screen.getByText('Mrs. N. Perera').closest('tr')!;
-    await user.click(within(row).getByRole('button', { name: 'Edit' }));
+    await rowAction(user, row, 'Edit');
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByLabelText('Staff ID')).toBeDisabled();
     await user.clear(within(dialog).getByLabelText('Max periods / day'));
@@ -229,7 +232,7 @@ describe('teachers page', () => {
     const ct = ctx.classes.filter((c) => c.classTeacherId === used.id).length;
     render();
     const row = screen.getByText(used.staffId).closest('tr')!;
-    await user.click(within(row).getByRole('button', { name: 'Delete' }));
+    await rowAction(user, row, 'Delete');
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('Still in use. Clear these first:')).toBeInTheDocument();
     expect(within(dialog).getByText(`Timetable: ${slots} slot${slots === 1 ? '' : 's'}`)).toBeInTheDocument();
@@ -246,7 +249,7 @@ describe('teachers page', () => {
       { id: 'y2026', label: '2026', status: 'draft' as const },
     ];
     renderWithSchool(<TeachersPage />, { ctx: unused, entries, years, yearId: 'y2025' });
-    await user.click(within(screen.getByText(used.staffId).closest('tr')!).getByRole('button', { name: 'Delete' }));
+    await rowAction(user, screen.getByText(used.staffId).closest('tr')!, 'Delete');
     expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' })).toBeInTheDocument();
   });
 
@@ -255,7 +258,7 @@ describe('teachers page', () => {
     vi.mocked(call).mockResolvedValue({ deleted: false, usedIn: 12 });
     renderWithSchool(<TeachersPage />, { ctx: unused, entries: [] });
     const row = screen.getByText('Mrs. N. Perera').closest('tr')!;
-    await user.click(within(row).getByRole('button', { name: 'Delete' }));
+    await rowAction(user, row, 'Delete');
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
     expect(await screen.findByText(/Used in 12 slots/)).toBeInTheDocument();
     expect(call).toHaveBeenCalledWith('deleteSetupItem', { schoolId: 'siripura', kind: 'teacher', id: expect.any(String) });
@@ -266,7 +269,7 @@ describe('teachers page', () => {
     vi.mocked(call).mockRejectedValue(new ApiError('in-use', 'in use', { usedIn: 3 }));
     renderWithSchool(<TeachersPage />, { ctx: unused, entries: [] });
     const row = screen.getByText('Mrs. N. Perera').closest('tr')!;
-    await user.click(within(row).getByRole('button', { name: 'Delete' }));
+    await rowAction(user, row, 'Delete');
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
     expect(await screen.findByText(/Used in 3 slots/)).toBeInTheDocument();
   });
@@ -276,7 +279,7 @@ describe('teachers page', () => {
     vi.mocked(call).mockRejectedValue(new ApiError('school-disabled', 'School is suspended'));
     renderWithSchool(<TeachersPage />, { ctx: unused, entries: [] });
     const row = screen.getByText('Mrs. N. Perera').closest('tr')!;
-    await user.click(within(row).getByRole('button', { name: 'Delete' }));
+    await rowAction(user, row, 'Delete');
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
     expect(await screen.findByText("This school is suspended, so changes can't be saved.")).toBeInTheDocument();
   });
@@ -286,7 +289,7 @@ describe('teachers page', () => {
     vi.mocked(api.updateTeacher).mockResolvedValue(undefined);
     renderWithSchool(<TeachersPage />, { ctx: { ...ctx, school: { ...ctx.school, staffPrefix: 'XYZ' } }, entries });
     const row = screen.getByText('Mrs. N. Perera').closest('tr')!;
-    await user.click(within(row).getByRole('button', { name: 'Edit' }));
+    await rowAction(user, row, 'Edit');
     const dialog = screen.getByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: 'Save teacher' }));
     await waitFor(() => expect(api.updateTeacher).toHaveBeenCalled());
@@ -354,7 +357,7 @@ describe('teachers page', () => {
     const perera = legacy.teachers.find((t) => t.staffId === 'SCC024')!;
     renderWithSchool(<TeachersPage />, { ctx: legacy, entries });
     const row = screen.getByText('Mrs. N. Perera').closest('tr')!;
-    await user.click(within(row).getByRole('button', { name: 'Edit' }));
+    await rowAction(user, row, 'Edit');
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByRole('combobox', { name: /^Title/ })).toHaveTextContent('Mrs.');
     expect(within(dialog).getByLabelText('Name in English')).toHaveValue('N. Perera');
@@ -368,7 +371,7 @@ describe('teachers page', () => {
     vi.mocked(api.updateTeacher).mockResolvedValue(undefined);
     render();
     const row = screen.getByText('Mrs. N. Perera').closest('tr')!;
-    await user.click(within(row).getByRole('button', { name: 'Edit' }));
+    await rowAction(user, row, 'Edit');
     const dialog = screen.getByRole('dialog');
     await pickOption(user, within(dialog).getByRole('combobox', { name: /^Title/ }), '—');
     await user.click(within(dialog).getByRole('button', { name: 'Save teacher' }));
@@ -388,7 +391,7 @@ describe('teachers page', () => {
     const user = userEvent.setup();
     render();
     const row = screen.getByText('Mrs. N. Perera').closest('tr')!;
-    await user.click(within(row).getByRole('button', { name: 'Edit' }));
+    await rowAction(user, row, 'Edit');
     const dialog = screen.getByRole('dialog');
     flags.readOnly = true;
     fireEvent.change(within(dialog).getByRole('textbox', { name: 'Name in English' }), { target: { value: 'Mrs. N. Perera ' } });
@@ -559,7 +562,8 @@ describe('teacher accounts', () => {
     expect(await screen.findByText('That account is already linked to another teacher in this school.')).toBeInTheDocument();
   });
 
-  it('shows Cancel link and the expiry only while a personal link is live', () => {
+  it('shows Cancel link and the expiry only while a personal link is live', async () => {
+    const user = userEvent.setup();
     const live = Date.now() + 86_400_000;
     const withLinks = {
       ...linkedCtx,
@@ -568,18 +572,23 @@ describe('teacher accounts', () => {
       ),
     };
     renderWithSchool(<TeachersPage />, { ctx: withLinks, entries });
-    expect(within(rowOf('SCC011')).getByRole('button', { name: 'Cancel link' })).toBeInTheDocument();
+    await openRowMenu(user, rowOf('SCC011'));
+    expect(menuLabels()).toEqual(['Edit', 'Personal link', 'Cancel link', 'Transferred', 'Delete']);
+    await user.keyboard('{Escape}');
     expect(within(rowOf('SCC011')).getByRole('img', { name: /Personal link until/ })).toBeInTheDocument();
-    expect(within(rowOf('SCC031')).queryByRole('button', { name: 'Cancel link' })).not.toBeInTheDocument();
+    await openRowMenu(user, rowOf('SCC031'));
+    expect(menuLabels()).toEqual(['Edit', 'Personal link', 'Transferred', 'Delete']);
+    await user.keyboard('{Escape}');
     expect(within(rowOf('SCC031')).queryByRole('img', { name: /Personal link until/ })).not.toBeInTheDocument();
-    expect(within(rowOf('SCC003')).queryByRole('button', { name: 'Cancel link' })).not.toBeInTheDocument();
+    await openRowMenu(user, rowOf('SCC003'));
+    expect(menuLabels()).not.toContain('Cancel link');
   });
 
   it('warns an admin unlinking their own record that they will be signed out', async () => {
     const self = { ...ctx, teachers: ctx.teachers.map((t) => (t.id === perera.id ? { ...t, uid: 'test-user' } : t)) };
     const user = userEvent.setup();
     renderWithSchool(<TeachersPage />, { ctx: self, entries, claims: { schools: { siripura: { r: 'a', t: perera.id } } } });
-    await user.click(within(rowOf('SCC024')).getByRole('button', { name: 'Unlink' }));
+    await rowAction(user, rowOf('SCC024'), 'Unlink');
     expect(within(screen.getByRole('dialog')).getByText(/This is your own record\. You will be signed out/)).toBeInTheDocument();
   });
 
@@ -589,7 +598,7 @@ describe('teacher accounts', () => {
     const self = { ...ctx, teachers: ctx.teachers.map((t) => (t.id === perera.id ? { ...t, uid: 'test-user' } : t)) };
     const user = userEvent.setup();
     renderWithSchool(<TeachersPage />, { ctx: self, entries, signOut, claims: { schools: { siripura: { r: 'a', t: perera.id } } } });
-    await user.click(within(rowOf('SCC024')).getByRole('button', { name: 'Unlink' }));
+    await rowAction(user, rowOf('SCC024'), 'Unlink');
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Unlink' }));
     expect(api.unlinkTeacher).toHaveBeenCalledWith('siripura', perera.id);
     await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1));
@@ -600,7 +609,7 @@ describe('teacher accounts', () => {
     const signOut = vi.fn(async () => undefined);
     const user = userEvent.setup();
     renderWithSchool(<TeachersPage />, { ctx: linkedCtx, entries, signOut });
-    await user.click(within(rowOf('SCC024')).getByRole('button', { name: 'Unlink' }));
+    await rowAction(user, rowOf('SCC024'), 'Unlink');
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Unlink' }));
     await waitFor(() => expect(api.unlinkTeacher).toHaveBeenCalled());
     expect(signOut).not.toHaveBeenCalled();
@@ -612,7 +621,7 @@ describe('teacher accounts', () => {
     const self = { ...unused, teachers: unused.teachers.map((t) => (t.id === perera.id ? { ...t, uid: 'test-user' } : t)) };
     const user = userEvent.setup();
     renderWithSchool(<TeachersPage />, { ctx: self, entries: [], signOut, claims: { schools: { siripura: { r: 'a', t: perera.id } } } });
-    await user.click(within(rowOf('SCC024')).getByRole('button', { name: 'Delete' }));
+    await rowAction(user, rowOf('SCC024'), 'Delete');
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText(/This is your own record\. You will be signed out/)).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
@@ -624,7 +633,7 @@ describe('teacher accounts', () => {
     const signOut = vi.fn(async () => undefined);
     const user = userEvent.setup();
     renderWithSchool(<TeachersPage />, { ctx: unused, entries: [], signOut });
-    await user.click(within(rowOf('SCC024')).getByRole('button', { name: 'Delete' }));
+    await rowAction(user, rowOf('SCC024'), 'Delete');
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).queryByText(/signed out/)).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
@@ -635,7 +644,7 @@ describe('teacher accounts', () => {
   it('does not warn about signing out when unlinking someone else', async () => {
     const user = userEvent.setup();
     renderLinked();
-    await user.click(within(rowOf('SCC024')).getByRole('button', { name: 'Unlink' }));
+    await rowAction(user, rowOf('SCC024'), 'Unlink');
     expect(within(screen.getByRole('dialog')).queryByText(/signed out/)).not.toBeInTheDocument();
   });
 
@@ -644,8 +653,8 @@ describe('teacher accounts', () => {
     vi.mocked(api.createTeacherLink).mockImplementation(() => new Promise((r) => (finish = r)));
     const user = userEvent.setup();
     renderLinked();
-    await user.click(within(rowOf('SCC011')).getByRole('button', { name: 'Personal link' }));
-    await user.click(within(rowOf('SCC024')).getByRole('button', { name: 'Edit' }));
+    await rowAction(user, rowOf('SCC011'), 'Personal link');
+    await rowAction(user, rowOf('SCC024'), 'Edit');
     const edit = screen.getByRole('dialog', { name: 'Edit teacher' });
     await act(async () => finish({ token: 'tokP', expiresAt: Date.now() + 1000 }));
     expect(await screen.findByText(/personal link for Mr\. R\. Silva was made while another window was open/)).toBeInTheDocument();
@@ -658,7 +667,7 @@ describe('teacher accounts', () => {
     vi.mocked(api.cancelTeacherLink).mockResolvedValue(undefined);
     const user = userEvent.setup();
     renderLinked();
-    await user.click(within(rowOf('SCC011')).getByRole('button', { name: 'Personal link' }));
+    await rowAction(user, rowOf('SCC011'), 'Personal link');
     expect(api.createTeacherLink).toHaveBeenCalledWith('siripura', silva.id);
     const dialog = await screen.findByRole('dialog', { name: 'Personal link for Mr. R. Silva' });
     expect(within(dialog).getByText(`${window.location.origin}/join/t/tokP`)).toBeInTheDocument();
@@ -669,7 +678,7 @@ describe('teacher accounts', () => {
       ctx: { ...linkedCtx, teachers: linkedCtx.teachers.map((t) => (t.id === silva.id ? { ...t, inviteExpiresAt: Date.now() + 1000_000 } : t)) },
       entries,
     });
-    await user.click(within(rowOf('SCC011')).getByRole('button', { name: 'Cancel link' }));
+    await rowAction(user, rowOf('SCC011'), 'Cancel link');
     expect(api.cancelTeacherLink).toHaveBeenCalledWith('siripura', silva.id);
     expect(await screen.findByText('Personal link cancelled')).toBeInTheDocument();
   });
@@ -679,8 +688,10 @@ describe('teacher accounts', () => {
     const user = userEvent.setup();
     renderLinked();
     const row = rowOf('SCC024');
-    expect(within(row).queryByRole('button', { name: 'Personal link' })).not.toBeInTheDocument();
-    await user.click(within(row).getByRole('button', { name: 'Unlink' }));
+    await openRowMenu(user, row);
+    expect(menuLabels()).toEqual(['Edit', 'Unlink', 'Transferred', 'Delete']);
+    await user.keyboard('{Escape}');
+    await rowAction(user, row, 'Unlink');
     expect(api.unlinkTeacher).not.toHaveBeenCalled();
     const dialog = screen.getByRole('dialog', { name: 'Unlink Mrs. N. Perera?' });
     await user.click(within(dialog).getByRole('button', { name: 'Unlink' }));
@@ -696,7 +707,7 @@ describe('teacher accounts', () => {
     const user = userEvent.setup();
     renderLinked();
     expect(screen.queryByRole('button', { name: /slip/i })).not.toBeInTheDocument();
-    await user.click(within(rowOf('SCC011')).getByRole('button', { name: 'Edit' }));
+    await rowAction(user, rowOf('SCC011'), 'Edit');
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).queryByText(/password|slip/i)).not.toBeInTheDocument();
   });
@@ -742,27 +753,27 @@ describe('teachers page while the school is pending review', () => {
     expect(create).toHaveAccessibleDescription("Available after Sathiya approves your school. Teachers can't join yet.");
   });
 
-  it('disables personal link actions with a note', () => {
+  it('disables personal links in the row menu and explains why on the page', async () => {
+    const user = userEvent.setup();
     renderWithSchool(<TeachersPage />, { ctx: pending, entries });
-    const links = screen.getAllByRole('button', { name: 'Personal link' });
-    expect(links.length).toBeGreaterThan(0);
-    for (const b of links) {
-      expect(b).toBeDisabled();
-      expect(b).toHaveAccessibleDescription('Personal links are available after Sathiya approves your school.');
-    }
+    expect(screen.getByText('Personal links are available after Sathiya approves your school.')).toBeInTheDocument();
+    await user.click(screen.getAllByRole('button', { name: /^More actions for / })[0]!);
+    expect(screen.getByRole('menuitem', { name: 'Personal link' })).toBeDisabled();
   });
 
-  it('keeps editing teachers available', () => {
+  it('keeps editing teachers available', async () => {
+    const user = userEvent.setup();
     renderWithSchool(<TeachersPage />, { ctx: pending, entries });
     expect(screen.getByRole('button', { name: '+ Add teacher' })).toBeEnabled();
-    expect(screen.getAllByRole('button', { name: 'Edit' })[0]).toBeEnabled();
+    await user.click(screen.getAllByRole('button', { name: /^More actions for / })[0]!);
+    expect(screen.getByRole('menuitem', { name: 'Edit' })).toBeEnabled();
   });
 
   it('maps a school-pending error from a personal link to the approval message', async () => {
     vi.mocked(api.createTeacherLink).mockRejectedValue(new ApiError('school-pending', 'raw'));
     const user = userEvent.setup();
     render();
-    await user.click(screen.getAllByRole('button', { name: 'Personal link' })[0]!);
+    await rowAction(user, screen.getAllByRole('row').find((r) => within(r).queryByRole('button', { name: /^More actions for / }))!, 'Personal link');
     expect(await screen.findByText('Available after Sathiya approves your school.')).toBeInTheDocument();
   });
 });

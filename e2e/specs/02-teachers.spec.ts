@@ -23,7 +23,8 @@ test('admin adds a teacher, who shows as not linked', async ({ page }) => {
 
   const row = page.getByRole('row', { name: /SCC059 Mrs\. E\. Tester/ });
   await expect(row).toContainText('Not linked');
-  await expect(row.getByRole('button', { name: 'Personal link' })).toBeVisible();
+  await row.getByRole('button', { name: 'More actions for Mrs. E. Tester' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Personal link' })).toBeVisible();
 });
 
 test('members list shows the admin name and email in their own columns', async ({ page }) => {

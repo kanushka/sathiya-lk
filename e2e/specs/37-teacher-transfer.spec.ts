@@ -49,7 +49,8 @@ test('admin adds a replacement, transfers a teacher, closes a gap and publishes'
   await expect(row('H. Jayasuriya')).toContainText('SCC005');
   await expect(page.getByRole('button', { name: 'Move staff IDs up' })).toHaveCount(0);
 
-  await row('N. Perera').getByRole('button', { name: 'Transferred' }).click();
+  await row('N. Perera').getByRole('button', { name: /^More actions for / }).click();
+  await page.getByRole('menuitem', { name: 'Transferred' }).click();
   const dialog = page.getByRole('dialog', { name: 'Mrs. N. Perera is leaving' });
   await expect(dialog.getByText('Who takes the 2 lessons and class 6B?')).toBeVisible();
   await shot(page, 'teacher-transfer');
@@ -71,7 +72,8 @@ test('admin adds a replacement, transfers a teacher, closes a gap and publishes'
   await expect(row('H. Jayasuriya')).toContainText('6B');
   expect(await school.staffIds()).toEqual({ 'S. Wickramasinghe': 'SCC001', 'S. Kumara': 'SCC002', 'A. Rizan': 'SCC003', 'H. Jayasuriya': 'SCC004' });
 
-  await row('S. Wickramasinghe').getByRole('button', { name: 'Transferred' }).click();
+  await row('S. Wickramasinghe').getByRole('button', { name: /^More actions for / }).click();
+  await page.getByRole('menuitem', { name: 'Transferred' }).click();
   const second = page.getByRole('dialog', { name: 'Mrs. S. Wickramasinghe is leaving' });
   await second.getByText('Move staff IDs up').click();
   await second.getByRole('button', { name: 'Remove teacher' }).click();

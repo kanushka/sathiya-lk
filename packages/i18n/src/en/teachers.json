@@ -5,6 +5,7 @@
     "add": "+ Add teacher",
     "edit": "Edit",
     "delete": "Delete",
+    "moreFor": "More actions for {{name}}",
     "empty": "No teachers yet",
     "emptyBody": "Add your first teacher. They can join later with an invite link.",
     "noMatch": "No teachers match your search",

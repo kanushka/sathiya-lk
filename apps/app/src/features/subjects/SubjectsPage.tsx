@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useSchool, useYear } from '../../app/SchoolProvider';
 import { matchesQuery } from '../../lib/search';
 import { useReadOnly } from '../../ui/AdminLayout';
+import { ActionMenu } from '../../ui/ActionMenu';
 import { Badge } from '../../ui/Badge';
 import { Button, focusRingClass } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
@@ -298,9 +299,14 @@ export function SubjectsPage() {
                 </Td>
                 {!readOnly && (
                   <Td>
-                    <Button size="sm" variant="ghost" onClick={() => setDialog({ kind: 'delete', subject: s })}>
-                      {t('page.delete')}
-                    </Button>
+                    <ActionMenu
+                      variant="ghost"
+                      label={t('page.moreFor', { name: pickName(s, lang) })}
+                      items={[
+                        { key: 'edit', label: t('page.edit'), icon: 'edit', onSelect: () => setDialog({ kind: 'edit', subject: s }) },
+                        { key: 'delete', label: t('page.delete'), icon: 'trash', tone: 'danger', onSelect: () => setDialog({ kind: 'delete', subject: s }) },
+                      ]}
+                    />
                   </Td>
                 )}
               </Tr>
