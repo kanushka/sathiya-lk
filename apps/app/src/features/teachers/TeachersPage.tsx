@@ -32,12 +32,16 @@ import { useJoinRequests } from './useJoinRequests';
 import { personalJoinUrl } from './links';
 import { TeacherModal } from './TeacherModal';
 import { TeachersPhoneList } from './TeachersPhoneList';
+import { MoveStaffIdsModal, StaffIdGaps } from './MoveStaffIds';
+import { TransferModal } from './TransferModal';
 import { matchesQuery } from '../../lib/search';
 
 type Dialog =
   | { kind: 'edit'; teacher?: Teacher }
   | { kind: 'import' }
   | { kind: 'delete'; teacher: Teacher }
+  | { kind: 'transfer'; teacher: Teacher }
+  | { kind: 'moveIds' }
   | { kind: 'personalLink'; teacher: Teacher; url: string; expiresAt: number }
   | { kind: 'unlink'; teacher: Teacher }
   | null;
@@ -55,6 +59,7 @@ export function TeachersPage() {
   const latestYearId = [...years].sort((a, b) => b.label.localeCompare(a.label, 'en', { numeric: true }))[0]?.id;
   const readOnly = useReadOnly();
   const isPhone = useMediaQuery(PHONE_QUERY);
+  const published = years.some((y) => y.id === school.activeYearId && y.status === 'published');
   const pending = useSchoolPending();
   const toast = useToast();
   const { user, signOut } = useAuth();
@@ -189,6 +194,7 @@ export function TeachersPage() {
           void cancelLink(x);
         },
       });
+    items.push({ key: 'transfer', label: t('transfer.action'), icon: 'transfer', onSelect: () => setDialog({ kind: 'transfer', teacher: x }) });
     items.push({ key: 'delete', label: t('phone.deleteTeacher'), icon: 'trash', tone: 'danger', onSelect: () => setDialog({ kind: 'delete', teacher: x }) });
     return <ActionMenu variant="ghost" label={t('phone.moreTeacher')} items={items} />;
   };
@@ -228,6 +234,8 @@ export function TeachersPage() {
           <PendingNote id="personal-links-locked" text={t('shell:review.personalLinks')} />
         </div>
       )}
+
+      {!readOnly && teachersReady && <StaffIdGaps school={school} teachers={teachers} onOpen={() => setDialog({ kind: 'moveIds' })} />}
 
       {state.loading ? (
         <LoadingState />
@@ -319,6 +327,7 @@ export function TeachersPage() {
                           )}
                         </>
                       )}
+                      <IconButton icon="transfer" size="sm" label={t('transfer.action')} onClick={() => setDialog({ kind: 'transfer', teacher: x })} />
                       <IconButton icon="trash" size="sm" label={t('page.delete')} className="hover:!bg-danger-soft hover:!text-danger" onClick={() => setDialog({ kind: 'delete', teacher: x })} />
                     </div>
                   </Td>
@@ -351,12 +360,27 @@ export function TeachersPage() {
       {dialog?.kind === 'unlink' && (
         <UnlinkModal name={teacherDisplayName(dialog.teacher, lang)} self={isSelf(dialog.teacher)} onConfirm={() => unlink(dialog.teacher)} onClose={() => setDialog(null)} />
       )}
+      {dialog?.kind === 'transfer' && (
+        <TransferModal
+          ctx={state}
+          entries={entries}
+          teacher={dialog.teacher}
+          self={isSelf(dialog.teacher)}
+          published={published}
+          onRemoved={() => {
+            if (isSelf(dialog.teacher)) void signOut().catch(() => undefined);
+          }}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === 'moveIds' && <MoveStaffIdsModal school={school} teachers={teachers} published={published} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'delete' && (
         <DeleteSetupModal
           schoolId={school.id}
           kind="teacher"
           id={dialog.teacher.id}
           name={teacherDisplayName(dialog.teacher, lang)}
+          instead={{ hint: t('transfer.insteadOfDelete'), label: t('transfer.action'), onSelect: () => setDialog({ kind: 'transfer', teacher: dialog.teacher }) }}
           knownUses={setupUses('teacher', dialog.teacher.id, state, yearId === latestYearId ? entries : [])}
           {...(isSelf(dialog.teacher) && {
             body: (

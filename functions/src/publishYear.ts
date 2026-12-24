@@ -31,9 +31,9 @@ export const publishYear = onCall(callOpts, async (req): Promise<PublishYearRes>
   assertNotApplying(yearSnap);
   const year = { ...(yearSnap.data() as Omit<Year, 'id'>), id: yid };
 
-  const [ctx, entries, oldClasses, oldTeachers] = await Promise.all([
-    loadContext(sid),
-    loadEntries(sid, yid),
+  const [[ctx, entries], oldClasses, oldTeachers] = await Promise.all([
+    // One consistent read, so a teacher transfer saved meanwhile is seen whole or not at all.
+    db.runTransaction((tx) => Promise.all([loadContext(sid, tx), loadEntries(sid, yid, tx)]), { readOnly: true }),
     db.collection(paths.publishedClasses(sid, yid)).listDocuments(),
     db.collection(paths.publishedTeachers(sid, yid)).listDocuments(),
   ]);

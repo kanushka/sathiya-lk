@@ -20,6 +20,8 @@ export { deleteSetupItem } from './deleteSetupItem';
 export { saveTemplate } from './saveTemplate';
 export { setClassTeachers } from './setClassTeachers';
 export { setClassTemplate } from './setClassTemplate';
+export { transferTeacher } from './transferTeacher';
+export { moveStaffIdsUp } from './moveStaffIdsUp';
 export { publishYear } from './publishYear';
 export { reportSchool } from './reportSchool';
 export { sendAuthEmail } from './sendAuthEmail';

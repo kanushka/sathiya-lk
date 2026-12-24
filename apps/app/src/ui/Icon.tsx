@@ -173,6 +173,12 @@ const shapes = {
       <path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" />
     </>
   ),
+  transfer: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M3 20c1-3.5 3.3-5 6-5 1.4 0 2.6.3 3.6 1M14 12h7l-2.5-2.5M21 12l-2.5 2.5" />
+    </>
+  ),
   flag: <path d="M5 21V4M5 4h12l-2.5 4L17 12H5" />,
   chart: <path d="M3 20h18M6 20v-8M11 20V5M16 20v-11" />,
   document: <path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6" />,

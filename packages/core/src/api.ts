@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 
+import type { ClassHandover, HandoverSummary } from './handover';
+import type { StaffIdMove } from './staffIds';
 import type { ClassTeacherChange, ClassTeacherSummary } from './classTeacher';
 import type { ClassTemplateSummary } from './classTemplate';
 import type { MoeSchool } from './moe';
@@ -36,6 +38,8 @@ export const callables = {
   saveTemplate: 'saveTemplate',
   setClassTeachers: 'setClassTeachers',
   setClassTemplate: 'setClassTemplate',
+  transferTeacher: 'transferTeacher',
+  moveStaffIdsUp: 'moveStaffIdsUp',
   saveReliefDay: 'saveReliefDay',
   lookupCensus: 'lookupCensus',
   reviewSchool: 'reviewSchool',
@@ -86,6 +90,19 @@ export interface SetClassTeachersReq { schoolId: string; changes: ClassTeacherCh
 export type SetClassTeachersRes = ClassTeacherSummary;
 export interface SetClassTemplateReq { schoolId: string; classIds: string[]; templateId: string; dryRun?: boolean; checked?: string }
 export interface SetClassTemplateRes extends ClassTemplateSummary { checked: string }
+/** toTeacherId null leaves the lessons without a teacher. checked is the value from the dry run the admin saw. */
+export interface TransferTeacherReq { schoolId: string; teacherId: string; toTeacherId: string | null; moveIds: boolean; dryRun?: boolean; checked?: string }
+export interface TransferYear extends HandoverSummary { yearId: string; label: string }
+export interface TransferTeacherRes {
+  /** The latest year first, then the published year when it is a different one. */
+  years: TransferYear[];
+  classes: ClassHandover[];
+  /** What moving the staff IDs up changes; null when the leaver's ID has an old prefix. */
+  staffIds: StaffIdMove[] | null;
+  checked: string;
+}
+export interface MoveStaffIdsUpReq { schoolId: string; dryRun?: boolean; checked?: string }
+export interface MoveStaffIdsUpRes { staffIds: StaffIdMove[]; checked: string }
 export interface ReportSchoolReq { schoolId: string; reason: ReportReason; details?: string; email?: string }
 export interface ReportSchoolRes { ok: true }
 export interface SendAuthEmailReq { kind: AuthEmailKind; email?: string; lang: Lang; continuePath?: string }
@@ -152,6 +169,8 @@ interface CallableMap {
   saveTemplate: { req: SaveTemplateReq; res: SaveTemplateRes };
   setClassTeachers: { req: SetClassTeachersReq; res: SetClassTeachersRes };
   setClassTemplate: { req: SetClassTemplateReq; res: SetClassTemplateRes };
+  transferTeacher: { req: TransferTeacherReq; res: TransferTeacherRes };
+  moveStaffIdsUp: { req: MoveStaffIdsUpReq; res: MoveStaffIdsUpRes };
   saveReliefDay: { req: SaveReliefDayReq; res: SaveReliefDayRes };
   lookupCensus: { req: LookupCensusReq; res: LookupCensusRes };
   reviewSchool: { req: ReviewSchoolReq; res: ReviewSchoolRes };

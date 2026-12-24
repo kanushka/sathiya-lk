@@ -20,3 +20,10 @@ export function accountActionError(err: unknown, t: TFunction): string {
       return t('teachers:page.actionFailed');
   }
 }
+
+export function transferError(err: unknown, t: TFunction): string {
+  const { code } = toApiError(err);
+  if (code === 'stale') return t('teachers:transfer.stale');
+  if (code === 'busy') return t('teachers:transfer.yearBusy');
+  return accountActionError(err, t);
+}
