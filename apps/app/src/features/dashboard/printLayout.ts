@@ -36,7 +36,7 @@ const PAGE_COLUMNS_WIDTH = 832;
 const LONG_HEAD = 15;
 
 const CLASSES_PER_PAGE = 6;
-const CLASSES_WIDTH = 816;
+const GRADE_PAGE_WIDTH = 970;
 const CLASS_WIDTH_MAX = 408;
 
 const COMPLEX = /[^\u0000-\u024f\u2000-\u206f]/;
@@ -121,11 +121,13 @@ export function printLayout(sheet: TimetableSheet): PrintLayout | undefined {
 
   const teacherSheet = print.daysPerPage === 1;
   const pages = columnPages(sheet, titleCols, teacherSheet ? TEACHERS_PER_PAGE : CLASSES_PER_PAGE);
+  const titleWidths = columns.slice(0, titleCols).map((w) => w * PIXELS_PER_UNIT);
+  const classesWidth = GRADE_PAGE_WIDTH - sum(titleWidths);
   const widths = [
-    ...columns.slice(0, titleCols).map((w) => w * PIXELS_PER_UNIT),
+    ...titleWidths,
     ...(teacherSheet
       ? teacherWidths(pages, (col) => Math.max(0, ...rows.slice(1, titleRows).map((r) => r[col]?.text.length ?? 0)))
-      : pages.flatMap((cols) => cols.map(() => Math.min(CLASS_WIDTH_MAX, Math.floor(CLASSES_WIDTH / cols.length))))),
+      : pages.flatMap((cols) => cols.map(() => Math.min(CLASS_WIDTH_MAX, Math.floor(classesWidth / cols.length))))),
   ];
 
   const need = (row: (SheetCell | null)[], size: number) =>

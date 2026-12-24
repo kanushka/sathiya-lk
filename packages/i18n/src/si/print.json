@@ -46,6 +46,7 @@
   },
   "zonal": {
     "day": "දිනය",
+    "time": "වේලාව",
     "free": "-",
     "teacherListSheet": "ගුරුවරු",
     "teacherSheet": "ගුරු කාලසටහන්",

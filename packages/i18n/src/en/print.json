@@ -46,6 +46,7 @@
   },
   "zonal": {
     "day": "Day",
+    "time": "Time",
     "free": "-",
     "teacherListSheet": "Teachers",
     "teacherSheet": "Teacher timetables",

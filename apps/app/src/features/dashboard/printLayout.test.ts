@@ -9,12 +9,14 @@ const AVAILABLE_WIDTH = 741;
 const cell = (text: string, kind: SheetCell['kind'] = 'lesson'): SheetCell => ({ text, kind });
 const sum = (n: number[]) => n.reduce((a, b) => a + b, 0);
 
-function week(columns: number, lesson: string, periods = 8): (SheetCell | null)[][] {
+function week(columns: number, lesson: string, periods = 8, times = false): (SheetCell | null)[][] {
   return Array.from({ length: 5 }, (_, d) =>
     Array.from({ length: periods + 1 }, (_, i): (SheetCell | null)[] => {
       const day: SheetCell | null = i === 0 ? { text: `Day ${d}`, kind: 'period', rowSpan: periods + 1 } : null;
+      const time = times ? [cell('07:45–08:25', 'period')] : [];
+      if (i === 4 && times) return [day, cell('', 'band'), cell('10:15–10:45', 'band'), { text: 'Interval', kind: 'band', span: columns }, ...Array<null>(columns - 1).fill(null)];
       if (i === 4) return [day, { text: 'Interval', kind: 'band', span: columns + 1 }, ...Array<null>(columns).fill(null)];
-      return [day, cell(String(i < 4 ? i + 1 : i), 'period'), ...Array.from({ length: columns }, () => cell(lesson))];
+      return [day, cell(String(i < 4 ? i + 1 : i), 'period'), ...time, ...Array.from({ length: columns }, () => cell(lesson))];
     }),
   ).flat();
 }
@@ -24,9 +26,9 @@ const head = (label: string, columns: number, text: string): (SheetCell | null)[
 function gradeSheet(classes: number, lesson: string): TimetableSheet {
   return {
     name: 'Grade',
-    rows: [[cell('Title', 'title')], head('Day', classes, '6A\nAGP'), ...week(classes, lesson)],
-    columns: [14, 8, ...Array<number>(classes).fill(20)],
-    print: { titleRows: 2, titleCols: 2, orientation: 'landscape', daysPerPage: 2 },
+    rows: [[cell('Title', 'title')], [cell('Day', 'head'), cell('Period', 'head'), cell('Time', 'head'), ...Array.from({ length: classes }, () => cell('6A\nAGP', 'head'))], ...week(classes, lesson, 8, true)],
+    columns: [12, 8, 13, ...Array<number>(classes).fill(20)],
+    print: { titleRows: 2, titleCols: 3, orientation: 'landscape', daysPerPage: 2 },
   };
 }
 
@@ -65,7 +67,7 @@ describe('printLayout for grade sheets', () => {
   });
 
   it('moves classes past the sixth to another page', () => {
-    expect(printLayout(gradeSheet(8, 'Maths'))!.columnBreaks).toEqual([8]);
+    expect(printLayout(gradeSheet(8, 'Maths'))!.columnBreaks).toEqual([9]);
   });
 
   it('uses smaller text only when the lessons need it', () => {
