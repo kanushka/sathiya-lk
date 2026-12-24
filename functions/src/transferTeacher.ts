@@ -60,7 +60,7 @@ export const transferTeacher = onCall(callOpts, async (req): Promise<TransferTea
 
     const removeTeacher = await readTeacherRemoval(tx, sid, from);
     const moveStaffIds = await readStaffIdMoves(tx, sid, (moveIds && result.staffIds) || []);
-    // Last, after every check and read, so a refused transfer signs nobody out.
+    // After every check, so a refusal here signs nobody out. If the commit then fails, or its retry is refused, the leaver only has to sign in again.
     await revokeTeacherSessions(sid, from);
 
     for (const c of result.classes) tx.update(db.doc(`${paths.classes(sid)}/${c.classId}`), { classTeacherId: c.teacherId ?? FieldValue.delete() });
