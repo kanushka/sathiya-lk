@@ -1,6 +1,6 @@
 # Security tooling
 
-What runs on this repository, and the GitHub settings and app installs a maintainer must turn on by hand.
+What runs on this repository. The GitHub settings and app installs a maintainer turns on by hand are in [issue 159](https://github.com/kanushka/sathiya-lk/issues/159).
 
 ## What runs
 
@@ -22,34 +22,3 @@ Trivy has no checks for `firebase.json`, `*.rules` or GitHub workflows; the Code
 All workflow actions are pinned by commit SHA with a version comment. Dependabot bumps the SHA and the comment together.
 
 Dependabot ignores `@types/node` majors because CI runs Node 22 (`.nvmrc`). pnpm itself is pinned to 9 in the workflows, not by Dependabot.
-
-## Maintainer checklist
-
-These need repo admin rights; they can't be done from a PR.
-
-### Settings → Code security
-
-- [ ] **Dependency graph**: on (default for public repos).
-- [ ] **Dependabot alerts**: on.
-- [ ] **Dependabot security updates**: on.
-- [ ] **Grouped security updates**: on.
-- [ ] **Secret scanning**: on.
-- [ ] **Push protection**: on.
-- [ ] **Private vulnerability reporting**: on (`SECURITY.md` links to it).
-- [ ] **Code scanning**: leave **CodeQL default setup off**; the advanced `codeql.yml` workflow replaces it and the two conflict.
-
-### Apps
-
-- [ ] Install the **CodeRabbit** GitHub App (free for public repos): https://github.com/apps/coderabbitai → **Configure** → **Only select repositories** → `sathiya-lk`. Sign in at https://app.coderabbit.ai with GitHub once to activate it. It reads `.coderabbit.yaml` from the PR's base branch, so it applies after this PR merges.
-
-### Branch protection / rulesets for `main`
-
-- [ ] Keep `ci-fast`, `ci-emulators`, `ci-e2e` as required checks (names unchanged).
-- [ ] Optional: add `analyze (javascript-typescript)` (CodeQL) as a required check.
-- [ ] Optional: under **Code scanning** in the ruleset, block merges on CodeQL alerts of severity High or above.
-- [ ] Don't make `trivy-fs` required while it's report-only.
-
-### After the first runs on `main`
-
-- [ ] **Security → Code scanning**: triage the Trivy and CodeQL alerts (dismiss false positives with a reason).
-- [ ] Check the Scorecard badge in the README renders (it appears after the first `scorecard.yml` run on `main`).
