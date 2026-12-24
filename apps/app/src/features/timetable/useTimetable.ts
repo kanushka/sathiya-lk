@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 
-import { teacherDisplayName, withTeacherIds, type ApplyAutoFillReq, type ApplyAutoFillRes, type Conflict, type Entry, type EntryDraft, type SchoolContext } from '@sathiya/core';
+import { teacherDisplayName, withTeacherIds, type ApplyAutoFillReq, type ApplyAutoFillRes, type Conflict, type Entry, type EntryDraft, type EntryMove, type SchoolContext } from '@sathiya/core';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSchool, useYear } from '../../app/SchoolProvider';
@@ -10,6 +10,7 @@ import { useToast } from '../../ui/Toast';
 
 export interface TimetableApi {
   saveEntry(req: { schoolId: string; yearId: string; entry: EntryDraft }): Promise<{ entryId: string }>;
+  moveEntries(req: { schoolId: string; yearId: string; moves: EntryMove[] }): Promise<{ ok: true }>;
   deleteEntry(req: { schoolId: string; yearId: string; entryId: string }): Promise<{ ok: true }>;
   applyAutoFill(req: ApplyAutoFillReq): Promise<ApplyAutoFillRes>;
 }
@@ -19,6 +20,7 @@ const APPLY_TIMEOUT_MS = 300_000;
 
 const defaultApi: TimetableApi = {
   saveEntry: (req) => call('saveEntry', req),
+  moveEntries: (req) => call('moveEntries', req),
   deleteEntry: (req) => call('deleteEntry', req),
   applyAutoFill: (req) => call('applyAutoFill', req, { timeout: APPLY_TIMEOUT_MS }),
 };
@@ -29,18 +31,22 @@ export interface UseTimetable {
   ctx: SchoolContext;
   entries: Entry[];
   save(d: EntryDraft): Promise<boolean>;
+  move(moves: EntryMove[]): Promise<boolean>;
   remove(id: string): Promise<boolean>;
   pending: boolean;
 }
 
 interface AddedRec { entry: Entry; settled: boolean; serverId?: string }
+interface MovedRec { to: EntryMove; settled: boolean }
 interface RemovedRec { settled: boolean }
 interface Overlay {
   added: Map<string, AddedRec>;
   removed: Map<string, RemovedRec>;
+  /** Places only, so the rest of a moved lesson always comes from the server. */
+  moved: Map<string, MovedRec>;
 }
 
-const emptyOverlay = (): Overlay => ({ added: new Map(), removed: new Map() });
+const emptyOverlay = (): Overlay => ({ added: new Map(), removed: new Map(), moved: new Map() });
 
 const sameContent = (a: Entry, b: Entry) =>
   sameSlotKey(a) === sameSlotKey(b) && JSON.stringify(a.lessons) === JSON.stringify(b.lessons) && (a.groupKey ?? null) === (b.groupKey ?? null);
@@ -73,8 +79,9 @@ export function useTimetable(): UseTimetable {
       const added = new Map([...o.added].filter(([, v]) => !v.settled));
       // A snapshot can predate a settled delete, so keep hiding the entry until the server copy is gone.
       const removed = new Map([...o.removed].filter(([id, v]) => !v.settled || serverEntries.some((e) => e.id === id)));
-      if (added.size === o.added.size && removed.size === o.removed.size) return o;
-      return { added, removed };
+      const moved = new Map([...o.moved].filter(([, v]) => !v.settled));
+      if (added.size === o.added.size && removed.size === o.removed.size && moved.size === o.moved.size) return o;
+      return { added, removed, moved };
     });
   }, [serverEntries]);
 
@@ -94,7 +101,10 @@ export function useTimetable(): UseTimetable {
     const added = [...overlay.added.entries()].filter(([id, v]) =>
       v.serverId ? !caughtUp(v) : !id.startsWith('tmp-') || !slots.has(sameSlotKey(v.entry)),
     );
-    return [...base, ...added.map(([, v]) => v.entry)];
+    return [...base, ...added.map(([, v]) => v.entry)].map((e) => {
+      const to = overlay.moved.get(e.id)?.to;
+      return to ? { ...e, day: to.day, period: to.period } : e;
+    });
   }, [serverEntries, overlay]);
 
   const reportError = useCallback(
@@ -110,7 +120,8 @@ export function useTimetable(): UseTimetable {
           return t('errors.conflict.class', { name: cls?.name ?? c.id });
         });
         toast.show(t('errors.clash', { items: items.join('; ') }), 'error');
-      } else if (e?.code === 'busy') toast.show(t('errors.busy'), 'error');
+      } else if (e?.code === 'stale') toast.show(t('errors.stale'), 'error');
+      else if (e?.code === 'busy') toast.show(t('errors.busy'), 'error');
       else if (!yearId) toast.show(t('errors.noYear'), 'error');
       else toast.show(t(isSchoolDisabled(err) ? 'shell:suspended.writeBlocked' : 'errors.generic'), 'error');
     },
@@ -122,7 +133,11 @@ export function useTimetable(): UseTimetable {
       const id = draft.id ?? `tmp-${++tempId.current}`;
       const optimistic: Entry = { ...withTeacherIds(draft), id };
       const rec: AddedRec = { entry: optimistic, settled: false };
-      setOverlay((o) => ({ ...o, added: new Map(o.added).set(id, rec) }));
+      setOverlay((o) => {
+        const moved = new Map(o.moved);
+        moved.delete(id);
+        return { ...o, added: new Map(o.added).set(id, rec), moved };
+      });
       setInflight((n) => n + 1);
       try {
         const res = await api.saveEntry({ schoolId: ctx.school.id, yearId, entry: draft });
@@ -168,6 +183,38 @@ export function useTimetable(): UseTimetable {
     [api, ctx.school.id, yearId, reportError],
   );
 
+  const move = useCallback(
+    async (moves: EntryMove[]): Promise<boolean> => {
+      const recs = moves.map((to): [string, MovedRec] => [to.entryId, { to, settled: false }]);
+      // A lesson moved or edited again while this was saving keeps its newer overlay.
+      const settle = (keep: (to: EntryMove) => boolean) =>
+        setOverlay((o) => {
+          const moved = new Map(o.moved);
+          for (const [id, rec] of recs) {
+            if (moved.get(id) !== rec) continue;
+            if (keep(rec.to)) moved.set(id, { ...rec, settled: true });
+            else moved.delete(id);
+          }
+          return { ...o, moved };
+        });
+      setOverlay((o) => ({ ...o, moved: new Map([...o.moved, ...recs]) }));
+      setInflight((n) => n + 1);
+      try {
+        await api.moveEntries({ schoolId: ctx.school.id, yearId, moves });
+        // Once the server copy has left its old place, it is the newest word on where the lesson is.
+        settle((to) => serverRef.current.some((e) => e.id === to.entryId && e.day === to.from.day && e.period === to.from.period));
+        return true;
+      } catch (err) {
+        settle(() => false);
+        reportError(err);
+        return false;
+      } finally {
+        setInflight((n) => n - 1);
+      }
+    },
+    [api, ctx.school.id, yearId, reportError],
+  );
+
   const remove = useCallback(
     async (id: string): Promise<boolean> => {
       const pendingAdd = overlayRef.current.added.get(id);
@@ -188,7 +235,7 @@ export function useTimetable(): UseTimetable {
         const added = new Map(o.added);
         added.delete(id);
         if (twin) for (const [k, v] of o.added) if (!v.settled && k.startsWith('tmp-') && sameSlotKey(v.entry) === twin) added.delete(k);
-        return { added, removed: new Map(o.removed).set(targetId, rec) };
+        return { ...o, added, removed: new Map(o.removed).set(targetId, rec) };
       });
       setInflight((n) => n + 1);
       try {
@@ -211,5 +258,5 @@ export function useTimetable(): UseTimetable {
     [api, ctx.school.id, yearId, reportError],
   );
 
-  return { ctx, entries, save, remove, pending: inflight > 0 };
+  return { ctx, entries, save, move, remove, pending: inflight > 0 };
 }

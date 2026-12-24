@@ -6,19 +6,12 @@ import { onCall } from 'firebase-functions/v2/https';
 import { db } from './lib/admin';
 import { callOpts } from './lib/callOptions';
 import { docId, fail, invalid, obj, requireSchoolAdmin } from './lib/guards';
+import { lockKeys, neighbours } from './lib/entryClash';
 import { parseDraft, validateDraft } from './lib/entryDraft';
 import { loadContext } from './lib/loadContext';
 import { slotLock } from './lib/slotLocks';
 import { runTx } from './lib/tx';
 import { assertNotApplying } from './lib/yearBusy';
-
-// Firestore caps array-contains-any at 30 values.
-const chunks = <T>(xs: T[], n = 30): T[][] => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
-
-const lockKeys = (e: Pick<Entry, 'day' | 'classIds' | 'teacherIds'>): string[] => [
-  ...e.teacherIds.map((t) => `${e.day}_t_${t}`),
-  ...e.classIds.map((c) => `${e.day}_c_${c}`),
-];
 
 export const saveEntry = onCall(callOpts, async (req): Promise<SaveEntryRes> => {
   const data = obj(req.data, 'request');
@@ -47,15 +40,8 @@ export const saveEntry = onCall(callOpts, async (req): Promise<SaveEntryRes> => 
     const locks: DocumentReference[] = [...keys].sort().map((k) => db.doc(slotLock(sid, yid, k)));
     await tx.getAll(...locks);
 
-    const found = new Map<string, Entry>();
-    const sameDay = entries.where('day', '==', draft.day);
-    const queries = [
-      ...chunks(draft.teacherIds).map((ids) => sameDay.where('teacherIds', 'array-contains-any', ids)),
-      ...chunks(draft.classIds).map((ids) => sameDay.where('classIds', 'array-contains-any', ids)),
-    ];
-    for (const q of queries) for (const d of (await tx.get(q)).docs) found.set(d.id, { ...(d.data() as Entry), id: d.id });
-
-    const conflicts = findConflicts(draft, [...found.values()], ctx);
+    const found = await neighbours(tx, entries, [draft]);
+    const conflicts = findConflicts(draft, found, ctx);
     if (conflicts.length) fail('failed-precondition', 'clash', 'The entry clashes with the timetable', { conflicts });
 
     for (const lock of locks) tx.set(lock, { updatedAt: FieldValue.serverTimestamp(), entryId: ref.id });

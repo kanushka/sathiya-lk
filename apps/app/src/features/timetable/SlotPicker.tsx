@@ -21,6 +21,7 @@ import { useReadOnly } from '../../ui/AdminLayout';
 import { Button } from '../../ui/Button';
 import { Combobox } from '../../ui/Combobox';
 import { inputClass } from '../../ui/Field';
+import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
 import { limitWarning, planItemColor, secondTeacherWarning, teacherReason, teachesAtAll } from './labels';
 import { initials, pickNeed, usePickItems, type GroupItem, type PickItem } from './pickerData';
@@ -39,6 +40,7 @@ export interface SlotPickerProps {
   editing?: Entry;
   onSave(d: EntryDraft): Promise<boolean>;
   onClear(id: string): Promise<boolean>;
+  onMove?(): void;
   onGroup(item: GroupItem): void;
   onCombine(subjectId: string): void;
 }
@@ -49,7 +51,7 @@ export function SlotPicker(props: SlotPickerProps) {
   return <SlotPickerBody {...props} />;
 }
 
-function SlotPickerBody({ onClose, classId, day, period, entries, editing, onSave, onClear, onGroup, onCombine }: SlotPickerProps) {
+function SlotPickerBody({ onClose, classId, day, period, entries, editing, onSave, onClear, onMove, onGroup, onCombine }: SlotPickerProps) {
   const { t } = useTranslation('timetable');
   const { t: tc } = useTranslation('common');
   const { lang } = useLang();
@@ -185,6 +187,12 @@ function SlotPickerBody({ onClose, classId, day, period, entries, editing, onSav
               </Button>
             )}
             <SavingNote on={busy === 'assign'} />
+            {editing && onMove && (
+              <Button disabled={busy !== null} onClick={onMove}>
+                <Icon name="arrowRight" size={16} strokeWidth={2} />
+                {t('move.button')}
+              </Button>
+            )}
             {subjectId && (
               <Button disabled={busy !== null} onClick={() => onCombine(subjectId)}>
                 {t('picker.combine')}

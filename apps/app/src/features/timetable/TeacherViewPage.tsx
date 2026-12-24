@@ -41,7 +41,9 @@ import { BlockEditor } from './BlockEditor';
 import { blockKey, blockStateFor, isBlock, type BlockState } from './blockState';
 import type { CellView } from './Cell';
 import { DayPicker, DayView, defaultDay, firstRun, ModeToggle, type TimetableMode } from './DayView';
-import { classNames } from './labels';
+import { classNames, lessonName } from './labels';
+import { MoveBar } from './MoveBar';
+import { moveOverlayCell } from './moveOverlay';
 import { OutsideTemplateList } from './OutsideTemplateList';
 import { pickInitial, rememberLast, useAdminBase } from './paths';
 import { PinHeader, PinSection, PinSpacer } from './PinPanel';
@@ -50,6 +52,7 @@ import { SavingNote } from './SavingNote';
 import { TeacherAssignPicker } from './TeacherAssignPicker';
 import { TeacherSlotPicker } from './TeacherSlotPicker';
 import { TimetableGrid, type GridOverlay, type Slot } from './TimetableGrid';
+import { useMoveMode } from './useMoveMode';
 import { usePinExit } from './usePinExit';
 import { usePinMode } from './usePinMode';
 import { NoYear } from './NoYear';
@@ -142,12 +145,13 @@ function TeacherView({ teacher, teachers, template }: { teacher: Teacher; teache
   const navigate = useNavigate();
   const base = useAdminBase();
   const { yearId } = useYear();
-  const { ctx, entries, save, remove, pending: saving } = useTimetable();
+  const { ctx, entries, save, move: moveLessons, remove, pending: saving } = useTimetable();
 
   const [selected, setSelected] = useState<Slot | undefined>();
   const [picker, setPicker] = useState<{ day: DayIndex; period: number; editing: Entry } | null>(null);
   const [assign, setAssign] = useState<{ day: DayIndex; row: number } | null>(null);
   const [block, setBlock] = useState<BlockState | null>(null);
+  const [blockRow, setBlockRow] = useState(0);
   const [chooser, setChooser] = useState<{ day: DayIndex; period: number; list: Entry[] } | null>(null);
   const pin = usePinMode({ ctx, entries, save, remove, view: { kind: 'teacher', teacherId: teacher.id } });
   const { target: pinTarget, stop: stopPin } = pin;
@@ -180,6 +184,18 @@ function TeacherView({ teacher, teachers, template }: { teacher: Teacher; teache
     return { bySlot, outside, orphans };
   }, [mine, ctx, template]);
   const at = (day: DayIndex, period: number) => bySlot.get(`${day}-${period}`) ?? [];
+  const slots = useMemo(
+    () => DAYS.flatMap((d) => periodsFor(template, d).map(({ period }) => ({ day: d, period, inSlot: bySlot.get(`${d}-${period}`) ?? [] }))),
+    [template, bySlot],
+  );
+  const nameOf = (e: Entry) => t('move.lessonFor', { lesson: lessonName(e, ctx, lang, teacher.id), classes: classNames(ctx, e.classIds) });
+  const move = useMoveMode({ ctx, entries, move: moveLessons, display: template, slots, nameOf });
+  const moveOrigin = usePinExit(move.source, move.stop);
+  const startMove = (e: Entry, row: number) => {
+    moveOrigin.current = { day: e.day, period: row };
+    setSelected({ day: e.day, period: row });
+    move.start(e, { day: e.day, period: row });
+  };
   const isPhone = useMediaQuery(PHONE_QUERY);
   const [mode, setMode] = useState<TimetableMode>('day');
   const [day, setDay] = useState<DayIndex>(() => defaultDay());
@@ -211,12 +227,21 @@ function TeacherView({ teacher, teachers, template }: { teacher: Teacher; teache
   }
 
   function openEntry({ entry: e, row }: Placed) {
-    if (isBlock(e)) setBlock(blockStateFor(e, ctx));
+    if (isBlock(e)) {
+      setBlockRow(row);
+      setBlock(blockStateFor(e, ctx));
+    }
     else setPicker({ day: e.day, period: row, editing: e });
   }
 
   function onActivate(day: DayIndex, period: number) {
     if (readOnly || windowOf(template, day, period) === null) return;
+    if (move.source) {
+      moveOrigin.current = { day, period };
+      void move.drop(day, period);
+      return;
+    }
+    move.dismiss();
     if (pinTarget) {
       void pin.toggle(day, period);
       return;
@@ -231,14 +256,15 @@ function TeacherView({ teacher, teachers, template }: { teacher: Teacher; teache
   }
 
   function onClear(day: DayIndex, period: number) {
-    if (readOnly) return;
+    if (readOnly || move.source) return;
+    move.dismiss();
     if (pinTarget) {
       if (pin.cellAt(day, period)?.kind === 'pinned') void pin.toggle(day, period);
       return;
     }
     const list = at(day, period);
     if (list.length > 1) setChooser({ day, period, list });
-    else if (list[0] && list[0].classIds.length > 1) setBlock(blockStateFor(list[0], ctx));
+    else if (list[0] && list[0].classIds.length > 1) openEntry({ entry: list[0], row: period });
     else if (list[0]) void remove(list[0].id);
   }
 
@@ -273,6 +299,25 @@ function TeacherView({ teacher, teachers, template }: { teacher: Teacher; teache
       entryView: (e) => cellView(e, row),
     });
   }
+
+  function moveOverlay(day: DayIndex, row: number): GridOverlay | null {
+    const time = periodsFor(template, day).find((p) => p.period === row);
+    if (!time || !move.source) return null;
+    return moveOverlayCell({
+      move,
+      day,
+      n: row,
+      time: `${time.start}–${time.end}`,
+      inSlot: at(day, row),
+      ctx,
+      lang,
+      t,
+      tc,
+      nameOf,
+      entryView: (e) => cellView(e, row),
+    });
+  }
+  const overlay = move.source ? moveOverlay : pinTarget ? pinOverlay : undefined;
 
   function print() {
     window.open(`${base}/print/teacher/${teacher.id}?year=${encodeURIComponent(yearId)}&auto=1`, '_blank', 'noopener');
@@ -385,18 +430,29 @@ function TeacherView({ teacher, teachers, template }: { teacher: Teacher; teache
         )}
       </div>
 
-      <PinHeader pin={pin} hint={t('teacherView.pinHint')} readOnly={readOnly} hideHint={isPhone && !showHint} />
+      {move.source ? (
+        <MoveBar
+          title={nameOf(move.source.entry)}
+          detail={t('move.from', { day: tc(`days.long.${move.source.day}`), n: move.source.period })}
+          color={subjectOf(move.source.entry).color}
+          onCancel={move.stop}
+        />
+      ) : (
+        <PinHeader pin={pin} hint={t('teacherView.pinHint')} readOnly={readOnly} hideHint={isPhone && !showHint} />
+      )}
 
       {isPhone && mode === 'day' && (
         <DayPicker
           value={day}
           onChange={setDay}
           stat={(d) => ({ done: teacherDayLoad(teacher.id, d, entries, ctx), total: teacher.maxPerDay })}
+          open={move.source ? move.openOn : undefined}
         />
       )}
 
       <PinSection
         pin={pin}
+        move={move}
         teacher={teacherDisplayName(teacher, lang)}
         teacherRows
         footer={
@@ -428,7 +484,7 @@ function TeacherView({ teacher, teachers, template }: { teacher: Teacher; teache
             onActivate={onActivate}
             onClear={onClear}
             readOnly={readOnly}
-            overlay={pinTarget ? pinOverlay : undefined}
+            overlay={overlay}
           />
         ) : (
         <TimetableGrid
@@ -440,7 +496,7 @@ function TeacherView({ teacher, teachers, template }: { teacher: Teacher; teache
           onClear={onClear}
           readOnly={readOnly}
           headerExtra={loadBar}
-          overlay={pinTarget ? pinOverlay : undefined}
+          overlay={overlay}
         />
         )}
       </PinSection>
@@ -460,9 +516,14 @@ function TeacherView({ teacher, teachers, template }: { teacher: Teacher; teache
           editing={picker.editing}
           onSave={save}
           onClear={remove}
+          onMove={() => {
+            setPicker(null);
+            startMove(picker.editing, picker.period);
+          }}
           onGroup={({ classId, period, subjectId, item }) => {
             const editing = picker.editing;
             setPicker(null);
+            setBlockRow(picker.period);
             setBlock({
               baseClassId: classId,
               day: picker.day,
@@ -475,7 +536,7 @@ function TeacherView({ teacher, teachers, template }: { teacher: Teacher; teache
         />
       )}
 
-      {block && <BlockEditor key={blockKey(block)} open onClose={() => setBlock(null)} entries={entries} onSave={save} onRemove={remove} {...block} />}
+      {block && <BlockEditor key={blockKey(block)} open onClose={() => setBlock(null)} entries={entries} onSave={save} onRemove={remove} onMove={(e) => { setBlock(null); startMove(e, blockRow); }} {...block} />}
 
       {chooser && !readOnly && (
         <Modal
@@ -516,7 +577,7 @@ function TeacherView({ teacher, teachers, template }: { teacher: Teacher; teache
           </ul>
         </Modal>
       )}
-      <PinSpacer active={!!pin.target} />
+      <PinSpacer active={!!pin.target || !!move.source} />
     </div>
   );
 }

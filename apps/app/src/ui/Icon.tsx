@@ -62,6 +62,8 @@ const shapes = {
     </>
   ),
   profile: <path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z" />,
+  arrowRight: <path d="M5 12h14M13 6l6 6-6 6" />,
+  swap: <path d="M4 8h15l-4-4M20 16H5l4 4" />,
   chevronLeft: <path d="M15 6l-6 6 6 6" />,
   chevronRight: <path d="M9 6l6 6-6 6" />,
   chevronDown: <path d="M6 9l6 6 6-6" />,
