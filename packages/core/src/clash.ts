@@ -70,7 +70,6 @@ function allClashes({ ctx, entries }: TimetableState): Map<string, Clash> {
   return out;
 }
 
-/** Clashes in `after` that `before` did not have, each pair of lessons once. */
 export function newClashes(before: TimetableState, after: TimetableState): Clash[] {
   const old = allClashes(before);
   return [...allClashes(after)].filter(([key]) => !old.has(key)).map(([, clash]) => clash);

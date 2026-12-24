@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 import { paths } from '@sathiya/core';
-import { C, entry, S, T } from '@sathiya/core/fixtures';
+import { C, defaultTemplate, entry, S, T, TPL } from '@sathiya/core/fixtures';
 import type { CallableRequest } from 'firebase-functions/v2/https';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { db } from '../src/lib/admin';
 import { saveEntry as saveEntryFn } from '../src/saveEntry';
 import { adminDb, adminWithSchool, expectFnError, linkedTeacher, makeSuper, signUp } from './helpers';
 import { draft, entriesOf, putEntries, seededSchool, YEAR } from './seed';
@@ -125,6 +126,25 @@ describe('saveEntry', () => {
       for (const r of results) if (r.status === 'rejected') expect(r.reason.details?.code).toBe('clash');
     }
     expect(await entriesOf(sid)).toHaveLength(5);
+  });
+
+  it('checks against period times that changed just before the save', async () => {
+    const { admin, sid } = await seededSchool();
+    await putEntries(sid, [entry('c2', 0, 2, [C.c6c], [[S.maths, T.bandara]])]);
+    const rows = [{ type: 'period', start: '07:45', end: '08:50' }, { type: 'period', start: '08:50', end: '09:10' }, ...defaultTemplate.rows.slice(2)];
+    const claims = await admin.claims();
+    const req = { data: { schoolId: sid, yearId: YEAR, entry: draft(0, 1, [C.c6a], [[S.maths, T.bandara]]) }, auth: { uid: admin.uid, token: { ...claims, uid: admin.uid } }, rawRequest: {} };
+    const run = db.runTransaction.bind(db);
+    const spy = vi.spyOn(db, 'runTransaction').mockImplementationOnce(async (fn) => {
+      await adminDb.doc(`${paths.templates(sid)}/${TPL.default}`).update({ rows });
+      return run(fn);
+    });
+    try {
+      await expect(saveEntryFn.run(req as unknown as CallableRequest)).rejects.toMatchObject({ details: { code: 'clash' } });
+    } finally {
+      spy.mockRestore();
+    }
+    expect((await entriesOf(sid)).map((e) => e.id)).toEqual(['c2']);
   });
 
   it('rejects an invalid day or period', async () => {
