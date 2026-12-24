@@ -99,6 +99,20 @@ describe('Transferred dialog', () => {
     expect(api.transferTeacher).toHaveBeenCalledWith('siripura', T.perera, T.kumara, true, 'second');
   });
 
+  it('waits for a new check after going back to an earlier choice', async () => {
+    const { user, dialog } = await open();
+    vi.mocked(api.checkTransfer).mockReturnValue(new Promise(() => undefined));
+    await user.click(within(dialog).getByRole('radio', { name: /Another teacher/ }));
+    await pickOption(user, within(dialog).getByRole('button', { name: /^Teacher who takes the lessons/ }), /S. Kumara/);
+    await user.click(within(dialog).getByRole('radio', { name: /Decide later/ }));
+    expect(within(dialog).getByRole('button', { name: 'Remove teacher' })).toBeDisabled();
+  });
+
+  it('says that an admin keeps admin access', async () => {
+    const { dialog } = await open();
+    expect(within(dialog).getByText(/A teacher who is also an admin stays an admin\./)).toBeInTheDocument();
+  });
+
   it('does not remove anyone until a teacher is picked', async () => {
     const { user, dialog, remove } = await open();
     await user.click(within(dialog).getByRole('radio', { name: /Another teacher/ }));
