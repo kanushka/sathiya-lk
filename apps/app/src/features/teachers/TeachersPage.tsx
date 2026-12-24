@@ -10,7 +10,6 @@ import { useSchool, useYear } from '../../app/SchoolProvider';
 import { useReadOnly } from '../../ui/AdminLayout';
 import { ActionMenu, type ActionMenuItem } from '../../ui/ActionMenu';
 import { Button } from '../../ui/Button';
-import { IconButton } from '../../ui/IconButton';
 import { Icon, type IconName } from '../../ui/Icon';
 import { cx } from '../../ui/cx';
 import { EmptyState } from '../../ui/EmptyState';
@@ -183,8 +182,7 @@ export function TeachersPage() {
     />
   );
 
-  // On phones the edit dialog carries the row actions that the desktop table shows inline.
-  const editMenu = (x: Teacher) => {
+  const moreItems = (x: Teacher, deleteLabel: string): ActionMenuItem[] => {
     const items: ActionMenuItem[] = [];
     if (x.uid) items.push({ key: 'unlink', label: t('actions.unlink'), icon: 'unlink', onSelect: () => setDialog({ kind: 'unlink', teacher: x }) });
     if (liveLink(x))
@@ -195,9 +193,22 @@ export function TeachersPage() {
         },
       });
     items.push({ key: 'transfer', label: t('transfer.action'), icon: 'transfer', onSelect: () => setDialog({ kind: 'transfer', teacher: x }) });
-    items.push({ key: 'delete', label: t('phone.deleteTeacher'), icon: 'trash', tone: 'danger', onSelect: () => setDialog({ kind: 'delete', teacher: x }) });
-    return <ActionMenu variant="ghost" label={t('phone.moreTeacher')} items={items} />;
+    items.push({ key: 'delete', label: deleteLabel, icon: 'trash', tone: 'danger', onSelect: () => setDialog({ kind: 'delete', teacher: x }) });
+    return items;
   };
+
+  const rowItems = (x: Teacher): ActionMenuItem[] => [
+    { key: 'edit', label: t('page.edit'), icon: 'edit', onSelect: () => setDialog({ kind: 'edit', teacher: x }) },
+    ...(x.uid
+      ? []
+      : [{ key: 'link', label: t('actions.personalLink'), icon: 'link' as const, disabled: busy !== null || pending, onSelect: () => void personalLink(x) }]),
+    ...moreItems(x, t('page.delete')),
+  ];
+
+  // Phones have no row menu, so the edit dialog carries these actions.
+  const editMenu = (x: Teacher) => (
+    <ActionMenu variant="ghost" label={t('phone.moreTeacher')} items={moreItems(x, t('phone.deleteTeacher'))} />
+  );
 
   return (
     <div>
@@ -307,29 +318,7 @@ export function TeachersPage() {
                 <Td>{status(x)}</Td>
                 {!readOnly && (
                   <Td>
-                    <div className="flex items-center gap-0.5">
-                      <IconButton icon="edit" size="sm" label={t('page.edit')} onClick={() => setDialog({ kind: 'edit', teacher: x })} />
-                      {x.uid ? (
-                        <IconButton icon="unlink" size="sm" label={t('actions.unlink')} onClick={() => setDialog({ kind: 'unlink', teacher: x })} />
-                      ) : (
-                        <>
-                          <IconButton
-                            icon="link"
-                            size="sm"
-                            label={t('actions.personalLink')}
-                            loading={busy === `link:${x.id}`}
-                            disabled={busy !== null || pending}
-                            aria-describedby={pending ? 'personal-links-locked' : undefined}
-                            onClick={() => void personalLink(x)}
-                          />
-                          {liveLink(x) && (
-                            <IconButton icon="linkOff" size="sm" label={t('actions.cancelLink')} loading={busy === `cancel:${x.id}`} disabled={busy !== null} onClick={() => void cancelLink(x)} />
-                          )}
-                        </>
-                      )}
-                      <IconButton icon="transfer" size="sm" label={t('transfer.action')} onClick={() => setDialog({ kind: 'transfer', teacher: x })} />
-                      <IconButton icon="trash" size="sm" label={t('page.delete')} className="hover:!bg-danger-soft hover:!text-danger" onClick={() => setDialog({ kind: 'delete', teacher: x })} />
-                    </div>
+                    <ActionMenu variant="ghost" label={t('page.moreFor', { name: teacherDisplayName(x, lang) })} items={rowItems(x)} />
                   </Td>
                 )}
               </Tr>

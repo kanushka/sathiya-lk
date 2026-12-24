@@ -212,7 +212,7 @@ const list: Guide[] = [
         steps: [
           { title: 'Add a teacher', body: 'Open "Teachers" and click "+ Add teacher". The staff ID is filled in from your school prefix. Type the name in English and Sinhala, without the title. Choose the subjects and grades they teach, and the most periods they can take in a day.', image: 'add-teacher' },
           { title: 'Save', body: 'Click "Save teacher". The teacher is added to the list. Later they can sign in with their own account using an invite link.', image: 'list' },
-          { title: 'Edit a teacher', body: 'Click "Edit" on the row, change the details and save. With many teachers, import them all from an Excel sheet instead.' },
+          { title: 'Edit a teacher', body: 'Open the ⋯ menu on the row, click "Edit", change the details and save. With many teachers, import them all from an Excel sheet instead.' },
         ],
       },
       si: {
@@ -221,7 +221,7 @@ const list: Guide[] = [
         steps: [
           { title: 'ගුරුවරයෙකු එක් කරන්න', body: '"ගුරුවරුන්" විවෘත කර "+ ගුරුවරයෙකු එක් කරන්න" ක්ලික් කරන්න. ඔබේ පාසල් උපසර්ගයෙන් සේවක අංකය පිරේ. ගෞරව නාමය නොමැතිව නම ඉංග්‍රීසියෙන් සහ සිංහලෙන් ලියන්න. ඔවුන් උගන්වන විෂයයන්, ශ්‍රේණි සහ දිනකට ගත හැකි උපරිම කාලච්ඡේද ගණන තෝරන්න.', image: 'add-teacher' },
           { title: 'සුරකින්න', body: '"ගුරුවරයා සුරකින්න" ක්ලික් කරන්න. ගුරුවරයා ලැයිස්තුවට එක් වේ. පසුව ආරාධනා සබැඳියක් භාවිතයෙන් ඔවුන්ට තමන්ගේම ගිණුමකින් පිවිසිය හැක.', image: 'list' },
-          { title: 'ගුරුවරයෙකු සංස්කරණය කරන්න', body: 'පේළියේ "සංස්කරණය" ක්ලික් කර විස්තර වෙනස් කර සුරකින්න. ගුරුවරුන් බොහෝ දෙනෙක් සිටී නම්, Excel පත්‍රිකාවකින් සියල්ලන්ම ආයාත කරන්න.' },
+          { title: 'ගුරුවරයෙකු සංස්කරණය කරන්න', body: 'පේළියේ ⋯ මෙනුව විවෘත කර "සංස්කරණය" ක්ලික් කර විස්තර වෙනස් කර සුරකින්න. ගුරුවරුන් බොහෝ දෙනෙක් සිටී නම්, Excel පත්‍රිකාවකින් සියල්ලන්ම ආයාත කරන්න.' },
         ],
       },
     },
