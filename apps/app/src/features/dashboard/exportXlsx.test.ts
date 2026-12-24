@@ -102,18 +102,19 @@ describe('zonal workbook', () => {
     expect(list).toMatch(/<pageSetup [^>]*orientation="portrait"/);
     expect(week).toMatch(/<pageSetup [^>]*orientation="landscape"/);
     expect(list).toContain('<col min="2" max="2" width="36" customWidth="1"/>');
-    expect(week).toContain('<col min="3" max="3" width="16" customWidth="1"/>');
+    expect(week).toContain('<col min="2" max="2" width="8" customWidth="1"/>');
     expect(week).toContain('<pane ySplit="4" xSplit="2" topLeftCell="C5" activePane="bottomRight" state="frozen"/>');
     expect(list).toContain('<pane ySplit="4" xSplit="0" topLeftCell="A5" activePane="bottomRight" state="frozen"/>');
   });
 
-  it('fits landscape sheets to pages of ten columns across', async () => {
-    const week = (await unzip(zonal))['xl/worksheets/sheet2.xml']!;
-    const across = Math.ceil((zonal[1]!.columns!.length - 2) / 10);
-    expect(week).toMatch(new RegExp(`<pageSetup [^>]*fitToWidth="${across}" fitToHeight="0"`));
-    expect(week).toMatch(/^.*<worksheet [^>]*><sheetPr><pageSetUpPr fitToPage="1"\/><\/sheetPr><sheetViews>/s);
-    const list = (await unzip(zonal))['xl/worksheets/sheet1.xml']!;
-    expect(list).not.toContain('fitToPage');
+  it('prints at full size with manual page breaks between days', async () => {
+    const files = await unzip(zonal);
+    const week = files['xl/worksheets/sheet2.xml']!;
+    expect(week).toContain('<rowBreaks count="4" manualBreakCount="4"><brk id="13" max="16383" man="1"/><brk id="22" max="16383" man="1"/>');
+    expect(week.indexOf('<rowBreaks')).toBeGreaterThan(week.indexOf('<pageSetup'));
+    expect(files['xl/worksheets/sheet3.xml']).toContain('<rowBreaks count="2" manualBreakCount="2">');
+    expect(files['xl/worksheets/sheet1.xml']).not.toContain('<rowBreaks');
+    for (const xml of Object.values(files)) expect(xml).not.toMatch(/fitTo(Page|Width)/);
   });
 
   it('leaves sheets without print settings alone', async () => {

@@ -28,6 +28,10 @@ export interface SheetPrint {
   titleRows: number;
   titleCols: number;
   orientation: 'portrait' | 'landscape';
+  /** Splits the sheet into printed pages of this many days. */
+  daysPerPage?: 1 | 2;
+  /** Columns after the title columns, in groups that each start on a new page. */
+  columnGroups?: number[];
 }
 
 export interface TimetableSheet {

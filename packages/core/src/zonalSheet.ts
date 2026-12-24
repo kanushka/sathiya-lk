@@ -160,6 +160,7 @@ function teacherTimetableSheet(teachers: Teacher[], input: ZonalInput, title: st
   const prefix = ctx.school.staffPrefix;
   const subjects = new Map(ctx.subjects.map((s) => [s.id, s]));
   const width = 2 + teachers.length;
+  const primary = teachers.filter((t) => t.isPrimary).length;
   const classNames = new Map(ctx.classes.map((c) => [c.id, c.name]));
   const snapOf = new Map(snaps.teachers.map((s) => [s.teacherId, s]));
   const slots = teachers.map((t) => cellsBySlot(snapOf.get(t.id)?.cells ?? []));
@@ -192,7 +193,7 @@ function teacherTimetableSheet(teachers: Teacher[], input: ZonalInput, title: st
       ),
     ],
     columns: [14, 8, ...teachers.map(() => 16)],
-    print: { titleRows: 4, titleCols: 2, orientation: 'landscape' },
+    print: { titleRows: 4, titleCols: 2, orientation: 'landscape', daysPerPage: 1, columnGroups: [primary, teachers.length - primary].filter((n) => n > 0) },
   };
 }
 
@@ -237,7 +238,7 @@ function gradeSheet(classes: ClassSnapshot[], input: ZonalInput, title: string, 
       ),
     ],
     columns: [14, 8, ...classes.map(() => 20)],
-    print: { titleRows: 2, titleCols: 2, orientation: 'landscape' },
+    print: { titleRows: 2, titleCols: 2, orientation: 'landscape', daysPerPage: 2 },
   };
 }
 

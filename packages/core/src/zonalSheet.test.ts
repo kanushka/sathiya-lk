@@ -120,7 +120,9 @@ describe('zonalSheets', () => {
   });
 
   it('teacher sheet print setup', () => {
-    expect(sheet('Teacher timetables').print).toEqual({ titleRows: 4, titleCols: 2, orientation: 'landscape' });
+    expect(sheet('Teacher timetables').print).toEqual({ titleRows: 4, titleCols: 2, orientation: 'landscape', daysPerPage: 1, columnGroups: [3] });
+    const primary = { ...ctx, teachers: [...ctx.teachers, teacher('t-prim', 'SAT009', 'P. Primary', { isPrimary: true })] };
+    expect(sheet('Teacher timetables', primary).print!.columnGroups).toEqual([1, 3]);
   });
 
   it("day cell spans the day's rows", () => {
@@ -149,7 +151,7 @@ describe('zonalSheets', () => {
 
   it('grade cell text', () => {
     const g7 = sheet('Grade 7');
-    expect(g7.print).toEqual({ titleRows: 2, titleCols: 2, orientation: 'landscape' });
+    expect(g7.print).toEqual({ titleRows: 2, titleCols: 2, orientation: 'landscape', daysPerPage: 2 });
     expect(g7.rows[0]).toEqual([{ text: 'Siripura Central College · Grade 7 timetable 2026', kind: 'title', span: 4 }, null, null, null]);
     expect(texts(g7.rows[1])).toEqual(['Day', 'Period', '7A\nAGP', '7B']);
     expect(g7.rows[2]!.slice(1)).toEqual([{ text: 'Assembly', kind: 'band', span: 3 }, null, null]);
