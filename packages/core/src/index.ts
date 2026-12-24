@@ -37,6 +37,7 @@ export * from './exportSheet';
 export * from './zonalSheet';
 export * from './now';
 export * from './pin';
+export * from './move';
 export * from './units';
 export * from './importSheet';
 export * from './importValidate';

@@ -40,7 +40,7 @@ A free web app for Sri Lankan schools to build their yearly timetables. A school
 
 - **Accounts** are self-made: Google (recommended) or a verified email and password. Adding a teacher creates only the record. A teacher links their account through the school invite link (auto-link on a single email match, otherwise staff ID plus admin approval) or a 7-day one-use personal link. Admins can unlink.
 - **Slot entry model**: `{ day, period, classIds[], lessons[{ subjectId, teacherId }], groupKey? }`. One shape covers normal lessons, parallel groups (one lesson per option) and combined classes.
-- **Clash = clock-time overlap** on the same day, regardless of period number, for teachers and classes. Hard clashes are re-checked in a transaction inside `saveEntry`; soft issues (daily limit, over target, missing option teacher) are warnings on the dashboard.
+- **Clash = clock-time overlap** on the same day, regardless of period number, for teachers and classes. Hard clashes are re-checked in a transaction inside `saveEntry` and `swapEntries` (which trades the slots of two lessons in one step); soft issues (daily limit, over target, missing option teacher) are warnings on the dashboard.
 - **Subject plans** belong to a grade; a class may have its own `planOverride` (A/L streams).
 - **Years**: teachers, subjects, classes and templates belong to the school, not the year. Each year is draft → published. Publishing writes denormalized snapshots per class and per teacher, so old years stay correct after setup changes and the teacher view reads one doc.
 - **Deletes** of anything the draft uses are blocked ("used in N slots"). Shrinking a template leaves orphaned entries listed under Needs attention.
