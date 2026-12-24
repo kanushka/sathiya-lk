@@ -133,6 +133,47 @@ describe('ClassViewPage', () => {
     expect(screen.getByRole('button', { name: 'Remove block' })).toBeInTheDocument();
   });
 
+  describe('clear the whole class', () => {
+    const mine = entries6B.filter((e) => e.classIds.includes(C.c6b));
+    const shared = mine.filter((e) => e.classIds.length > 1);
+    const open = async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'More timetable actions' }));
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Clear 6B timetable' }));
+    };
+
+    it('asks first and changes nothing on cancel', async () => {
+      const api = setup();
+      await open();
+      const dialog = screen.getByRole('dialog', { name: 'Clear the 6B timetable?' });
+      expect(dialog).toHaveTextContent(`All ${mine.length} lessons will be removed from 6B.`);
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+      expect(api.deleteEntry).not.toHaveBeenCalled();
+      expect(api.saveEntry).not.toHaveBeenCalled();
+    });
+
+    it('deletes its own lessons and only leaves the shared ones', async () => {
+      const api = setup();
+      vi.mocked(api.saveEntry).mockImplementation(async (req) => ({ entryId: req.entry.id! }));
+      expect(shared.length).toBeGreaterThan(0);
+      await open();
+      await userEvent.click(screen.getByRole('button', { name: `Clear ${mine.length} lessons` }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(api.deleteEntry).toHaveBeenCalledTimes(mine.length - shared.length);
+      expect(api.saveEntry).toHaveBeenCalledTimes(shared.length);
+      for (const [req] of vi.mocked(api.saveEntry).mock.calls) {
+        expect(req.entry.classIds).not.toContain(C.c6b);
+        expect(req.entry.classIds.length).toBeGreaterThan(0);
+      }
+      expect(slot('Monday', 1)).not.toHaveTextContent('Maths');
+    });
+
+    it('is not offered in read-only view', () => {
+      ro.value = true;
+      setup();
+      expect(screen.queryByRole('button', { name: 'More timetable actions' })).not.toBeInTheDocument();
+    });
+  });
+
   it('clears a filled slot from the picker', async () => {
     const api = setup();
     await activate('Monday', 1);
@@ -222,7 +263,7 @@ describe('ClassViewPage', () => {
     const api = setup();
     expect(screen.queryByRole('button', { name: 'Fill empty with class teacher' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Pin / })).not.toBeInTheDocument();
-    expect(screen.queryByText(/Pin mode keeps the same subject/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/choose “Assign and pin more”/)).not.toBeInTheDocument();
     await userEvent.click(slot('Wednesday', 4));
     await userEvent.click(slot('Wednesday', 4));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -317,18 +358,18 @@ describe('ClassViewPage', () => {
       await activate('Wednesday', 4);
       await userEvent.type(screen.getByRole('combobox', { name: 'Search subjects' }), 'Science{Enter}');
       await userEvent.click(within(screen.getByRole('dialog')).getByRole('option', { name: /^Mrs\. S\. Gunasekara/ }));
-      await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Assign' }));
+      await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Assign and pin more' }));
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
       return api;
     }
 
     it('shows a hint before any pin mode starts', () => {
       setup();
-      expect(screen.getByText(/Pin mode keeps the same subject and teacher/)).toBeInTheDocument();
+      expect(screen.getByText(/choose “Assign and pin more” or use the pin button/)).toBeInTheDocument();
       expect(screen.queryByRole('region', { name: 'Pin mode' })).not.toBeInTheDocument();
     });
 
-    it('enters pin mode after Assign with the subject, teacher, progress and grid outline', async () => {
+    it('enters pin mode after Assign and pin more with the subject, teacher, progress and grid outline', async () => {
       await assignScience();
       expect(pinBar()).toHaveTextContent('Science · Mrs. S. Gunasekara');
       expect(pinBar()).toHaveTextContent('4 of 5 placed · 1 to go');
@@ -511,7 +552,7 @@ describe('ClassViewPage', () => {
         const api = setupWith(entries6B.filter((e) => e.id !== 'e-religion-3-6'));
         await activate('Wednesday', 4);
         await userEvent.click(within(screen.getByRole('dialog')).getByRole('option', { name: /^Religion/ }));
-        await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Assign' }));
+        await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Assign and pin more' }));
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
         expect(api.saveEntry).toHaveBeenCalledWith({
           schoolId: ctx.school.id,

@@ -142,7 +142,7 @@ describe('TeacherAssignPicker', () => {
     expect(within(classList()).getAllByRole('option')).toHaveLength(1);
   });
 
-  it('asks for a class first, then assigns at the class period and starts pinning', async () => {
+  it('asks for a class first, then assigns at the class period without pin mode', async () => {
     const h = setup(T.rizan, { day: 2, row: 4 });
     await pickSubject('English');
     expect(within(dialog()).getByText('Choose a class.')).toBeInTheDocument();
@@ -153,7 +153,17 @@ describe('TeacherAssignPicker', () => {
     await userEvent.click(within(dialog()).getByRole('button', { name: 'Assign' }));
     await waitFor(() => expect(h.onClose).toHaveBeenCalled());
     expect(h.onSave).toHaveBeenCalledWith({ day: 2, period: 4, classIds: [C.c6b], lessons: [{ subjectId: S.english, teacherId: T.rizan }] });
-    expect(h.onPin).toHaveBeenCalledWith(singleSpec(C.c6b, S.english, T.rizan));
+    expect(h.onPin).not.toHaveBeenCalled();
+  });
+
+  it('Assign and pin more assigns, then starts pinning', async () => {
+    const h = setup(T.rizan, { day: 2, row: 4 });
+    await pickSubject('English');
+    expect(within(dialog()).queryByRole('button', { name: 'Assign and pin more' })).not.toBeInTheDocument();
+    await userEvent.click(classOption(/^6B/));
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Assign and pin more' }));
+    await waitFor(() => expect(h.onPin).toHaveBeenCalledWith(singleSpec(C.c6b, S.english, T.rizan)));
+    expect(h.onSave).toHaveBeenCalledTimes(1);
   });
 
   it('assigns with Enter from the class search', async () => {
@@ -201,7 +211,7 @@ describe('TeacherAssignPicker', () => {
     expect(mate).toHaveAttribute('aria-pressed', 'false');
     await userEvent.click(mate);
     expect(within(dialog()).getByRole('button', { name: '✓ 6A' })).toHaveAttribute('aria-pressed', 'true');
-    await userEvent.click(within(dialog()).getByRole('button', { name: 'Assign' }));
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Assign and pin more' }));
     await waitFor(() => expect(h.onSave).toHaveBeenCalled());
     const spec = { classIds: [C.c6b, C.c6a], lessons: [{ subjectId: S.english, teacherId: T.rizan }] };
     expect(h.onSave).toHaveBeenCalledWith({ day: 4, period: 5, ...spec });
@@ -223,7 +233,7 @@ describe('TeacherAssignPicker', () => {
     const group = screen.getByRole('dialog', { name: 'Set teachers for Religion' });
     expect(group).toHaveTextContent('Friday · Period 5 · 10:50–11:30');
     expect(within(group).getByText('This teacher').closest('li')).toHaveTextContent('Mr. A. Rizan');
-    await userEvent.click(within(group).getByRole('button', { name: 'Assign' }));
+    await userEvent.click(within(group).getByRole('button', { name: 'Assign and pin more' }));
     await waitFor(() => expect(h.onClose).toHaveBeenCalled());
     const spec = {
       classIds: [C.c6b, C.c6a],

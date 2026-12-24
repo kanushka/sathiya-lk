@@ -167,7 +167,7 @@ describe('TeacherViewPage', () => {
     await activate('Monday', 5);
     await chooseSubjectInPopup('Mathematics');
     await userEvent.click(within(screen.getByRole('listbox', { name: 'Classes' })).getByRole('option', { name: /^1A/ }));
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Assign' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Assign and pin more' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(api.saveEntry).toHaveBeenCalledWith({
       schoolId: ctx.school.id,
@@ -202,7 +202,7 @@ describe('TeacherViewPage', () => {
     await userEvent.type(within(group).getByRole('combobox', { name: 'Search Catholicism teachers' }), 'M. Silva{Enter}');
     await userEvent.click(within(group).getByRole('button', { name: /^Islam teacher:/ }));
     await userEvent.type(within(group).getByRole('combobox', { name: 'Search Islam teachers' }), 'Rizan{Enter}');
-    await userEvent.click(within(group).getByRole('button', { name: 'Assign' }));
+    await userEvent.click(within(group).getByRole('button', { name: 'Assign and pin more' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(api.saveEntry).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -340,7 +340,7 @@ describe('TeacherViewPage', () => {
       await activate('Monday', 5);
       await chooseSubjectInPopup('Mathematics');
       await userEvent.click(within(screen.getByRole('listbox', { name: 'Classes' })).getByRole('option', { name: /^1A/ }));
-      await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Assign' }));
+      await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Assign and pin more' }));
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
       return a;
     }
@@ -370,7 +370,7 @@ describe('TeacherViewPage', () => {
       await activate('Wednesday', 4);
       await chooseSubjectInPopup('English');
       await userEvent.click(within(screen.getByRole('listbox', { name: 'Classes' })).getByRole('option', { name: /^6B/ }));
-      await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Assign' }));
+      await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Assign and pin more' }));
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
       expect(pinBar()).toHaveTextContent('English · 6B');
       const free = cellNamed(/^Friday, period 5, 10:50–11:30: pin English for 6B/);

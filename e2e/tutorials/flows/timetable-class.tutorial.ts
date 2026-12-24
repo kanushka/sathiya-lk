@@ -60,14 +60,14 @@ test('timetable by class', async ({ page, lang, tutorial }) => {
   });
   await tut.still('teacher-picker');
   await tut.click(teacherPicker.getByRole('option').first(), 600);
-  await tut.click(teacherPicker.getByRole('button', { name: t('picker.assign') }));
+  await tut.click(teacherPicker.getByRole('button', { name: t('assign.assignAndPin') }));
   await expect(teacherPicker).toBeHidden();
 
   const pin = page.getByRole('region', { name: t('pin.mode') });
   await expect(pin).toBeVisible();
   await tut.say({
-    en: 'Pin mode stays on, so you can click more free periods to place the same lesson quickly. Click "Done" when finished.',
-    si: 'ඇමිණීමේ ක්‍රමය සක්‍රියව පවතී, එබැවින් එම පාඩමම ඉක්මනින් තැබීමට තවත් නිදහස් කාලච්ඡේද ක්ලික් කළ හැක. අවසන් වූ විට "අවසන්" ක්ලික් කරන්න.',
+    en: '"Assign and pin more" turns on pin mode, so you can click more free periods to place the same lesson quickly. Click "Done" when finished.',
+    si: '"පවරා තවත් අමුණන්න" මගින් ඇමිණීමේ ක්‍රමය සක්‍රිය වේ. එවිට එම පාඩමම ඉක්මනින් තැබීමට තවත් නිදහස් කාලච්ඡේද ක්ලික් කළ හැක. අවසන් වූ විට "අවසන්" ක්ලික් කරන්න.',
   });
   await tut.click(pin.getByRole('button', { name: t('pin.done') }), 1200);
 
@@ -89,9 +89,8 @@ test('timetable by class', async ({ page, lang, tutorial }) => {
     si: 'එස්. ගුණසේකර මහත්මිය නිදහස් බැවින් ඇයව තෝරා "පවරන්න" ක්ලික් කරන්න.',
   }, 2000);
   await tut.click(teacherPicker.getByRole('option', { name: /S\. Gunasekara/ }), 600);
-  await tut.click(teacherPicker.getByRole('button', { name: t('picker.assign') }));
+  await tut.click(teacherPicker.getByRole('button', { name: t('picker.assign'), exact: true }));
   await expect(teacherPicker).toBeHidden();
-  await tut.click(pin.getByRole('button', { name: t('pin.done') }), 1200);
   await tut.still('placed');
 
   await tut.say({

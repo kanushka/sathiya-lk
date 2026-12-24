@@ -140,7 +140,7 @@
     "notFoundBody": "This teacher may have been deleted. Pick another teacher.",
     "noDefaultTitle": "No default period template",
     "noDefaultBody": "Mark one period template as the school default in Setup.",
-    "pinHint": "Choose + to give this teacher a lesson: subject, then class. After Assign the class’s week is laid over this grid, so you can pin the rest in one go."
+    "pinHint": "Choose + to give this teacher a lesson: subject, then class. Choose “Assign and pin more” to lay the class’s week over this grid and pin the rest in one go."
   },
   "teacherPicker": {
     "titleClass": "Choose a class",
@@ -168,12 +168,14 @@
     "backLabel": "Back to subjects",
     "teachers": "Teachers",
     "searchTeachers": "Search teachers",
-    "hintSlot": "After Assign this closes and Pin mode shows the teacher’s week on the grid.",
+    "assignAndPin": "Assign and pin more",
+    "hintSlot": "Assign adds this lesson only. Choose “Assign and pin more” to place the same subject and teacher in other periods.",
     "hintWeek": "Pin mode shows the teacher’s week on the grid.",
     "note": "{{staffId}} · {{reason}}",
     "weekFree_one": "{{staffId}} · {{count}} free period for {{class}} this week",
     "weekFree_other": "{{staffId}} · {{count}} free periods for {{class}} this week",
     "weekNone": "{{staffId}} · No free periods for {{class}} this week",
+    "secondTeacher": "{{teacher}} already teaches {{subject}} in {{class}}. Another teacher here splits the subject between two teachers.",
     "useOther": "Use for other slots",
     "start": "Start pinning",
     "groupTitle": "Set teachers for {{group}}",
@@ -255,7 +257,7 @@
     "noSuggestGroup": "No free slots left for {{group}} this week.",
     "pinnedMany_one": "Pinned {{count}} {{subject}} lesson.",
     "pinnedMany_other": "Pinned {{count}} {{subject}} lessons.",
-    "hint": "Choose + to add a lesson. After Assign, Pin mode keeps the same subject and teacher so you can pin more periods. Use the pin button in the list to start from a subject.",
+    "hint": "Choose + to add a lesson. To place the same subject and teacher in more periods, choose “Assign and pin more” or use the pin button in the subject list.",
     "listPin": "Pin {{subject}}",
     "listStop": "Done pinning {{subject}}",
     "noteSuggested": "suggested",
@@ -290,7 +292,7 @@
     "classCount_other": "{{count}} classes",
     "noClasses": "No class in this teacher’s grades",
     "classCap": "Class",
-    "classHint": "Classes in this teacher’s grades with {{subject}} in their plan. After Assign the class’s week is laid over this grid.",
+    "classHint": "Classes in this teacher’s grades with {{subject}} in their plan. Choose “Assign and pin more” to lay the class’s week over this grid.",
     "searchClasses": "Search classes",
     "classSearch": "Search class…",
     "classes": "Classes",
@@ -325,6 +327,17 @@
     "delete": "Delete {{slot}} {{subjects}}",
     "confirmTitle": "Delete this entry?",
     "confirmBody": "{{slot}} · {{classes}} · {{subjects}} will be removed from the timetable. This can't be undone."
+  },
+  "clearClass": {
+    "action": "Clear {{class}} timetable",
+    "title": "Clear the {{class}} timetable?",
+    "body_one": "{{count}} lesson will be removed from {{class}}. This can't be undone.",
+    "body_other": "All {{count}} lessons will be removed from {{class}}. This can't be undone.",
+    "shared_one": "{{count}} of them is shared with other classes. Those classes keep it.",
+    "shared_other": "{{count}} of them are shared with other classes. Those classes keep them.",
+    "confirm_one": "Clear {{count}} lesson",
+    "confirm_other": "Clear {{count}} lessons",
+    "running": "Clearing {{done}}/{{count}}…"
   },
   "autoFill": "Auto-fill",
   "phone": {

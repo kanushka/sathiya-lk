@@ -57,6 +57,12 @@ describe('SlotPicker', () => {
     expect(screen.getByText('No Science teacher matches “zzz”.')).toBeInTheDocument();
   });
 
+  it('says who already teaches the subject in the class', async () => {
+    setup({}, [...entries6B, entry('x-sci', 0, 8, [C.c6b], [[S.science, T.gunasekara]])]);
+    await chooseSubject('Science');
+    expect(screen.getByText(/^Mrs\. S\. Gunasekara already teaches Science in 6B\./)).toBeInTheDocument();
+  });
+
   it('assigns a teacher with a one-class draft and closes', async () => {
     const h = setup();
     await chooseSubject('Science');

@@ -46,6 +46,7 @@ import { OutsideTemplateList } from './OutsideTemplateList';
 import { pickInitial, rememberLast, useAdminBase } from './paths';
 import { PinHeader, PinSection, PinSpacer } from './PinPanel';
 import { pinOverlayCell } from './pinOverlay';
+import { SavingNote } from './SavingNote';
 import { TeacherAssignPicker } from './TeacherAssignPicker';
 import { TeacherSlotPicker } from './TeacherSlotPicker';
 import { TimetableGrid, type GridOverlay, type Slot } from './TimetableGrid';
@@ -141,7 +142,7 @@ function TeacherView({ teacher, teachers, template }: { teacher: Teacher; teache
   const navigate = useNavigate();
   const base = useAdminBase();
   const { yearId } = useYear();
-  const { ctx, entries, save, remove } = useTimetable();
+  const { ctx, entries, save, remove, pending: saving } = useTimetable();
 
   const [selected, setSelected] = useState<Slot | undefined>();
   const [picker, setPicker] = useState<{ day: DayIndex; period: number; editing: Entry } | null>(null);
@@ -364,13 +365,14 @@ function TeacherView({ teacher, teachers, template }: { teacher: Teacher; teache
         {isPhone ? (
           <div className="flex w-full items-center gap-2">
             <ModeToggle value={mode} onChange={setMode} />
-            <span className="flex-1" />
+            <SavingNote on={saving} className="flex-1" />
             {!readOnly &&
               (pending ? <LockedButton>{t('autoFill')}</LockedButton> : <LinkButton size="lg" to={`${base}/timetable/auto-fill`}>{t('autoFill')}</LinkButton>)}
             {!pending && <ActionMenu label={t('phone.more')} items={[{ key: 'print', label: t('teacherView.print'), icon: 'print', onSelect: print }]} />}
           </div>
         ) : (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <SavingNote on={saving} className="empty:-mr-2" />
           {!readOnly &&
             (pending ? <LockedButton>{t('autoFill')}</LockedButton> : <LinkButton to={`${base}/timetable/auto-fill`}>{t('autoFill')}</LinkButton>)}
           {!pending && (

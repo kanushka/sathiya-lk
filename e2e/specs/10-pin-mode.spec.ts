@@ -22,7 +22,7 @@ test('class view: assign once, then pin, unpin, go over plan and exit pin mode',
   await page.keyboard.press('Enter');
   const teachers = page.getByRole('dialog', { name: 'Choose a teacher' });
   await teachers.getByRole('option', { name: /^Mr\. R\. Silva/ }).click();
-  await teachers.getByRole('button', { name: 'Assign' }).click();
+  await teachers.getByRole('button', { name: 'Assign and pin more' }).click();
   await expect(teachers).toBeHidden();
 
   const bar = page.getByRole('region', { name: 'Pin mode' });

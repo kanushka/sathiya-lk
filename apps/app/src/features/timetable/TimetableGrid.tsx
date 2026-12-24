@@ -62,7 +62,7 @@ function gapRow(rows: TemplateRow[], periodsBefore: number, k: number): Template
   return undefined;
 }
 
-const DESKTOP_COLUMNS = '92px repeat(5,minmax(110px,1fr))';
+const DESKTOP_COLUMNS = '92px repeat(5,minmax(107px,1fr))';
 const PHONE_COLUMNS = '52px repeat(5, calc((100% - 52px - 18px) / 3))';
 const sticky = 'sticky left-0 z-10 bg-white';
 
@@ -138,7 +138,7 @@ export function TimetableGrid({ rows, cellsFor, selected, onSelect, onActivate, 
       ref={root}
       role="group"
       aria-label={t('grid.label')}
-      className={cx('overflow-x-auto', isPhone && 'snap-x snap-mandatory scroll-pl-[58px]')}
+      className={cx('overflow-x-auto', isPhone ? 'snap-x snap-mandatory scroll-pl-[58px]' : '-m-1 p-1')}
     >
       <div className={cx('grid gap-1.5', !isPhone && 'min-w-[660px]')} style={{ gridTemplateColumns: isPhone ? PHONE_COLUMNS : DESKTOP_COLUMNS }}>
         <span className={cx(isPhone && sticky)} />

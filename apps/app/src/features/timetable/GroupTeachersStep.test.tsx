@@ -66,7 +66,7 @@ describe('GroupTeachersStep', () => {
     expect(screen.getByRole('button', { name: /6A/ })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('All 3 teachers and 6A+6B are free on Wed P4.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Assign' }));
-    expect(h.onConfirm).toHaveBeenCalledWith(spec([C.c6b, C.c6a]), true);
+    expect(h.onConfirm).toHaveBeenCalledWith(spec([C.c6b, C.c6a]), true, false);
   });
 
   it('names the class beside its period when opened from a teacher row', () => {
@@ -79,7 +79,7 @@ describe('GroupTeachersStep', () => {
     await userEvent.click(screen.getByRole('button', { name: /6A/ }));
     expect(screen.getByRole('button', { name: /6A/ })).toHaveAttribute('aria-pressed', 'false');
     await userEvent.click(screen.getByRole('button', { name: 'Assign' }));
-    expect(h.onConfirm).toHaveBeenCalledWith(spec([C.c6b]), true);
+    expect(h.onConfirm).toHaveBeenCalledWith(spec([C.c6b]), true, false);
   });
 
   it('uses initialClassIds over the latest lesson', () => {
@@ -100,7 +100,7 @@ describe('GroupTeachersStep', () => {
     const mate = screen.getByRole('button', { name: '6A already has 3/3' });
     expect(mate).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Assign' }));
-    expect(h.onConfirm).toHaveBeenCalledWith(spec([C.c6b]), true);
+    expect(h.onConfirm).toHaveBeenCalledWith(spec([C.c6b]), true, false);
   });
 
   it('blocks Assign while a selected mate is already full, until it is removed', async () => {
@@ -111,7 +111,7 @@ describe('GroupTeachersStep', () => {
     expect(screen.getByRole('button', { name: 'Assign' })).toBeDisabled();
     await userEvent.click(mate);
     await userEvent.click(screen.getByRole('button', { name: 'Assign' }));
-    expect(h.onConfirm).toHaveBeenCalledWith(spec([C.c6b]), true);
+    expect(h.onConfirm).toHaveBeenCalledWith(spec([C.c6b]), true, false);
   });
 
   it('keeps a preselected mate with room removable', async () => {
@@ -197,14 +197,14 @@ describe('GroupTeachersStep', () => {
     expect(screen.getByText('Ven. Ananda Thero · Teaching 12A · Buddhism on Wed P4. Pin the other free slots instead.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Assign' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Pin other slots' }));
-    expect(h.onConfirm).toHaveBeenCalledWith(spec([C.c6b, C.c6a]), false);
+    expect(h.onConfirm).toHaveBeenCalledWith(spec([C.c6b, C.c6a]), false, true);
   });
 
   it('gives a generic note when the class already has a lesson at the slot', async () => {
     const h = setup({ slot: { day: 0, period: 1 } });
     expect(screen.getByText('Mon P1 isn’t free for 6A+6B. Pin the other free slots instead.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Pin other slots' }));
-    expect(h.onConfirm).toHaveBeenCalledWith(spec([C.c6b, C.c6a]), false);
+    expect(h.onConfirm).toHaveBeenCalledWith(spec([C.c6b, C.c6a]), false, true);
   });
 
   it('uses a custom back label', async () => {
@@ -229,7 +229,7 @@ describe('GroupTeachersStep', () => {
     await userEvent.click(optionRow('Buddhism'));
     expect(within(screen.getByRole('listbox')).getByRole('option', { name: /Ananda/ })).toHaveTextContent(/SCC042 · \d+ free periods for 6A\+6B this week/);
     await userEvent.click(screen.getByRole('button', { name: 'Start pinning' }));
-    expect(h.onConfirm).toHaveBeenCalledWith(spec([C.c6b, C.c6a]), false);
+    expect(h.onConfirm).toHaveBeenCalledWith(spec([C.c6b, C.c6a]), false, true);
   });
 
   it('shows a locked option with its teacher and no disclosure', async () => {
@@ -243,7 +243,7 @@ describe('GroupTeachersStep', () => {
     await userEvent.click(optionRow('Catholicism'));
     await userEvent.type(screen.getByRole('combobox', { name: 'Search Catholicism teachers' }), '{Enter}');
     await userEvent.click(screen.getByRole('button', { name: 'Start pinning' }));
-    expect(h.onConfirm).toHaveBeenCalledWith(spec([C.c6b]), false);
+    expect(h.onConfirm).toHaveBeenCalledWith(spec([C.c6b]), false, true);
   });
 
   it('lets the container place the footer', () => {

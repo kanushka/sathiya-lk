@@ -27,9 +27,9 @@ test('class view: fill a slot, then a busy teacher cannot be picked for an overl
   await expect(picker.getByRole('option', { name: /Mrs\. N\. Perera/ })).toHaveCount(0);
   await shot(page, 'class-view-slot-picker');
   await picker.getByRole('option', { name: /^Mrs\. S\. Gunasekara/ }).click();
-  await picker.getByRole('button', { name: 'Assign' }).click();
+  await picker.getByRole('button', { name: 'Assign', exact: true }).click();
   await expect(picker).toBeHidden();
-  await page.getByRole('region', { name: 'Pin mode' }).getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('region', { name: 'Pin mode' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Wednesday, period 4, 09:50–10:30: Science Mrs. S. Gunasekara' })).toBeVisible();
   await expect(page.getByText('37 / 40 placed')).toBeVisible();
   await shot(page, 'class-view');
@@ -48,7 +48,7 @@ test('class view: fill a slot, then a busy teacher cannot be picked for an overl
   await openSlot(page, 'Wednesday, period 4, 09:50–10:30: empty, Add lesson');
   await chooseSubject(page, /^Science/);
   const clash = page.getByRole('dialog', { name: 'Choose a teacher' });
-  await expect(clash.getByRole('listitem').filter({ hasText: 'Mrs. S. Gunasekara' })).toContainText('Teaching 6B · Science');
+  await expect(clash.getByRole('listitem').filter({ hasText: 'SCC019' })).toContainText('Teaching 6B · Science');
   await expect(clash.getByRole('option', { name: /Mrs\. S\. Gunasekara/ })).toHaveCount(0);
 });
 
