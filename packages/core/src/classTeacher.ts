@@ -111,8 +111,8 @@ export function changeClassTeachers(args: { ctx: SchoolContext; entries: Entry[]
     const teacher = ctx.teachers.find((t) => t.id === id);
     if (!teacher) continue;
     for (const day of DAYS) {
-      const load = teacherDayLoad(id, day, result);
-      if (load > teacher.maxPerDay && load > teacherDayLoad(id, day, args.entries)) overLimit.push({ teacherId: id, day, load, max: teacher.maxPerDay });
+      const load = teacherDayLoad(id, day, result, ctx);
+      if (load > teacher.maxPerDay && load > teacherDayLoad(id, day, args.entries, args.ctx)) overLimit.push({ teacherId: id, day, load, max: teacher.maxPerDay });
     }
   }
   return { entries: result.filter((e, i) => e !== args.entries[i]), summary: { classes, overLimit } };

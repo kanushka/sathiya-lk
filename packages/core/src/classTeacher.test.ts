@@ -154,12 +154,19 @@ describe('changeClassTeachers', () => {
     expect(isClassTeacherLed(bySubject.classes.find((c) => c.id === c3a)!, bySubject)).toBe(false);
   });
 
-  it('warns when the new teacher goes over the daily limit or does not teach the grade', () => {
+  it('does not count lessons in their own class towards the daily limit, and warns about a grade they do not teach', () => {
     const strict = { ...ctx, teachers: ctx.teachers.map((t) => (t.id === D ? { ...t, maxPerDay: 3, grades: [4] } : t)) };
     const r = apply([{ classId: c3a, from: A, to: D }, { classId: c4a, from: D, to: null }], [...week(c3a, A), ...week(c4a, D, 1)], strict);
     expect(r.summary.classes[0]!.wrongGrade).toBe(true);
-    expect(r.summary.overLimit).toEqual([0, 1, 2, 3, 4].map((day) => ({ teacherId: D, day, load: 4, max: 3 })));
+    expect(r.summary.overLimit).toEqual([]);
     expect(r.summary.classes[0]!.assigned).toBe(20);
+  });
+
+  it('warns when lessons kept in the old class go over the daily limit', () => {
+    const strict = { ...ctx, teachers: ctx.teachers.map((t) => (t.id === D ? { ...t, maxPerDay: 2 } : t)) };
+    const kept = [5, 6, 7].map((period) => entry(`${c4a}-en-${period}`, 0, period, [c4a], [[S.english, D]]));
+    const r = apply([{ classId: c3a, from: A, to: D }, { classId: c4a, from: D, to: null }], [...week(c3a, A), ...kept], strict);
+    expect(r.summary.overLimit).toEqual([{ teacherId: D, day: 0, load: 3, max: 2 }]);
   });
 
   it('is quiet for a class with no lessons', () => {
