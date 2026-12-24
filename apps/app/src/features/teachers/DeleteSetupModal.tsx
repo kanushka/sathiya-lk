@@ -18,9 +18,11 @@ export interface DeleteSetupModalProps {
   onDeleted?: () => void;
   body?: ReactNode;
   knownUses?: SetupUses;
+  /** Another way to do it, offered when the item is still in use. */
+  instead?: { hint: string; label: string; onSelect: () => void };
 }
 
-export function DeleteSetupModal({ schoolId, kind, id, name, onClose, onDeleted, body, knownUses }: DeleteSetupModalProps) {
+export function DeleteSetupModal({ schoolId, kind, id, name, onClose, onDeleted, body, knownUses, instead }: DeleteSetupModalProps) {
   const { t } = useTranslation('teachers');
   const toast = useToast();
   const del = useDeleteSetupItem();
@@ -49,6 +51,11 @@ export function DeleteSetupModal({ schoolId, kind, id, name, onClose, onDeleted,
       footer={
         <>
           <Button onClick={onClose} disabled={del.pending}>{blocked ? t('deleteGuard.close') : t('deleteGuard.cancel')}</Button>
+          {blocked && instead && (
+            <Button variant="primary" onClick={instead.onSelect}>
+              {instead.label}
+            </Button>
+          )}
           {!blocked && (
             <Button variant="dangerSolid" onClick={confirm} loading={del.pending} loadingLabel={t('busy.deleting', { ns: 'common' })}>
               {t('deleteGuard.confirm')}
@@ -71,6 +78,7 @@ export function DeleteSetupModal({ schoolId, kind, id, name, onClose, onDeleted,
       ) : (
         <p className="text-sm text-ink-soft">{body ?? t(`deleteGuard.body.${kind}`)}</p>
       )}
+      {blocked && instead && <p className="m-0 mt-3 text-sm text-ink-soft">{instead.hint}</p>}
       {del.failed && (
         <FormError className="mt-3">{t(del.suspended ? 'shell:suspended.writeBlocked' : 'deleteGuard.failed')}</FormError>
       )}

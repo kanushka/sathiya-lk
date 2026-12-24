@@ -14,10 +14,14 @@ import { updateDoc } from 'firebase/firestore';
 import { call } from '../../lib/callable';
 import {
   cancelTeacherLink,
+  checkStaffIdMoves,
+  checkTransfer,
   createTeacher,
   createTeacherLink,
   decideJoinRequest,
+  moveStaffIdsUp,
   setJoinLink,
+  transferTeacher,
   unlinkTeacher,
   updateTeacher,
   type TeacherInput,
@@ -46,6 +50,21 @@ describe('teacher callables', () => {
   });
 });
 
+describe('transfer callables', () => {
+  it('checks with a dry run and saves with the checked value', async () => {
+    await checkTransfer('s1', 't1', null);
+    await transferTeacher('s1', 't1', 't2', true, 'abc');
+    await checkStaffIdMoves('s1');
+    await moveStaffIdsUp('s1', 'def');
+    expect(vi.mocked(call).mock.calls).toEqual([
+      ['transferTeacher', { schoolId: 's1', teacherId: 't1', toTeacherId: null, moveIds: false, dryRun: true }],
+      ['transferTeacher', { schoolId: 's1', teacherId: 't1', toTeacherId: 't2', moveIds: true, checked: 'abc' }],
+      ['moveStaffIdsUp', { schoolId: 's1', dryRun: true }],
+      ['moveStaffIdsUp', { schoolId: 's1', checked: 'def' }],
+    ]);
+  });
+});
+
 describe('updateTeacher', () => {
   const base = { nameEn: 'Kamal', subjectIds: ['a'] } as unknown as TeacherInput;
 
@@ -63,5 +82,10 @@ describe('updateTeacher', () => {
       { path: 'schools/s1/teachers/t1' },
       expect.objectContaining({ code: 'DELETE', title: 'DELETE', nameSi: 'DELETE', phone: 'DELETE', email: 'DELETE', minPerWeek: 'DELETE' }),
     );
+  });
+
+  it('never sends the staff ID, which can change while the form is open', async () => {
+    await updateTeacher('s1', 't1', { ...base, staffId: 'SCC004' });
+    expect(vi.mocked(updateDoc).mock.calls[0]![1]).not.toHaveProperty('staffId');
   });
 });
