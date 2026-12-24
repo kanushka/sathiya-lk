@@ -71,7 +71,8 @@ export function useTimetable(): UseTimetable {
   useEffect(() => {
     setOverlay((o) => {
       const added = new Map([...o.added].filter(([, v]) => !v.settled));
-      const removed = new Map([...o.removed].filter(([, v]) => !v.settled));
+      // A snapshot can predate a settled delete, so keep hiding the entry until the server copy is gone.
+      const removed = new Map([...o.removed].filter(([id, v]) => !v.settled || serverEntries.some((e) => e.id === id)));
       if (added.size === o.added.size && removed.size === o.removed.size) return o;
       return { added, removed };
     });

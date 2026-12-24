@@ -41,6 +41,7 @@ import { placeThenPin } from './placeThenPin';
 import { teacherSubjects, type GroupItem } from './pickerData';
 import { PHONE_QUERY, useMediaQuery } from '../../ui/PhoneNotice';
 import { focusStep } from './focusStep';
+import { secondTeacherWarning } from './labels';
 import { matchesQuery } from '../../lib/search';
 
 export interface TeacherAssignPickerProps {
@@ -221,6 +222,7 @@ function TeacherAssignPickerBody({ teacherId, slot, entries, onClose, onSave, on
   let tone: 'ok' | 'need' | 'bad' = 'need';
   let label = t('picker.assign');
   let action: (() => void | Promise<void>) | null = null;
+  let pinMore: (() => Promise<void>) | null = null;
   if (selected && selected.option.item.kind === 'group') {
     const item = selected.option.item;
     note = t('teacherAssign.footGroup', { group: pickName(item, lang) });
@@ -241,14 +243,16 @@ function TeacherAssignPickerBody({ teacherId, slot, entries, onClose, onSave, on
         ? t('teacherAssign.footFree', { ...where, n: period, time: time.text })
         : t('teacherAssign.footFreeRow', { ...where, n: period, time: time?.text ?? '', row: slot.row, rowTime: `${rowTime.start}–${rowTime.end}` });
       tone = 'ok';
-      action = async () => {
+      const place = async (pinAfter: boolean) => {
         setBusy(true);
         const ok = await onSave(specDraft(spec, slot.day, period));
         setBusy(false);
         if (!ok) return;
-        onPin(spec);
+        if (pinAfter) onPin(spec);
         onClose();
       };
+      action = () => place(false);
+      pinMore = () => place(true);
     } else {
       if (cell?.kind === 'busy') note = t('teacherAssign.footBusy', { reasons: cell.blockers.map((b) => busyLabel(t, b, ctx, lang)).join('; ') });
       else if (!cell || cell.kind === 'none') note = t('teacherAssign.footNone', where);
@@ -261,6 +265,11 @@ function TeacherAssignPickerBody({ teacherId, slot, entries, onClose, onSave, on
       };
     }
   }
+
+  const second =
+    selected && selected.option.item.kind === 'subject'
+      ? secondTeacherWarning(t, { ctx, entries, classIds: [selected.option.cls.id, ...mates], subjectId: selected.option.subjectId, teacherId }, lang)
+      : null;
 
   function run() {
     if (!action || busy) return;
@@ -292,10 +301,10 @@ function TeacherAssignPickerBody({ teacherId, slot, entries, onClose, onSave, on
     }
   }
 
-  function confirmGroup(spec: PinSpec, placeNow: boolean) {
+  function confirmGroup(spec: PinSpec, placeNow: boolean, pinAfter: boolean) {
     const at = placeNow && groupFor && groupFor.period !== null ? { day: slot.day, period: groupFor.period } : null;
     const done = (s: PinSpec) => {
-      onPin(s);
+      if (pinAfter) onPin(s);
       onClose();
     };
     return placeThenPin({ spec, at, save: onSave, done });
@@ -328,7 +337,17 @@ function TeacherAssignPickerBody({ teacherId, slot, entries, onClose, onSave, on
 
   const footer = subjectId ? (
     <>
+      {second && (
+        <p role="status" className="m-0 basis-full text-xs font-semibold text-warning">
+          {second}
+        </p>
+      )}
       <span className={cx('flex-1 text-xs font-semibold', tone === 'ok' ? 'text-success' : tone === 'need' ? 'text-warning' : 'text-danger')}>{note}</span>
+      {pinMore && (
+        <Button disabled={busy} onClick={() => void pinMore?.()}>
+          {t('assign.assignAndPin')}
+        </Button>
+      )}
       <Button variant="primary" loading={busy} disabled={!action} onClick={run}>
         {label}
       </Button>

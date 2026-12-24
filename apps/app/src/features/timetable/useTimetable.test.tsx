@@ -244,6 +244,19 @@ describe('useTimetable', () => {
       expect(latest.entries.some((e) => e.id.startsWith('tmp-'))).toBe(false);
     });
 
+    it('keeps a deleted lesson hidden when an older snapshot still has it', async () => {
+      const api: TimetableApi = { saveEntry: vi.fn(), deleteEntry: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
+      render(<Live api={api}><Probe /></Live>);
+      const gone = entries6B[0]!.id;
+      await act(async () => {
+        await latest.remove(gone);
+      });
+      act(() => setServer([...entries6B]));
+      expect(latest.entries.some((e) => e.id === gone)).toBe(false);
+      act(() => setServer(entries6B.slice(1)));
+      expect(latest.entries).toHaveLength(entries6B.length - 1);
+    });
+
     it('removing an unsettled temp entry cancels the save once it resolves', async () => {
       const d = deferred<{ entryId: string }>();
       const api: TimetableApi = { saveEntry: vi.fn(() => d.promise), deleteEntry: vi.fn(), applyAutoFill: vi.fn() };

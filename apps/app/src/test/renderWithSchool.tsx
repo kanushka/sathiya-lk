@@ -35,7 +35,6 @@ export const testYear: Year = { id: 'y-2026', label: '2026', status: 'draft' };
 
 function Providers({ options, children }: { options: RenderWithSchoolOptions; children: ReactNode }) {
   const [fixed] = useState(() => ({
-    ctx: options.ctx,
     entries: options.entries ?? [],
     years: options.years ?? [testYear],
     claims: options.claims ?? { schools: { [options.ctx.school.id]: { r: 'a' as const } } },
@@ -44,7 +43,8 @@ function Providers({ options, children }: { options: RenderWithSchoolOptions; ch
     signOut: options.signOut ?? (async () => undefined),
     refreshClaims: options.refreshClaims,
   }));
-  const { ctx, entries, years, claims, lang, user, signOut, refreshClaims } = fixed;
+  const { ctx } = options;
+  const { entries, years, claims, lang, user, signOut, refreshClaims } = fixed;
   const [yearId, setYearId] = useState(options.yearId ?? years[0]?.id ?? '');
   const [i18n] = useState(() => (lang === 'en' ? testI18n : createI18n(lang)));
 
@@ -92,6 +92,6 @@ function tree(ui: ReactElement, options: RenderWithSchoolOptions) {
 
 export function renderWithSchool(ui: ReactElement, options: RenderWithSchoolOptions) {
   const result = render(tree(ui, options), options.renderOptions);
-  const rerenderWithSchool = (patch: Pick<RenderWithSchoolOptions, 'loading' | 'error'>) => result.rerender(tree(ui, { ...options, ...patch }));
+  const rerenderWithSchool = (patch: Pick<RenderWithSchoolOptions, 'loading' | 'error'> & { ctx?: SchoolContext }) => result.rerender(tree(ui, { ...options, ...patch }));
   return { ...result, rerenderWithSchool };
 }

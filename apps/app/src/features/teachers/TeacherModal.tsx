@@ -4,6 +4,7 @@ import { defaultPrimaryGrades, formatStaffId, isValidStaffId, nextStaffNumber, n
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useReadOnly } from '../../ui/AdminLayout';
+import { useHeldWhile } from '../../lib/useHeldWhile';
 import { Button } from '../../ui/Button';
 import { Checkbox } from '../../ui/Checkbox';
 import { ToggleChip } from '../../ui/Chip';
@@ -53,7 +54,9 @@ const toggle = <T,>(list: T[], v: T): T[] => (list.includes(v) ? list.filter((x)
 export function TeacherModal({ teacher, onClose, footerStart }: TeacherModalProps) {
   const { t, i18n } = useTranslation('teachers');
   const lang = i18n.language as Lang;
-  const { school, teachers, subjects } = useSchool();
+  const { school, teachers: live, subjects } = useSchool();
+  const [saving, setSaving] = useState(false);
+  const teachers = useHeldWhile(live, saving);
   const readOnly = useReadOnly();
   const toast = useToast();
   const [form, setForm] = useState<Form>(() => ({
@@ -62,7 +65,7 @@ export function TeacherModal({ teacher, onClose, footerStart }: TeacherModalProp
     ...initialName(teacher),
     nameSi: teacher?.nameSi ?? '',
     isPrimary: teacher?.isPrimary ?? false,
-    subjectIds: teacher?.subjectIds ?? [],
+    subjectIds: (teacher?.subjectIds ?? []).filter((id) => subjects.some((s) => s.id === id)),
     grades: teacher?.grades ?? [],
     maxPerDay: String(teacher?.maxPerDay ?? 7),
     minPerWeek: teacher?.minPerWeek === undefined ? '' : String(teacher.minPerWeek),
@@ -72,7 +75,6 @@ export function TeacherModal({ teacher, onClose, footerStart }: TeacherModalProp
   const [openCode] = useState(form.code);
   const [codeTouched, setCodeTouched] = useState(!!teacher?.code);
   const [submitted, setSubmitted] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const locked = readOnly;

@@ -69,6 +69,17 @@ describe('AssignPicker', () => {
     expect(names[3]).toContain('6/6');
   });
 
+  it('warns only when the chosen teacher is not the one who already teaches the subject', async () => {
+    const entries = [...entries6B, entry('x-sci', 0, 8, [C.c6b], [[S.science, T.gunasekara]])];
+    setup({}, entries);
+    await pickSubject('Science');
+    expect(screen.queryByText(/already teaches Science in 6B/)).not.toBeInTheDocument();
+    await userEvent.click(teacherRow(/^Mrs\. N\. Perera/));
+    expect(screen.getByText(/^Mrs\. S\. Gunasekara already teaches Science in 6B\./)).toBeInTheDocument();
+    await userEvent.click(teacherRow(/^Mrs\. S\. Gunasekara/));
+    expect(screen.queryByText(/already teaches Science in 6B/)).not.toBeInTheDocument();
+  });
+
   it('filters subjects, says when nothing matches, and Enter picks the top match', async () => {
     setup();
     await userEvent.type(subjectSearch(), 'zzz');
@@ -90,7 +101,16 @@ describe('AssignPicker', () => {
     expect(teacherRow(/Mrs\. J\. Ranasinghe/)).toHaveAttribute('aria-selected', 'false');
     await userEvent.click(screen.getByRole('button', { name: 'Assign' }));
     expect(h.onSave).toHaveBeenCalledWith({ day: 2, period: 4, classIds: [C.c6b], lessons: [{ subjectId: S.sinhala, teacherId: T.rSilva }] });
+    await waitFor(() => expect(h.onClose).toHaveBeenCalled());
+    expect(h.onPin).not.toHaveBeenCalled();
+  });
+
+  it('Assign and pin more saves the lesson, then starts pin mode', async () => {
+    const h = setup();
+    await pickSubject('Sinhala');
+    await userEvent.click(screen.getByRole('button', { name: 'Assign and pin more' }));
     await waitFor(() => expect(h.onPin).toHaveBeenCalledWith(singleSpec(C.c6b, S.sinhala, T.rSilva)));
+    expect(h.onSave).toHaveBeenCalledTimes(1);
     expect(h.onClose).toHaveBeenCalled();
   });
 
@@ -215,13 +235,22 @@ describe('AssignPicker', () => {
       expect(screen.getByRole('dialog', { name: 'Choose a subject' })).toBeInTheDocument();
     });
 
-    it('Assign saves one group entry at the slot, then starts pin mode and closes', async () => {
+    it('Assign and pin more saves one group entry at the slot, then starts pin mode and closes', async () => {
       const h = setup({}, roomy);
       await pickSubject('Religion');
-      await userEvent.click(screen.getByRole('button', { name: 'Assign' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Assign and pin more' }));
       expect(h.onSave).toHaveBeenCalledWith({ day: 2, period: 4, ...religionSpec([C.c6b, C.c6a]) });
       await waitFor(() => expect(h.onPin).toHaveBeenCalledWith(religionSpec([C.c6b, C.c6a])));
       expect(h.onClose).toHaveBeenCalled();
+    });
+
+    it('Assign saves the group lesson without starting pin mode', async () => {
+      const h = setup({}, roomy);
+      await pickSubject('Religion');
+      await userEvent.click(screen.getByRole('button', { name: 'Assign' }));
+      await waitFor(() => expect(h.onClose).toHaveBeenCalled());
+      expect(h.onSave).toHaveBeenCalledTimes(1);
+      expect(h.onPin).not.toHaveBeenCalled();
     });
 
     it('stays open when the group save fails', async () => {

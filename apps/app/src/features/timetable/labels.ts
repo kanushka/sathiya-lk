@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 
-import { pickName, teacherDisplayName, type Entry, type Lang, type PlanItem, type SchoolContext, type Subject, type TeacherOption } from '@sathiya/core';
+import { pickName, preferredTeacherFor, teacherDisplayName, type Entry, type Lang, type PlanItem, type SchoolContext, type Subject, type TeacherOption } from '@sathiya/core';
 import type { TFunction } from 'i18next';
 import type { CellView } from './Cell';
 import { busyLabel, classNames } from './conflictLabel';
@@ -34,6 +34,23 @@ export function teacherReason(t: TFunction, o: TeacherOption, ctx: SchoolContext
 
 export function limitWarning(t: TFunction, load: number, max: number): string {
   return t('block.limitWarn', { load, max });
+}
+
+/** Set when another teacher already takes this subject in one of the classes. */
+export function secondTeacherWarning(
+  t: TFunction,
+  args: { ctx: SchoolContext; entries: Entry[]; classIds: string[]; subjectId: string; teacherId?: string; excludeEntryId?: string },
+  lang: Lang,
+): string | null {
+  const { ctx, entries, classIds, subjectId, teacherId, excludeEntryId } = args;
+  for (const classId of classIds) {
+    const id = preferredTeacherFor({ entries, classId, subjectId, ...(excludeEntryId ? { excludeEntryId } : {}) });
+    const teacher = id !== teacherId ? ctx.teachers.find((x) => x.id === id) : undefined;
+    const subject = ctx.subjects.find((s) => s.id === subjectId);
+    if (!teacher || !subject) continue;
+    return t('assign.secondTeacher', { teacher: teacherDisplayName(teacher, lang), subject: pickName(subject, lang), class: classNames(ctx, [classId]) });
+  }
+  return null;
 }
 
 export function teachesAtAll(o: TeacherOption, subjectId: string): boolean {

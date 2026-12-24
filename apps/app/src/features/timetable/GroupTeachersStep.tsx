@@ -47,7 +47,7 @@ export interface GroupTeachersStepProps {
   classPeriods?: boolean;
   onBack?(): void;
   back?: { text: string; label: string };
-  onConfirm(spec: PinSpec, placeNow: boolean): void | Promise<unknown>;
+  onConfirm(spec: PinSpec, placeNow: boolean, pinAfter: boolean): void | Promise<unknown>;
   children?(parts: { body: ReactNode; footer: ReactNode; busy: boolean }): ReactNode;
 }
 
@@ -200,9 +200,9 @@ export function GroupTeachersStep(props: GroupTeachersStepProps) {
   }
   const disabled = !spec || dupIds.size > 0 || !!fullMate || pending;
 
-  async function confirm() {
+  async function confirm(pinAfter: boolean) {
     if (!spec || disabled) return;
-    const result = onConfirm(spec, placeNow);
+    const result = onConfirm(spec, placeNow, pinAfter);
     if (!(result instanceof Promise)) return;
     setPending(true);
     try {
@@ -454,7 +454,12 @@ export function GroupTeachersStep(props: GroupTeachersStepProps) {
   const footer = (
     <>
       <span className={cx('flex-1 text-xs font-semibold', tone === 'ok' ? 'text-success' : tone === 'need' ? 'text-warning' : 'text-danger')}>{note}</span>
-      <Button variant="primary" loading={pending} disabled={!spec || dupIds.size > 0 || !!fullMate} onClick={() => void confirm()}>
+      {placeNow && (
+        <Button disabled={disabled} onClick={() => void confirm(true)}>
+          {t('assign.assignAndPin')}
+        </Button>
+      )}
+      <Button variant="primary" loading={pending} disabled={!spec || dupIds.size > 0 || !!fullMate} onClick={() => void confirm(!placeNow)}>
         {label}
       </Button>
     </>

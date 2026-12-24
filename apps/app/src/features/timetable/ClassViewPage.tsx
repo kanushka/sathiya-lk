@@ -44,6 +44,7 @@ import { PHONE_QUERY, useMediaQuery } from '../../ui/PhoneNotice';
 import { Select } from '../../ui/Select';
 import { AssignPicker } from './AssignPicker';
 import { BlockEditor } from './BlockEditor';
+import { ClearClassModal } from './ClearClassModal';
 import { blockKey, blockStateFor, isBlock, type BlockState } from './blockState';
 import { NoYear } from './NoYear';
 import { DayPicker, DayView, defaultDay, firstRun, ModeToggle, type TimetableMode } from './DayView';
@@ -52,6 +53,7 @@ import { OutsideTemplateList } from './OutsideTemplateList';
 import { OUTSIDE_TEMPLATE_ID, pickInitial, rememberLast, useAdminBase } from './paths';
 import { PinHeader, PinSection, PinSpacer } from './PinPanel';
 import { pinOverlayCell } from './pinOverlay';
+import { SavingNote } from './SavingNote';
 import { SlotPicker } from './SlotPicker';
 import { SubjectProgress } from './SubjectProgress';
 import { TimetableGrid, type GridOverlay, type Slot } from './TimetableGrid';
@@ -121,7 +123,7 @@ function ClassView({ cls, classes }: { cls: SchoolClass; classes: SchoolClass[] 
   const navigate = useNavigate();
   const base = useAdminBase();
   const { yearId } = useYear();
-  const { ctx, entries, save, remove } = useTimetable();
+  const { ctx, entries, save, remove, pending: saving } = useTimetable();
   const grade = ctx.grades.find((g) => g.id === cls.gradeId)!;
   const template = ctx.templates.find((x) => x.id === cls.templateId)!;
   const plan = effectivePlan(cls, grade);
@@ -134,6 +136,7 @@ function ClassView({ cls, classes }: { cls: SchoolClass; classes: SchoolClass[] 
   const { target: pinTarget, stop: stopPin } = pin;
   const pinOrigin = usePinExit(pinTarget, stopPin);
   const [block, setBlock] = useState<BlockState | null>(null);
+  const [clearing, setClearing] = useState(false);
   const [fill, setFill] = useState<{ plan: FillPlan; drafts: EntryDraft[]; done: number; running: boolean } | null>(null);
 
   const rows = useMemo(() => Object.fromEntries(DAYS.map((d) => [d, rowsFor(template, d)])) as Record<DayIndex, TemplateRow[]>, [template]);
@@ -142,6 +145,7 @@ function ClassView({ cls, classes }: { cls: SchoolClass; classes: SchoolClass[] 
     for (const e of entries) if (e.classIds.includes(cls.id)) m.set(`${e.day}-${e.period}`, e);
     return m;
   }, [entries, cls.id]);
+  const classEntries = useMemo(() => entries.filter((e) => e.classIds.includes(cls.id)), [entries, cls.id]);
   const entryAt = (day: DayIndex, period: number) => bySlot.get(`${day}-${period}`);
   const outside = useMemo(
     () => entries.filter((e) => e.classIds.includes(cls.id) && windowOf(template, e.day, e.period) === null).sort((a, b) => a.day - b.day || a.period - b.period),
@@ -258,9 +262,25 @@ function ClassView({ cls, classes }: { cls: SchoolClass; classes: SchoolClass[] 
 
   const canFill = !readOnly && !!classTeacher && fillPlan.skip !== 'not-primary';
   const openFill = () => setFill({ plan: fillPlan, drafts: fillPlan.drafts, done: 0, running: false });
+  const clearItems: ActionMenuItem[] =
+    !readOnly && classEntries.length > 0
+      ? [
+          {
+            key: 'clear',
+            label: t('clearClass.action', { class: cls.name }),
+            icon: 'trash',
+            tone: 'danger',
+            onSelect: () => {
+              if (pinTarget) stopPin();
+              setClearing(true);
+            },
+          },
+        ]
+      : [];
   const moreItems: ActionMenuItem[] = [
     ...(canFill ? [{ key: 'fill', label: t('phone.fill'), onSelect: openFill }] : []),
     ...(!pending ? [{ key: 'print', label: t('classView.print'), icon: 'print' as const, onSelect: print }] : []),
+    ...clearItems,
   ];
   const cellsFor = (d: DayIndex, p: number) => {
     const e = entryAt(d, p);
@@ -300,13 +320,14 @@ function ClassView({ cls, classes }: { cls: SchoolClass; classes: SchoolClass[] 
         {isPhone ? (
           <div className="flex w-full items-center gap-2">
             <ModeToggle value={mode} onChange={setMode} />
-            <span className="flex-1" />
+            <SavingNote on={saving} className="flex-1" />
             {!readOnly &&
               (pending ? <LockedButton>{t('autoFill')}</LockedButton> : <LinkButton size="lg" to={`${base}/timetable/auto-fill`}>{t('autoFill')}</LinkButton>)}
             {moreItems.length > 0 && <ActionMenu label={t('phone.more')} items={moreItems} />}
           </div>
         ) : (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <SavingNote on={saving} className="empty:-mr-2" />
           {!readOnly && classTeacher && fillPlan.skip !== 'not-primary' && (
             <Button onClick={() => setFill({ plan: fillPlan, drafts: fillPlan.drafts, done: 0, running: false })}>
               {t('classView.fill')}
@@ -320,6 +341,7 @@ function ClassView({ cls, classes }: { cls: SchoolClass; classes: SchoolClass[] 
               {t('classView.print')}
             </Button>
           )}
+          {clearItems.length > 0 && <ActionMenu label={t('phone.more')} items={clearItems} className="h-10! w-10!" />}
         </div>
         )}
       </div>
@@ -443,6 +465,8 @@ function ClassView({ cls, classes }: { cls: SchoolClass; classes: SchoolClass[] 
       )}
 
       {block && <BlockEditor key={blockKey(block)} open onClose={() => setBlock(null)} entries={entries} onSave={save} onRemove={remove} {...block} />}
+
+      {clearing && <ClearClassModal cls={cls} entries={classEntries} onClose={() => setClearing(false)} onSave={save} onRemove={remove} />}
 
       {fill && classTeacher && (
         <Modal

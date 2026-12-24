@@ -238,7 +238,7 @@ const list: Guide[] = [
           { title: 'Choose a class', body: 'Open "By class" and choose a class. Empty periods have a "+", and the counter shows how much of the weekly plan is placed.', image: 'empty-class' },
           { title: 'Add a lesson', body: 'Click an empty period and choose the subject. Each subject shows how many periods it still needs. Then pick a teacher and click "Assign". Only teachers who are free in that period can be chosen.', image: 'teacher-picker' },
           { title: 'No clashes', body: 'A teacher who is teaching another class at that time is listed as not available, with the class they are in.', image: 'clash' },
-          { title: 'Pin mode', body: 'After Assign, pin mode stays on so you can click more free periods for the same lesson. Click "Done" when finished. Changes save as you go.', image: 'placed' },
+          { title: 'Pin mode', body: 'Choose "Assign and pin more" to keep the same subject and teacher, then click more free periods. Click "Done" when finished. Changes save as you go.', image: 'placed' },
         ],
       },
       si: {
@@ -248,7 +248,7 @@ const list: Guide[] = [
           { title: 'පන්තියක් තෝරන්න', body: '"පන්ති අනුව" විවෘත කර පන්තියක් තෝරන්න. හිස් කාලච්ඡේදවල "+" ඇති අතර, සතියේ සැලැස්මෙන් කොපමණ ප්‍රමාණයක් තබා ඇත්දැයි ගණකයෙන් පෙනේ.', image: 'empty-class' },
           { title: 'පාඩමක් එක් කරන්න', body: 'හිස් කාලච්ඡේදයක් ක්ලික් කර විෂය තෝරන්න. සෑම විෂයකටම තව කාලච්ඡේද කීයක් අවශ්‍යදැයි පෙන්වයි. ඉන්පසු ගුරුවරයෙකු තෝරා "පවරන්න" ක්ලික් කරන්න. එම කාලච්ඡේදයේ නිදහස් ගුරුවරුන් පමණක් තෝරාගත හැක.', image: 'teacher-picker' },
           { title: 'ගැටුම් නැත', body: 'එම වේලාවේ වෙනත් පන්තියකට උගන්වන ගුරුවරයෙකු, ඔවුන් සිටින පන්තිය සමඟ නොමැති ලෙස පෙන්වයි.', image: 'clash' },
-          { title: 'ඇමිණීමේ ක්‍රමය', body: 'පැවරීමෙන් පසු ඇමිණීමේ ක්‍රමය සක්‍රියව පවතින බැවින්, එම පාඩමටම තවත් නිදහස් කාලච්ඡේද ක්ලික් කළ හැක. අවසන් වූ විට "අවසන්" ක්ලික් කරන්න. වෙනස්කම් ඔබ වැඩ කරන විට සුරැකේ.', image: 'placed' },
+          { title: 'ඇමිණීමේ ක්‍රමය', body: 'එම විෂය සහ ගුරුවරයා තබාගැනීමට "පවරා තවත් අමුණන්න" තෝරා, තවත් නිදහස් කාලච්ඡේද ක්ලික් කරන්න. අවසන් වූ විට "අවසන්" ක්ලික් කරන්න. වෙනස්කම් ඔබ වැඩ කරන විට සුරැකේ.', image: 'placed' },
         ],
       },
     },
@@ -341,7 +341,7 @@ const list: Guide[] = [
         steps: [
           { title: 'Open a teacher\'s week', body: 'Open "By teacher" and choose a teacher. The meters show how many periods they teach each day against their daily limit.', image: 'week' },
           { title: 'Give a lesson', body: 'Click an empty period, choose the subject, then the class. Classes that are busy at that time are marked with the lesson they already have. Click "Assign".', image: 'choose-class' },
-          { title: 'Pin mode', body: 'The class week is laid over the teacher\'s, so you can pin more lessons where both are free. Click "Done" when finished. Use "Print" for a teacher\'s own timetable sheet.', image: 'pin' },
+          { title: 'Pin mode', body: 'Choose "Assign and pin more" to lay the class week over the teacher\'s, so you can pin more lessons where both are free. Click "Done" when finished. Use "Print" for a teacher\'s own timetable sheet.', image: 'pin' },
         ],
       },
       si: {
@@ -350,7 +350,7 @@ const list: Guide[] = [
         steps: [
           { title: 'ගුරුවරයෙකුගේ සතිය විවෘත කරන්න', body: '"ගුරුවරුන් අනුව" විවෘත කර ගුරුවරයෙකු තෝරන්න. ඔවුන් දිනකට උගන්වන කාලච්ඡේද ගණන දෛනික සීමාවට සාපේක්ෂව මීටර්වලින් පෙනේ.', image: 'week' },
           { title: 'පාඩමක් දෙන්න', body: 'හිස් කාලච්ඡේදයක් ක්ලික් කර, විෂය සහ පසුව පන්තිය තෝරන්න. එම වේලාවේ කාර්යබහුල පන්ති, ඒවාට දැනටමත් ඇති පාඩම සමඟ සලකුණු කර ඇත. "පවරන්න" ක්ලික් කරන්න.', image: 'choose-class' },
-          { title: 'ඇමිණීමේ ක්‍රමය', body: 'පන්තියේ සතිය ගුරුවරයාගේ සතිය මත පෙන්වන බැවින්, දෙදෙනාම නිදහස් තැන්වල තවත් පාඩම් ඇමිණිය හැක. අවසන් වූ විට "අවසන්" ක්ලික් කරන්න. ගුරුවරයෙකුගේම කාලසටහන් පත්‍රිකාවට "මුද්‍රණය" භාවිත කරන්න.', image: 'pin' },
+          { title: 'ඇමිණීමේ ක්‍රමය', body: '"පවරා තවත් අමුණන්න" තෝරූ විට පන්තියේ සතිය ගුරුවරයාගේ සතිය මත පෙන්වන බැවින්, දෙදෙනාම නිදහස් තැන්වල තවත් පාඩම් ඇමිණිය හැක. අවසන් වූ විට "අවසන්" ක්ලික් කරන්න. ගුරුවරයෙකුගේම කාලසටහන් පත්‍රිකාවට "මුද්‍රණය" භාවිත කරන්න.', image: 'pin' },
         ],
       },
     },

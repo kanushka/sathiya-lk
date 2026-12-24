@@ -10,6 +10,7 @@ import { Alert } from '../../ui/Alert';
 import { Button } from '../../ui/Button';
 import { cx } from '../../ui/cx';
 import { EmptyState } from '../../ui/EmptyState';
+import { LoadingState } from '../../ui/LoadingState';
 import { PageHeader } from '../../ui/PageHeader';
 import { useToast } from '../../ui/Toast';
 import { DeleteSetupModal } from '../teachers/DeleteSetupModal';
@@ -113,7 +114,9 @@ export function TemplatesPage() {
         </div>
 
         <section className="min-w-0 flex-1 rounded-[14px] border border-line-soft bg-white p-4 md:min-w-[520px] md:p-6">
-          {selected ? (
+          {school.loading ? (
+            <LoadingState />
+          ) : selected ? (
             <TemplateDetail
               key={selected.id + JSON.stringify(selected)}
               template={selected}
