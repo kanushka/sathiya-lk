@@ -5,6 +5,7 @@ import { chooseSnapshots, uniqueSheetNames, type SheetCell, type SheetCellKind, 
 import { activityName, pickName } from './names';
 import type { ClassSnapshot, SnapshotCell, TeacherSnapshot } from './publish';
 import { staffNumber, teacherCode } from './staff';
+import { PRIMARY_GRADE_MAX } from './staffing';
 import type { DayIndex, Entry, Lang, SchoolContext, Subject, Teacher, TemplateRow } from './types';
 
 export interface ZonalText {
@@ -208,26 +209,31 @@ function gradeSheet(classes: ClassSnapshot[], input: ZonalInput, title: string, 
     return t ? codeOf(t, prefix) : '';
   };
 
-  const lesson = (c: SnapshotCell) => {
+  const classTeacherIds = new Map(ctx.classes.map((c) => [c.id, c.classTeacherId ?? null]));
+  const headText = (c: ClassSnapshot) => [c.className, code(classTeacherIds.get(c.classId) ?? null)].filter(Boolean).join('\n');
+
+  const lesson = (cls: ClassSnapshot) => (c: SnapshotCell) => {
     const e = c.entryId === undefined ? undefined : entries.get(c.entryId);
+    const classTeacherId = classTeacherIds.get(cls.classId) ?? null;
+    const byClassTeacher = cls.gradeNumber <= PRIMARY_GRADE_MAX && classTeacherId !== null && !!e && e.lessons.every((l) => l.teacherId === classTeacherId);
     if (c.isGroup && e) {
       const names = [...new Set(e.lessons.map((l) => subjectName(subjects, l.subjectId, lang)))].filter(Boolean).join('/');
-      const codes = [...new Set(e.lessons.map((l) => code(l.teacherId)))].filter(Boolean).map((k) => `(${k})`).join(' ');
+      const codes = byClassTeacher ? '' : [...new Set(e.lessons.map((l) => code(l.teacherId)))].filter(Boolean).map((k) => `(${k})`).join(' ');
       return codes ? `${names}\n${codes}` : names;
     }
     const name = subjectName(subjects, c.subjectId, lang) || (lang === 'si' && c.titleSi) || c.title;
-    const k = code(e?.lessons[0]?.teacherId ?? null);
+    const k = byClassTeacher ? '' : code(e?.lessons[0]?.teacherId ?? null);
     return k ? `${name}\n${k}` : name;
   };
 
   return {
     rows: [
       spanning(title, 'title', 2 + classes.length),
-      [text.day, text.period, ...classes.map((c) => c.className)].map((t): SheetCell => ({ text: t, kind: 'head' })),
+      [text.day, text.period, ...classes.map(headText)].map((t): SheetCell => ({ text: t, kind: 'head' })),
       ...body(
         (d) => classes.map((c) => c.rows[d] ?? []),
         opts,
-        (col, d, rows, i) => slotCell(slots[col]!.get(`${d}-${periodNumber(rows, i)}`), text, lesson),
+        (col, d, rows, i) => slotCell(slots[col]!.get(`${d}-${periodNumber(rows, i)}`), text, lesson(classes[col]!)),
       ),
     ],
     columns: [14, 8, ...classes.map(() => 20)],
