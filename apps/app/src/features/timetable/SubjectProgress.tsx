@@ -41,15 +41,17 @@ export function SubjectProgress({ cls, entries, onPin, onStop, activeKey, headle
               className={cx('-mx-2 flex items-center gap-2.5 rounded-lg px-2 py-[5px]', active && 'bg-brand/10 shadow-[inset_0_0_0_1.5px_var(--brand)]')}
             >
               <span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: planItemColor(r.item, ctx) }} />
-              <span className="flex-1 text-[13px]">{name}</span>
-              <span className="h-1.5 w-[70px] overflow-hidden rounded-full bg-surface-3" aria-hidden="true">
-                <span data-bar className={cx('block h-1.5', over ? 'bg-danger' : done ? 'bg-fill-success' : 'bg-fill-warning')} style={{ width: `${pct}%` }} />
+              <span className="min-w-0 flex-1 text-[13px]">{name}</span>
+              <span className="w-[88px] shrink-0">
+                <b data-over={over || undefined} className={cx('mb-1 block whitespace-nowrap text-right text-[11px] font-semibold leading-[14px] tracking-tight', over ? 'text-danger' : done ? 'text-success' : 'text-warning')}>
+                  {t('progress.count', { progress: formatAmountPair(r.placed, r.needed, r.unit, lang) })}
+                </b>
+                <span className="block h-1.5 overflow-hidden rounded-full bg-surface-3" aria-hidden="true">
+                  <span data-bar className={cx('block h-1.5', over ? 'bg-danger' : done ? 'bg-fill-success' : 'bg-fill-warning')} style={{ width: `${pct}%` }} />
+                </span>
               </span>
-              <b data-over={over || undefined} className={cx('min-w-9 whitespace-nowrap text-right text-[13px]', over ? 'text-danger' : done ? 'text-success' : 'text-warning')}>
-                {t('progress.count', { progress: formatAmountPair(r.placed, r.needed, r.unit, lang) })}
-              </b>
               {onPin && (
-                <span className="flex w-9 shrink-0 justify-end">
+                <span className="flex shrink-0">
                   <IconButton
                     data-pin-key={r.key}
                     icon={active ? 'check' : 'pin'}
