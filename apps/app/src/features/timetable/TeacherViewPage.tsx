@@ -145,7 +145,7 @@ function TeacherView({ teacher, teachers, template }: { teacher: Teacher; teache
   const navigate = useNavigate();
   const base = useAdminBase();
   const { yearId } = useYear();
-  const { ctx, entries, save, swap, remove, pending: saving } = useTimetable();
+  const { ctx, entries, save, move: moveLessons, remove, pending: saving } = useTimetable();
 
   const [selected, setSelected] = useState<Slot | undefined>();
   const [picker, setPicker] = useState<{ day: DayIndex; period: number; editing: Entry } | null>(null);
@@ -185,11 +185,11 @@ function TeacherView({ teacher, teachers, template }: { teacher: Teacher; teache
   }, [mine, ctx, template]);
   const at = (day: DayIndex, period: number) => bySlot.get(`${day}-${period}`) ?? [];
   const slots = useMemo(
-    () => DAYS.flatMap((d) => periodsFor(template, d).map(({ period }) => ({ day: d, period, window: windowOf(template, d, period)!, inSlot: bySlot.get(`${d}-${period}`) ?? [] }))),
+    () => DAYS.flatMap((d) => periodsFor(template, d).map(({ period }) => ({ day: d, period, inSlot: bySlot.get(`${d}-${period}`) ?? [] }))),
     [template, bySlot],
   );
   const nameOf = (e: Entry) => t('move.lessonFor', { lesson: lessonName(e, ctx, lang, teacher.id), classes: classNames(ctx, e.classIds) });
-  const move = useMoveMode({ ctx, entries, save, swap, slots, nameOf });
+  const move = useMoveMode({ ctx, entries, move: moveLessons, display: template, slots, nameOf });
   const moveOrigin = usePinExit(move.source, move.stop);
   const startMove = (e: Entry, row: number) => {
     moveOrigin.current = { day: e.day, period: row };
@@ -314,7 +314,6 @@ function TeacherView({ teacher, teachers, template }: { teacher: Teacher; teache
       t,
       tc,
       nameOf,
-      base: classNames(ctx, move.source.entry.classIds),
       entryView: (e) => cellView(e, row),
     });
   }
@@ -524,6 +523,7 @@ function TeacherView({ teacher, teachers, template }: { teacher: Teacher; teache
           onGroup={({ classId, period, subjectId, item }) => {
             const editing = picker.editing;
             setPicker(null);
+            setBlockRow(picker.period);
             setBlock({
               baseClassId: classId,
               day: picker.day,

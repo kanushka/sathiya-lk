@@ -166,6 +166,7 @@ export function DayView({ rows, day, cellsFor, onSelect, onActivate, onClear, re
           <li key={`p${p}`}>
             <button
               type="button"
+              data-day={day}
               data-period={p}
               aria-disabled={ov?.disabled || undefined}
               title={ov?.title}

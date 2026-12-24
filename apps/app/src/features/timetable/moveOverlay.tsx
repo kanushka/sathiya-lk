@@ -40,13 +40,11 @@ export interface MoveOverlayInput {
   t: TFunction;
   tc: TFunction;
   nameOf(e: Entry): string;
-  /** Class whose periods the lesson follows, named when a row has none. */
-  base: string;
   entryView(e: Entry): CellView;
 }
 
 export function moveOverlayCell(a: MoveOverlayInput): GridOverlay | null {
-  const { move, day, n, time, inSlot, ctx, lang, t, tc, nameOf, base, entryView } = a;
+  const { move, day, n, time, inSlot, ctx, lang, t, tc, nameOf, entryView } = a;
   const { source } = move;
   if (!source) return null;
   const where = { day: tc(`days.long.${day}`), n, time };
@@ -72,7 +70,10 @@ export function moveOverlayCell(a: MoveOverlayInput): GridOverlay | null {
     disabled: true,
   });
 
-  if (c.kind === 'none') return blocked(t('pin.noPeriod', { class: base }));
+  if (c.kind === 'none') {
+    const cls = classNames(ctx, c.classIds);
+    return blocked(c.returning ? t('move.noPeriodAt', { class: cls, day: tc(`days.short.${source.day}`), n: source.period }) : t('pin.noPeriod', { class: cls }));
+  }
   if (c.kind === 'same') return blocked(t('move.same'));
   if (c.kind === 'shared') return blocked(c.classIds.length ? t('move.shared', { classes: classNames(ctx, c.classIds) }) : t('move.group'));
   if (c.kind === 'busy') {

@@ -4,7 +4,6 @@
 import { describe, expect, it } from 'vitest';
 import { C, ctx, entry, S, T, TPL } from './fixtures';
 import { applyMoves, moveCell } from './move';
-import { windowOf } from './time';
 import type { DayIndex, Entry } from './types';
 
 const tpl = ctx.templates.find((t) => t.id === TPL.default)!;
@@ -16,13 +15,14 @@ const at = (entries: Entry[], source: Entry, day: DayIndex, period: number, cont
     entries,
     entry: source,
     day,
-    window: windowOf(tpl, day, period)!,
+    row: period,
+    display: tpl,
     inSlot: entries.filter((e) => e.day === day && e.period === period && e.classIds.includes(view)),
   });
 
 describe('moveCell to an empty period', () => {
   it('moves when the teacher and class are free', () => {
-    expect(at([maths], maths, 1, 5)).toEqual({ kind: 'move', move: { entryId: 'maths', day: 1, period: 5 }, subjectThatDay: false });
+    expect(at([maths], maths, 1, 5)).toEqual({ kind: 'move', move: { entryId: 'maths', day: 1, period: 5, from: { day: 0, period: 1 } }, subjectThatDay: false });
   });
 
   it('names the class the teacher is teaching', () => {
@@ -57,7 +57,7 @@ describe('moveCell onto another lesson', () => {
 
   it('swaps when both teachers are free', () => {
     const cell = at([maths, english], maths, 1, 5);
-    expect(cell).toEqual({ kind: 'swap', moves: [{ entryId: 'maths', day: 1, period: 5 }, { entryId: 'english', day: 0, period: 1 }] });
+    expect(cell).toEqual({ kind: 'swap', moves: [{ entryId: 'maths', day: 1, period: 5, from: { day: 0, period: 1 } }, { entryId: 'english', day: 0, period: 1, from: { day: 1, period: 5 } }] });
     if (cell.kind !== 'swap') return;
     expect(applyMoves([maths, english], cell.moves).map((e) => [e.id, e.day, e.period])).toEqual([['maths', 1, 5], ['english', 0, 1]]);
   });
@@ -90,13 +90,30 @@ describe('moveCell in the teacher view', () => {
   });
 
   it('has nowhere to go after the class day ends', () => {
-    expect(at([primary], primary, 1, 8, ctx, C.c1a)).toEqual({ kind: 'none' });
+    expect(at([primary], primary, 1, 8, ctx, C.c1a)).toEqual({ kind: 'none', classIds: [C.c1a], returning: false });
+  });
+
+  it('only offers class periods that the view shows in the chosen row', () => {
+    const row = (start: string, end: string) => ({ type: 'period' as const, start, end });
+    const display = { ...tpl, rows: [row('08:00', '08:40'), row('08:40', '09:20')] };
+    const long = { ...ctx, templates: ctx.templates.map((t) => (t.id === TPL.primary ? { ...t, rows: [row('08:00', '08:15'), row('08:15', '09:15')] } : t)) };
+    const cell = (n: number) => moveCell({ ctx: long, entries: [primary], entry: primary, day: 1, row: n, display, inSlot: [] });
+    expect(cell(1)).toMatchObject({ kind: 'move', move: { day: 1, period: 1 } });
+    expect(cell(2)).toMatchObject({ kind: 'move', move: { day: 1, period: 2 } });
+    const early = { ...long, templates: long.templates.map((t) => (t.id === TPL.primary ? { ...t, rows: [row('08:00', '08:50')] } : t)) };
+    expect(moveCell({ ctx: early, entries: [primary], entry: primary, day: 1, row: 2, display, inSlot: [] })).toMatchObject({ kind: 'none' });
+  });
+
+  it('names the class that has no period to swap into', () => {
+    const a = entry('a', 4, 8, [C.c6a], [[S.english, T.rizan]]);
+    const b = entry('b', 1, 1, [C.c6c], [[S.english, T.rizan]]);
+    expect(moveCell({ ctx, entries: [a, b], entry: a, day: 1, row: 1, display: tpl, inSlot: [b] })).toEqual({ kind: 'none', classIds: [C.c6c], returning: true });
   });
 
   it("swaps two classes' lessons only when both classes are free", () => {
     const a = entry('a', 0, 1, [C.c6a], [[S.english, T.rizan]]);
     const b = entry('b', 1, 5, [C.c6b], [[S.english, T.rizan]]);
-    const cell = (extra: Entry[]) => moveCell({ ctx, entries: [a, b, ...extra], entry: a, day: 1, window: windowOf(tpl, 1, 5)!, inSlot: [b] });
+    const cell = (extra: Entry[]) => moveCell({ ctx, entries: [a, b, ...extra], entry: a, day: 1, row: 5, display: tpl, inSlot: [b] });
     expect(cell([])).toMatchObject({ kind: 'swap' });
     expect(cell([entry('x', 0, 1, [C.c6b], [[S.maths, T.bandara]])])).toMatchObject({ kind: 'busy', returning: true, blockers: [{ kind: 'class', classIds: [C.c6b] }] });
   });

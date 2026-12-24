@@ -11,9 +11,9 @@ export function classNames(ctx: SchoolContext, ids: string[]): string {
     .join('+');
 }
 
-export function groupName(ctx: SchoolContext, key: string, lang: Lang): string | undefined {
-  const group = ctx.grades
-    .flatMap((g) => g.plan)
+export function groupName(ctx: SchoolContext, key: string, lang: Lang, plan: PlanItem[] = []): string | undefined {
+  const group = plan
+    .concat(ctx.grades.flatMap((g) => g.plan))
     .concat(ctx.classes.flatMap((c) => c.planOverride ?? []))
     .find((p): p is Extract<PlanItem, { kind: 'group' }> => p.kind === 'group' && p.key === key);
   return group && pickName(group, lang);

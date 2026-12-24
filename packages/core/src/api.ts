@@ -21,7 +21,7 @@ export const callables = {
   removeAdmin: 'removeAdmin',
   claimInvites: 'claimInvites',
   saveEntry: 'saveEntry',
-  swapEntries: 'swapEntries',
+  moveEntries: 'moveEntries',
   deleteEntry: 'deleteEntry',
   publishYear: 'publishYear',
   setSchoolStatus: 'setSchoolStatus',
@@ -75,8 +75,8 @@ export type RecordSignInReq = Record<string, never>;
 export interface RecordSignInRes { recorded: boolean }
 export interface SaveEntryReq { schoolId: string; yearId: string; entry: EntryDraft }
 export interface SaveEntryRes { entryId: string }
-export interface SwapEntriesReq { schoolId: string; yearId: string; moves: [EntryMove, EntryMove] }
-export interface SwapEntriesRes { ok: true }
+export interface MoveEntriesReq { schoolId: string; yearId: string; moves: EntryMove[] }
+export interface MoveEntriesRes { ok: true }
 export interface DeleteEntryReq { schoolId: string; yearId: string; entryId: string }
 export interface DeleteEntryRes { ok: true }
 export interface ApplyAutoFillReq { schoolId: string; yearId: string; deleteEntryIds: string[]; drafts: EntryDraft[] }
@@ -155,7 +155,7 @@ interface CallableMap {
   removeAdmin: { req: RemoveAdminReq; res: RemoveAdminRes };
   claimInvites: { req: ClaimInvitesReq; res: ClaimInvitesRes };
   saveEntry: { req: SaveEntryReq; res: SaveEntryRes };
-  swapEntries: { req: SwapEntriesReq; res: SwapEntriesRes };
+  moveEntries: { req: MoveEntriesReq; res: MoveEntriesRes };
   deleteEntry: { req: DeleteEntryReq; res: DeleteEntryRes };
   publishYear: { req: PublishYearReq; res: PublishYearRes };
   setSchoolStatus: { req: SetSchoolStatusReq; res: SetSchoolStatusRes };

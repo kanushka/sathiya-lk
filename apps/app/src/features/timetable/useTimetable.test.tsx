@@ -42,7 +42,7 @@ const deferred = <T,>() => {
 describe('useTimetable', () => {
   it('shows an optimistic add immediately with teacherIds', async () => {
     const d = deferred<{ entryId: string }>();
-    const api: TimetableApi = { saveEntry: vi.fn(() => d.promise), deleteEntry: vi.fn(), swapEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
+    const api: TimetableApi = { saveEntry: vi.fn(() => d.promise), deleteEntry: vi.fn(), moveEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
     setup(api);
     const before = entries6B.length;
     let p!: Promise<boolean>;
@@ -63,7 +63,7 @@ describe('useTimetable', () => {
   });
 
   it('keeps an edited entry visible when the save changes nothing on the server', async () => {
-    const api: TimetableApi = { saveEntry: vi.fn(async (req) => ({ entryId: req.entry.id! })), deleteEntry: vi.fn(), swapEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
+    const api: TimetableApi = { saveEntry: vi.fn(async (req) => ({ entryId: req.entry.id! })), deleteEntry: vi.fn(), moveEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
     setup(api);
     const existing = entries6B[0]!;
     const same: EntryDraft = { id: existing.id, day: existing.day, period: existing.period, classIds: existing.classIds, lessons: existing.lessons };
@@ -76,7 +76,7 @@ describe('useTimetable', () => {
   });
 
   it('replacing the teacher saves the same entry id once', async () => {
-    const api: TimetableApi = { saveEntry: vi.fn(async (req) => ({ entryId: req.entry.id! })), deleteEntry: vi.fn(), swapEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
+    const api: TimetableApi = { saveEntry: vi.fn(async (req) => ({ entryId: req.entry.id! })), deleteEntry: vi.fn(), moveEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
     setup(api);
     const existing = entries6B[0]!;
     const changed: EntryDraft = { id: existing.id, day: existing.day, period: existing.period, classIds: existing.classIds, lessons: [{ ...existing.lessons[0]!, teacherId: T.ananda }] };
@@ -97,7 +97,7 @@ describe('useTimetable', () => {
         { kind: 'class', id: C.c6b, entryId: 'e-y' },
       ],
     });
-    const api: TimetableApi = { saveEntry: vi.fn().mockRejectedValue(err), deleteEntry: vi.fn(), swapEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
+    const api: TimetableApi = { saveEntry: vi.fn().mockRejectedValue(err), deleteEntry: vi.fn(), moveEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
     setup(api);
     const before = entries6B.length;
     let ok = true;
@@ -111,7 +111,7 @@ describe('useTimetable', () => {
   });
 
   it('shows generic toast on other errors', async () => {
-    const api: TimetableApi = { saveEntry: vi.fn().mockRejectedValue(new ApiError('invalid', 'bad')), deleteEntry: vi.fn(), swapEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
+    const api: TimetableApi = { saveEntry: vi.fn().mockRejectedValue(new ApiError('invalid', 'bad')), deleteEntry: vi.fn(), moveEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
     setup(api);
     await act(async () => {
       await latest.save(draft);
@@ -120,7 +120,7 @@ describe('useTimetable', () => {
   });
 
   it('asks for a year when the school has none', async () => {
-    const api: TimetableApi = { saveEntry: vi.fn().mockRejectedValue(new ApiError('invalid', 'yearId is not a valid id')), deleteEntry: vi.fn(), swapEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
+    const api: TimetableApi = { saveEntry: vi.fn().mockRejectedValue(new ApiError('invalid', 'yearId is not a valid id')), deleteEntry: vi.fn(), moveEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
     renderWithSchool(
       <TimetableApiContext.Provider value={api}>
         <Probe />
@@ -134,7 +134,7 @@ describe('useTimetable', () => {
   });
 
   it('says the school is suspended when a save is refused for that reason', async () => {
-    const api: TimetableApi = { saveEntry: vi.fn().mockRejectedValue(new ApiError('school-disabled', 'School is suspended')), deleteEntry: vi.fn(), swapEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
+    const api: TimetableApi = { saveEntry: vi.fn().mockRejectedValue(new ApiError('school-disabled', 'School is suspended')), deleteEntry: vi.fn(), moveEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
     setup(api);
     await act(async () => {
       await latest.save(draft);
@@ -145,7 +145,7 @@ describe('useTimetable', () => {
 
   it('optimistically removes and reverts on failure', async () => {
     const d = deferred<{ ok: true }>();
-    const api: TimetableApi = { saveEntry: vi.fn(), deleteEntry: vi.fn(() => d.promise), swapEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
+    const api: TimetableApi = { saveEntry: vi.fn(), deleteEntry: vi.fn(() => d.promise), moveEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
     setup(api);
     const id = entries6B[0]!.id;
     let p!: Promise<boolean>;
@@ -183,7 +183,7 @@ describe('useTimetable', () => {
 
     it('no duplicate when the server copy differs from the optimistic one', async () => {
       const d = deferred<{ entryId: string }>();
-      const api: TimetableApi = { saveEntry: vi.fn(() => d.promise), deleteEntry: vi.fn(), swapEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
+      const api: TimetableApi = { saveEntry: vi.fn(() => d.promise), deleteEntry: vi.fn(), moveEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
       render(<Live api={api}><Probe /></Live>);
       let p!: Promise<boolean>;
       act(() => {
@@ -197,9 +197,41 @@ describe('useTimetable', () => {
       expect(latest.entries.filter((e) => e.id === 'srv-1' || e.id.startsWith('tmp-'))).toHaveLength(1);
     });
 
+    it("shows a teacher changed by someone else while a move was saving", async () => {
+      const d = deferred<{ ok: true }>();
+      const api: TimetableApi = { saveEntry: vi.fn(), deleteEntry: vi.fn(), moveEntries: vi.fn(() => d.promise), applyAutoFill: vi.fn() };
+      render(<Live api={api}><Probe /></Live>);
+      const e = entries6B[0]!;
+      const seen = () => latest.entries.find((x) => x.id === e.id)!;
+      let p!: Promise<boolean>;
+      act(() => {
+        p = latest.move([{ entryId: e.id, day: 4, period: 8, from: { day: e.day, period: e.period } }]);
+      });
+      expect(seen()).toMatchObject({ day: 4, period: 8 });
+      const lessons = [{ ...e.lessons[0]!, teacherId: T.ananda }];
+      act(() => setServer(entries6B.map((x) => (x.id === e.id ? { ...x, day: 4, period: 8, lessons, teacherIds: [T.ananda] } : x))));
+      await act(async () => {
+        d.resolve({ ok: true });
+        await p;
+      });
+      expect(seen()).toMatchObject({ day: 4, period: 8, lessons });
+    });
+
+    it('keeps a finished move in place until the server copy arrives', async () => {
+      const api: TimetableApi = { saveEntry: vi.fn(), deleteEntry: vi.fn(), moveEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
+      render(<Live api={api}><Probe /></Live>);
+      const e = entries6B[0]!;
+      await act(async () => {
+        await latest.move([{ entryId: e.id, day: 4, period: 8, from: { day: e.day, period: e.period } }]);
+      });
+      expect(latest.entries.find((x) => x.id === e.id)).toMatchObject({ day: 4, period: 8 });
+      act(() => setServer(entries6B.map((x) => (x.id === e.id ? { ...x, day: 2, period: 1 } : x))));
+      expect(latest.entries.find((x) => x.id === e.id)).toMatchObject({ day: 2, period: 1 });
+    });
+
     it('no duplicate when snapshot arrives before the callable resolves', async () => {
       const d = deferred<{ entryId: string }>();
-      const api: TimetableApi = { saveEntry: vi.fn(() => d.promise), deleteEntry: vi.fn(), swapEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
+      const api: TimetableApi = { saveEntry: vi.fn(() => d.promise), deleteEntry: vi.fn(), moveEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
       render(<Live api={api}><Probe /></Live>);
       let p!: Promise<boolean>;
       act(() => {
@@ -216,7 +248,7 @@ describe('useTimetable', () => {
 
     it('no duplicate while the callable is still in flight after the snapshot', async () => {
       const d = deferred<{ entryId: string }>();
-      const api: TimetableApi = { saveEntry: vi.fn(() => d.promise), deleteEntry: vi.fn(), swapEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
+      const api: TimetableApi = { saveEntry: vi.fn(() => d.promise), deleteEntry: vi.fn(), moveEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
       render(<Live api={api}><Probe /></Live>);
       let p!: Promise<boolean>;
       act(() => {
@@ -233,7 +265,7 @@ describe('useTimetable', () => {
     });
 
     it('no duplicate when callable resolves before the snapshot', async () => {
-      const api: TimetableApi = { saveEntry: vi.fn().mockResolvedValue({ entryId: 'srv-1' }), deleteEntry: vi.fn(), swapEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
+      const api: TimetableApi = { saveEntry: vi.fn().mockResolvedValue({ entryId: 'srv-1' }), deleteEntry: vi.fn(), moveEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
       render(<Live api={api}><Probe /></Live>);
       await act(async () => {
         await latest.save(draft);
@@ -245,7 +277,7 @@ describe('useTimetable', () => {
     });
 
     it('keeps a deleted lesson hidden when an older snapshot still has it', async () => {
-      const api: TimetableApi = { saveEntry: vi.fn(), deleteEntry: vi.fn().mockResolvedValue({ ok: true }), swapEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
+      const api: TimetableApi = { saveEntry: vi.fn(), deleteEntry: vi.fn().mockResolvedValue({ ok: true }), moveEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
       render(<Live api={api}><Probe /></Live>);
       const gone = entries6B[0]!.id;
       await act(async () => {
@@ -259,7 +291,7 @@ describe('useTimetable', () => {
 
     it('removing an unsettled temp entry cancels the save once it resolves', async () => {
       const d = deferred<{ entryId: string }>();
-      const api: TimetableApi = { saveEntry: vi.fn(() => d.promise), deleteEntry: vi.fn(), swapEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
+      const api: TimetableApi = { saveEntry: vi.fn(() => d.promise), deleteEntry: vi.fn(), moveEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
       render(<Live api={api}><Probe /></Live>);
       act(() => {
         void latest.save(draft);
@@ -288,7 +320,7 @@ describe('useTimetable', () => {
     it('removing the server copy while the save is in flight does not bring the lesson back', async () => {
       const d = deferred<{ entryId: string }>();
       const del = deferred<{ ok: true }>();
-      const api: TimetableApi = { saveEntry: vi.fn(() => d.promise), deleteEntry: vi.fn(() => del.promise), swapEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
+      const api: TimetableApi = { saveEntry: vi.fn(() => d.promise), deleteEntry: vi.fn(() => del.promise), moveEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
       render(<Live api={api}><Probe /></Live>);
       let p!: Promise<boolean>;
       act(() => {
@@ -314,7 +346,7 @@ describe('useTimetable', () => {
 
     it('no ghost when the delete snapshot lands before the save callable returns', async () => {
       const d = deferred<{ entryId: string }>();
-      const api: TimetableApi = { saveEntry: vi.fn(() => d.promise), deleteEntry: vi.fn().mockResolvedValue({ ok: true }), swapEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
+      const api: TimetableApi = { saveEntry: vi.fn(() => d.promise), deleteEntry: vi.fn().mockResolvedValue({ ok: true }), moveEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
       render(<Live api={api}><Probe /></Live>);
       let p!: Promise<boolean>;
       act(() => {
@@ -337,7 +369,7 @@ describe('useTimetable', () => {
 
     it('no error toast when a save fails for an already removed temp entry', async () => {
       const d = deferred<{ entryId: string }>();
-      const api: TimetableApi = { saveEntry: vi.fn(() => d.promise), deleteEntry: vi.fn(), swapEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
+      const api: TimetableApi = { saveEntry: vi.fn(() => d.promise), deleteEntry: vi.fn(), moveEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn() };
       render(<Live api={api}><Probe /></Live>);
       let p!: Promise<boolean>;
       act(() => {

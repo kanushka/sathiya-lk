@@ -126,7 +126,7 @@ function ClassView({ cls, classes }: { cls: SchoolClass; classes: SchoolClass[] 
   const navigate = useNavigate();
   const base = useAdminBase();
   const { yearId } = useYear();
-  const { ctx, entries, save, swap, remove, pending: saving } = useTimetable();
+  const { ctx, entries, save, move: moveLessons, remove, pending: saving } = useTimetable();
   const grade = ctx.grades.find((g) => g.id === cls.gradeId)!;
   const template = ctx.templates.find((x) => x.id === cls.templateId)!;
   const plan = effectivePlan(cls, grade);
@@ -155,13 +155,13 @@ function ClassView({ cls, classes }: { cls: SchoolClass; classes: SchoolClass[] 
       DAYS.flatMap((d) =>
         periodsFor(template, d).map(({ period }) => {
           const e = bySlot.get(`${d}-${period}`);
-          return { day: d, period, window: windowOf(template, d, period)!, inSlot: e ? [e] : [] };
+          return { day: d, period, inSlot: e ? [e] : [] };
         }),
       ),
     [template, bySlot],
   );
   const nameOf = (e: Entry) => lessonName(e, ctx, lang);
-  const move = useMoveMode({ ctx, entries, save, swap, slots, nameOf });
+  const move = useMoveMode({ ctx, entries, move: moveLessons, display: template, slots, nameOf });
   const moveOrigin = usePinExit(move.source, move.stop);
   const startMove = (e: Entry) => {
     moveOrigin.current = { day: e.day, period: e.period };
@@ -263,7 +263,6 @@ function ClassView({ cls, classes }: { cls: SchoolClass; classes: SchoolClass[] 
       t,
       tc,
       nameOf,
-      base: cls.name,
       entryView: (x) => classCellView(x, ctx, lang, t, plan),
     });
   }

@@ -49,7 +49,7 @@ beforeEach(() => {
   ro.value = false;
   sessionStorage.clear();
   workers = [];
-  api = { saveEntry: vi.fn(), deleteEntry: vi.fn(), swapEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn(async () => ({ written: 2, deleted: entries6B.length })) };
+  api = { saveEntry: vi.fn(), deleteEntry: vi.fn(), moveEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn(async () => ({ written: 2, deleted: entries6B.length })) };
 });
 
 const factory = () => {

@@ -21,6 +21,7 @@
     },
     "busy": "Auto-fill is saving to this timetable. Try again in a moment.",
     "noYear": "Add a timetable year on the dashboard first.",
+    "stale": "Someone else has moved this lesson. Check the timetable and try again.",
     "generic": "Could not save the timetable. Please try again."
   },
   "block": {
@@ -303,6 +304,7 @@
     "shared": "Shared with {{classes}}",
     "group": "Group lesson",
     "busy": "{{who}} busy",
+    "noPeriodAt": "No {{class}} period {{day}} P{{n}}",
     "busyAt": "{{who}} busy {{day}} P{{n}}",
     "open_one": "{{count}} open",
     "open_other": "{{count}} open",
