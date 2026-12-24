@@ -264,7 +264,7 @@ describe('a pending school is refused what needs approval', () => {
     await seedSchool(sid);
     await expect(
       admin.call('saveTemplate', { schoolId: sid, templateId: TPL.default, patch: { name: defaultTemplate.name, mode: 'same', rows: defaultTemplate.rows } }),
-    ).resolves.toEqual({ moved: 0, blocked: 0, orphaned: 0, clashes: 0 });
+    ).resolves.toEqual({ moved: 0, blocked: 0, orphaned: 0, clashes: 0, checked: expect.any(String) });
     expect((await schoolDoc(sid)).status).toBe('pending');
   });
 

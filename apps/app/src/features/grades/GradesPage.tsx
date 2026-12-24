@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { classTeacherChangeIsQuiet, classTemplateChangeIsQuiet, isClassTeacherLed, staffingFor, teacherDisplayName, type ClassTeacherChange, type ClassTeacherSummary, type Lang, type PeriodTemplate, type PlanItem, type SchoolClass, type SetClassTemplateRes } from '@sathiya/core';
+import { classTeacherChangeIsQuiet, classTemplateChangeIsQuiet, isClassTeacherLed, staffingFor, teacherDisplayName, type ClassTeacherChange, type SetClassTeachersRes, type Lang, type PeriodTemplate, type PlanItem, type SchoolClass, type SetClassTemplateRes } from '@sathiya/core';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSchool, useYear } from '../../app/SchoolProvider';
@@ -28,7 +28,7 @@ import { nextClassName, planCapacity, planIssues } from './planModel';
 import { PlanEditor } from './PlanEditor';
 import { StaffingCard } from './StaffingCard';
 
-type Dialog = { kind: 'addGrade' } | { kind: 'copyPlan' } | { kind: 'deleteGrade' } | { kind: 'plan'; cls: SchoolClass } | { kind: 'delete'; cls: SchoolClass } | { kind: 'classTeacher'; changes: ClassTeacherChange[]; summary: ClassTeacherSummary } | { kind: 'template'; cls: SchoolClass; templateId: string; summary: SetClassTemplateRes } | null;
+type Dialog = { kind: 'addGrade' } | { kind: 'copyPlan' } | { kind: 'deleteGrade' } | { kind: 'plan'; cls: SchoolClass } | { kind: 'delete'; cls: SchoolClass } | { kind: 'classTeacher'; changes: ClassTeacherChange[]; summary: SetClassTeachersRes } | { kind: 'template'; cls: SchoolClass; templateId: string; summary: SetClassTemplateRes } | null;
 
 export function GradesPage() {
   const { t, i18n } = useTranslation('grades');
@@ -105,11 +105,13 @@ export function GradesPage() {
     const changes: ClassTeacherChange[] = [{ classId: cls.id, from, to }, ...(owns ? [{ classId: owns.id, from: to, to: from }] : [])];
     setTeacherBusy(true);
     try {
-      if (isClassTeacherLed(cls, school)) {
-        const summary = await api.setClassTeachers(sid, changes, true);
-        if (owns || !classTeacherChangeIsQuiet(summary)) return setDialog({ kind: 'classTeacher', changes, summary });
+      if (!isClassTeacherLed(cls, school)) {
+        await api.setClassTeachers(sid, changes);
+        return;
       }
-      await api.setClassTeachers(sid, changes);
+      const summary = await api.setClassTeachers(sid, changes, true);
+      if (owns || !classTeacherChangeIsQuiet(summary)) return setDialog({ kind: 'classTeacher', changes, summary });
+      await api.setClassTeachers(sid, changes, false, summary.checked);
     } catch (err) {
       teacherError(err);
     } finally {
@@ -334,7 +336,7 @@ export function GradesPage() {
           summary={dialog.summary}
           onConfirm={async () => {
             try {
-              await api.setClassTeachers(sid, dialog.changes);
+              await api.setClassTeachers(sid, dialog.changes, false, dialog.summary.checked);
             } catch (err) {
               teacherError(err);
               return false;

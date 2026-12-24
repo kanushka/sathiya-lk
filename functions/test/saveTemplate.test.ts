@@ -16,9 +16,9 @@ describe('saveTemplate', () => {
     await putEntries(sid, [entry('e1', 0, 1, [C.c6a], [[S.maths, T.bandara]]), entry('e2', 1, 3, [C.c6b], [[S.maths, T.perera]]), entry('e1a', 0, 1, [C.c1a], [[S.english, T.wijesekara]])]);
     const first = defaultTemplate.rows[0]!;
     const rows: TemplateRow[] = [{ type: 'activity', start: '07:15', end: first.start, nameEn: 'Assembly' }, ...defaultTemplate.rows];
-    await expect(call(admin, sid, patchOf(rows))).resolves.toEqual({ moved: 0, blocked: 0, orphaned: 0, clashes: 0 });
+    await expect(call(admin, sid, patchOf(rows))).resolves.toEqual({ moved: 0, blocked: 0, orphaned: 0, clashes: 0, checked: expect.any(String) });
     const early: TemplateRow[] = [{ type: 'period', start: '07:05', end: first.start }, ...defaultTemplate.rows];
-    await expect(call(admin, sid, patchOf(early))).resolves.toEqual({ moved: 2, blocked: 0, orphaned: 0, clashes: 0 });
+    await expect(call(admin, sid, patchOf(early))).resolves.toEqual({ moved: 2, blocked: 0, orphaned: 0, clashes: 0, checked: expect.any(String) });
     const byId = Object.fromEntries((await entriesOf(sid)).map((e) => [e.id, e.period]));
     expect(byId).toEqual({ e1: 2, e2: 4, e1a: 1 });
     const stored = (await adminDb.doc(`${paths.templates(sid)}/${TPL.default}`).get()).data();
@@ -63,7 +63,7 @@ describe('saveTemplate', () => {
     const { admin, sid } = await seededSchool();
     await putEntries(sid, [entry('e1', 0, 1, [C.c6a], [[S.maths, T.bandara]])]);
     const rows = defaultTemplate.rows.map((r, i) => (i === 0 ? { ...r, start: '07:50' } : r));
-    await expect(call(admin, sid, patchOf(rows))).resolves.toEqual({ moved: 0, blocked: 0, orphaned: 0, clashes: 0 });
+    await expect(call(admin, sid, patchOf(rows))).resolves.toEqual({ moved: 0, blocked: 0, orphaned: 0, clashes: 0, checked: expect.any(String) });
     expect((await entriesOf(sid))[0]!.period).toBe(1);
   });
 
@@ -71,12 +71,12 @@ describe('saveTemplate', () => {
     const { admin, sid } = await seededSchool();
     await putEntries(sid, [entry('e1', 0, 1, [C.c6a], [[S.maths, T.bandara]]), entry('e9', 1, 8, [C.c6a], [[S.maths, T.bandara]])]);
     const toActivity = defaultTemplate.rows.map((r, i) => (i === 0 ? { type: 'activity' as const, start: r.start, end: r.end, nameEn: 'Assembly' } : r));
-    await expect(call(admin, sid, patchOf(toActivity), TPL.default, true)).resolves.toEqual({ moved: 1, blocked: 1, orphaned: 0, clashes: 0 });
+    await expect(call(admin, sid, patchOf(toActivity), TPL.default, true)).resolves.toEqual({ moved: 1, blocked: 1, orphaned: 0, clashes: 0, checked: expect.any(String) });
     const shrunk = defaultTemplate.rows.slice(0, -1);
-    await expect(call(admin, sid, patchOf(shrunk), TPL.default, true)).resolves.toEqual({ moved: 0, blocked: 0, orphaned: 1, clashes: 0 });
+    await expect(call(admin, sid, patchOf(shrunk), TPL.default, true)).resolves.toEqual({ moved: 0, blocked: 0, orphaned: 1, clashes: 0, checked: expect.any(String) });
     const stored = (await adminDb.doc(`${paths.templates(sid)}/${TPL.default}`).get()).data();
     expect(stored?.rows).toEqual(defaultTemplate.rows);
-    await expect(call(admin, sid, patchOf(shrunk))).resolves.toEqual({ moved: 0, blocked: 0, orphaned: 1, clashes: 0 });
+    await expect(call(admin, sid, patchOf(shrunk))).resolves.toEqual({ moved: 0, blocked: 0, orphaned: 1, clashes: 0, checked: expect.any(String) });
     expect((await entriesOf(sid)).find((e) => e.id === 'e9')!.period).toBe(8);
   });
 
@@ -100,7 +100,7 @@ describe('saveTemplate', () => {
     await putEntries(sid, [entry('e1', 0, 1, [C.c6a], [[S.maths, T.bandara]]), entry('e2', 0, 2, [C.c6a], [[S.science, T.gunasekara]])]);
     const [p1, p2, ...rest] = defaultTemplate.rows;
     const merged: TemplateRow[] = [{ type: 'period', start: p1!.start, end: p2!.end }, ...rest];
-    await expect(call(admin, sid, patchOf(merged), TPL.default, true)).resolves.toEqual({ moved: 0, blocked: 2, orphaned: 0, clashes: 0 });
+    await expect(call(admin, sid, patchOf(merged), TPL.default, true)).resolves.toEqual({ moved: 0, blocked: 2, orphaned: 0, clashes: 0, checked: expect.any(String) });
     const err = await call(admin, sid, patchOf(merged)).then(
       () => {
         throw new Error('expected refusal');
@@ -119,22 +119,34 @@ describe('saveTemplate', () => {
   it('refuses new times that would double-book a teacher who also teaches on another template', async () => {
     const { admin, sid } = await seededSchool();
     await putEntries(sid, [entry('a1', 0, 1, [C.c6a], [[S.maths, T.bandara]]), entry('c2', 0, 2, [C.c6c], [[S.maths, T.bandara]])]);
-    await expect(call(admin, sid, patchOf(shiftedDefault()), TPL.default, true)).resolves.toEqual({ moved: 0, blocked: 0, orphaned: 0, clashes: 1 });
+    await expect(call(admin, sid, patchOf(shiftedDefault()), TPL.default, true)).resolves.toEqual({ moved: 0, blocked: 0, orphaned: 0, clashes: 1, checked: expect.any(String) });
     await expect(call(admin, sid, patchOf(shiftedDefault()))).rejects.toMatchObject({ code: 'functions/failed-precondition', details: { code: 'clash', count: 1 } });
     const stored = (await adminDb.doc(`${paths.templates(sid)}/${TPL.default}`).get()).data();
     expect(stored?.rows).toEqual(defaultTemplate.rows);
   });
 
+  it('refuses a save when the lessons changed after the dry run', async () => {
+    const { admin, sid } = await seededSchool();
+    const rows: TemplateRow[] = [{ type: 'period', start: '07:05', end: defaultTemplate.rows[0]!.start }, ...defaultTemplate.rows];
+    const req = { schoolId: sid, templateId: TPL.default, patch: patchOf(rows) };
+    await putEntries(sid, [entry('a1', 0, 1, [C.c6a], [[S.maths, T.bandara]])]);
+    const { checked } = await admin.call('saveTemplate', { ...req, dryRun: true });
+    await putEntries(sid, [entry('a2', 0, 2, [C.c6a], [[S.maths, T.bandara]])]);
+    await expectFnError(admin.call('saveTemplate', { ...req, checked }), 'failed-precondition', 'stale');
+    const again = await admin.call('saveTemplate', { ...req, dryRun: true });
+    await expect(admin.call('saveTemplate', { ...req, checked: again.checked })).resolves.toMatchObject({ moved: 2 });
+  });
+
   it('a clash that was already there does not block new times', async () => {
     const { admin, sid } = await seededSchool();
     await putEntries(sid, [entry('a1', 0, 1, [C.c6a], [[S.maths, T.bandara]]), entry('c1', 0, 1, [C.c6c], [[S.maths, T.bandara]])]);
-    await expect(call(admin, sid, patchOf(shiftedDefault()))).resolves.toEqual({ moved: 0, blocked: 0, orphaned: 0, clashes: 0 });
+    await expect(call(admin, sid, patchOf(shiftedDefault()))).resolves.toEqual({ moved: 0, blocked: 0, orphaned: 0, clashes: 0, checked: expect.any(String) });
   });
 
   it('writes the template when no entries use it', async () => {
     const { admin, sid } = await seededSchool();
     const rows = defaultTemplate.rows.slice(0, 3);
-    await expect(call(admin, sid, patchOf(rows, { name: ' Short ' }), TPL.primary)).resolves.toEqual({ moved: 0, blocked: 0, orphaned: 0, clashes: 0 });
+    await expect(call(admin, sid, patchOf(rows, { name: ' Short ' }), TPL.primary)).resolves.toEqual({ moved: 0, blocked: 0, orphaned: 0, clashes: 0, checked: expect.any(String) });
     const stored = (await adminDb.doc(`${paths.templates(sid)}/${TPL.primary}`).get()).data();
     expect(stored).toMatchObject({ name: 'Short', rows });
   });

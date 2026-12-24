@@ -9,7 +9,7 @@ import { ApiError, call, isSchoolDisabled } from '../../lib/callable';
 import { useToast } from '../../ui/Toast';
 
 export interface TimetableApi {
-  saveEntry(req: { schoolId: string; yearId: string; entry: EntryDraft }): Promise<{ entryId: string }>;
+  saveEntry(req: { schoolId: string; yearId: string; entry: EntryDraft; replacesEntryId?: string }): Promise<{ entryId: string }>;
   deleteEntry(req: { schoolId: string; yearId: string; entryId: string }): Promise<{ ok: true }>;
   applyAutoFill(req: ApplyAutoFillReq): Promise<ApplyAutoFillRes>;
 }
@@ -28,7 +28,8 @@ export const TimetableApiContext = createContext<TimetableApi>(defaultApi);
 export interface UseTimetable {
   ctx: SchoolContext;
   entries: Entry[];
-  save(d: EntryDraft): Promise<boolean>;
+  /** replacesEntryId is removed in the same save. */
+  save(d: EntryDraft, replacesEntryId?: string): Promise<boolean>;
   remove(id: string): Promise<boolean>;
   pending: boolean;
 }
@@ -117,14 +118,23 @@ export function useTimetable(): UseTimetable {
   );
 
   const save = useCallback(
-    async (draft: EntryDraft): Promise<boolean> => {
+    async (draft: EntryDraft, replacesEntryId?: string): Promise<boolean> => {
       const id = draft.id ?? `tmp-${++tempId.current}`;
       const optimistic: Entry = { ...withTeacherIds(draft), id };
       const rec: AddedRec = { entry: optimistic, settled: false };
-      setOverlay((o) => ({ ...o, added: new Map(o.added).set(id, rec) }));
+      const replacedRec = replacesEntryId ? overlayRef.current.added.get(replacesEntryId) : undefined;
+      const replacedId = replacedRec?.serverId ?? replacesEntryId;
+      const replaced: RemovedRec = { settled: false };
+      setOverlay((o) => {
+        const added = new Map(o.added).set(id, rec);
+        if (!replacedId) return { ...o, added };
+        added.delete(replacesEntryId!);
+        return { added, removed: new Map(o.removed).set(replacedId, replaced) };
+      });
       setInflight((n) => n + 1);
       try {
-        const res = await api.saveEntry({ schoolId: ctx.school.id, yearId, entry: draft });
+        const res = await api.saveEntry({ schoolId: ctx.school.id, yearId, entry: draft, ...(replacedId ? { replacesEntryId: replacedId } : {}) });
+        if (replacedId) setOverlay((o) => (o.removed.get(replacedId) === replaced ? { ...o, removed: new Map(o.removed).set(replacedId, { settled: true }) } : o));
         if (cancelled.current.delete(id)) {
           const del: RemovedRec = { settled: false };
           setOverlay((o) => ({ ...o, removed: new Map(o.removed).set(res.entryId, del) }));
@@ -153,10 +163,12 @@ export function useTimetable(): UseTimetable {
         return true;
       } catch (err) {
         setOverlay((o) => {
-          if (o.added.get(id) !== rec) return o;
           const added = new Map(o.added);
-          added.delete(id);
-          return { ...o, added };
+          const removed = new Map(o.removed);
+          if (added.get(id) === rec) added.delete(id);
+          if (replacedId && removed.get(replacedId) === replaced) removed.delete(replacedId);
+          if (replacesEntryId && replacedRec && !added.has(replacesEntryId)) added.set(replacesEntryId, replacedRec);
+          return { added, removed };
         });
         if (!cancelled.current.delete(id)) reportError(err);
         return false;

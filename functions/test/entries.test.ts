@@ -78,6 +78,17 @@ describe('saveEntry', () => {
     expect(all[0]).toMatchObject({ id: entryId, teacherIds: [T.jayawardena] });
   });
 
+  it('replaces a lesson in one save, even at the same time with the same teacher', async () => {
+    const { admin, sid } = await seededSchool();
+    await putEntries(sid, [entry('old', 0, 1, [C.c6a], [[S.maths, T.bandara]])]);
+    const next = draft(0, 1, [C.c6b], [[S.maths, T.bandara]]);
+    await expectFnError(save(admin, sid, next), 'failed-precondition', 'clash');
+    const { entryId } = await admin.call('saveEntry', { schoolId: sid, yearId: YEAR, entry: next, replacesEntryId: 'old' });
+    expect((await entriesOf(sid)).map((e) => [e.id, e.classIds])).toEqual([[entryId, [C.c6b]]]);
+    await expectFnError(admin.call('saveEntry', { schoolId: sid, yearId: YEAR, entry: next, replacesEntryId: 'old' }), 'not-found', 'invalid');
+    await expectFnError(admin.call('saveEntry', { schoolId: sid, yearId: YEAR, entry: { ...next, id: entryId }, replacesEntryId: entryId }), 'invalid-argument', 'invalid');
+  });
+
   it('refuses to edit an unknown entry', async () => {
     const { admin, sid } = await seededSchool();
     await expectFnError(save(admin, sid, draft(0, 1, [C.c6a], [[S.maths, T.bandara]], { id: 'missing' })), 'not-found', 'invalid');

@@ -172,7 +172,7 @@ function TemplateDetail({ template, readOnly, dialog, setDialog }: DetailProps) 
     const count = (e.details as { count?: unknown } | undefined)?.count;
     if (e.code === 'template-in-use' && typeof count === 'number') setInUse(count);
     else if (e.code === 'clash' && typeof count === 'number') setClashes(count);
-    else toast.show(t(e.code === 'template-too-many-moves' ? 'page.tooManyMoves' : 'page.saveFailed'), 'error');
+    else toast.show(t(e.code === 'template-too-many-moves' ? 'page.tooManyMoves' : e.code === 'stale' ? 'page.stale' : 'page.saveFailed'), 'error');
   }
 
   async function guard(kind: 'save' | 'default', fn: () => Promise<void>, ok?: string) {
@@ -189,9 +189,9 @@ function TemplateDetail({ template, readOnly, dialog, setDialog }: DetailProps) 
 
   const latest = useRef(draft);
   latest.current = draft;
-  const checked = useRef<TemplatePatch | null>(null);
+  const checked = useRef<{ patch: TemplatePatch; token: string } | null>(null);
   const patchOf = (d: TemplateDraft): TemplatePatch => ({ name: d.name, mode: d.mode, rows: draftToTemplate(template, d).rows, ...(d.mode === 'perDay' && d.days ? { days: d.days } : {}) });
-  const persist = (p: TemplatePatch) => guard('save', () => api.saveTemplateWithRemap(sid, template.id, p).then(() => undefined), t('page.saved'));
+  const persist = (p: TemplatePatch, token?: string) => guard('save', () => api.saveTemplateWithRemap(sid, template.id, p, undefined, token).then(() => undefined), t('page.saved'));
 
   async function check(): Promise<void> {
     setPending('save');
@@ -205,10 +205,10 @@ function TemplateDetail({ template, readOnly, dialog, setDialog }: DetailProps) 
       if (res.blocked > 0) setInUse(res.blocked);
       else if (res.clashes > 0) setClashes(res.clashes);
       else if (res.orphaned > 0) {
-        checked.current = p;
+        checked.current = { patch: p, token: res.checked };
         setDialog({ kind: 'shrink', count: res.orphaned });
       } else {
-        await api.saveTemplateWithRemap(sid, template.id, p);
+        await api.saveTemplateWithRemap(sid, template.id, p, undefined, res.checked);
         toast.show(t('page.saved'), 'success');
       }
     } catch (err) {
@@ -305,8 +305,8 @@ function TemplateDetail({ template, readOnly, dialog, setDialog }: DetailProps) 
           onClose={() => setDialog(null)}
           onConfirm={() => {
             setDialog(null);
-            const p = checked.current;
-            if (p && JSON.stringify(patchOf(latest.current)) === JSON.stringify(p)) void persist(p);
+            const seen = checked.current;
+            if (seen && JSON.stringify(patchOf(latest.current)) === JSON.stringify(seen.patch)) void persist(seen.patch, seen.token);
             else void check();
           }}
         />

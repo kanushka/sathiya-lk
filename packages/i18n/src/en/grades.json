@@ -57,7 +57,7 @@
     "overLimit": "{{teacher}} will have {{load}} periods on {{day}}. The daily limit is {{max}}.",
     "note": "Periods and subjects stay the same. A published timetable changes only when you publish again.",
     "saved": "Class teacher saved.",
-    "stale": "The class teachers have changed. Check the list and try again.",
+    "stale": "The class teachers or lessons have changed. Choose the class teacher again.",
     "yearBusy": "Someone else is saving to this timetable. Try again in a moment."
   },
   "classTemplate": {

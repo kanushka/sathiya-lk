@@ -61,8 +61,8 @@ export async function addClass(schoolId: string, cls: NewClass): Promise<void> {
   await addDoc(collection(db, paths.classes(schoolId)), { ...rest, ...(classTeacherId ? { classTeacherId } : {}) });
 }
 
-export function setClassTeachers(schoolId: string, changes: ClassTeacherChange[], dryRun = false): Promise<SetClassTeachersRes> {
-  return call('setClassTeachers', { schoolId, changes, ...(dryRun ? { dryRun } : {}) });
+export function setClassTeachers(schoolId: string, changes: ClassTeacherChange[], dryRun = false, checked?: string): Promise<SetClassTeachersRes> {
+  return call('setClassTeachers', { schoolId, changes, ...(dryRun ? { dryRun } : {}), ...(checked === undefined ? {} : { checked }) });
 }
 
 export function checkClassTemplate(schoolId: string, classIds: string[], templateId: string): Promise<SetClassTemplateRes> {

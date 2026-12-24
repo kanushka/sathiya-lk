@@ -232,11 +232,12 @@ describe('TeacherViewPage', () => {
     expect(within(dialog).getByRole('combobox', { name: /^Buddhism/ })).toHaveTextContent(/Ananda/);
     expect(within(dialog).getByRole('button', { name: 'Save' })).toBeEnabled();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(api.deleteEntry).toHaveBeenCalledWith(expect.objectContaining({ entryId: 'old' })));
-    expect(api.saveEntry).toHaveBeenCalledWith(
-      expect.objectContaining({ entry: expect.objectContaining({ day: 2, period: 4, classIds: [C.c6a], groupKey: 'religion' }) }),
+    await waitFor(() =>
+      expect(api.saveEntry).toHaveBeenCalledWith(
+        expect.objectContaining({ entry: expect.objectContaining({ day: 2, period: 4, classIds: [C.c6a], groupKey: 'religion' }), replacesEntryId: 'old' }),
+      ),
     );
-    expect(vi.mocked(api.saveEntry).mock.invocationCallOrder[0]!).toBeLessThan(vi.mocked(api.deleteEntry).mock.invocationCallOrder[0]!);
+    expect(api.deleteEntry).not.toHaveBeenCalled();
   });
 
   it('opens the block editor for a block cell, and on Delete instead of deleting', async () => {
