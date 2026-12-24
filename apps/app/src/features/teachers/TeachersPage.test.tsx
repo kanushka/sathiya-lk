@@ -71,6 +71,12 @@ describe('teachers page from an empty-state link', () => {
   });
 });
 
+it('leaves out subjects that no longer exist', () => {
+  const teachers = ctx.teachers.map((x) => (x.id === T.gunasekara ? { ...x, isPrimary: false, subjectIds: [...x.subjectIds, 'deleted-subject-id'] } : x));
+  renderWithSchool(<TeachersPage />, { ctx: { ...ctx, teachers }, entries });
+  expect(screen.queryByText('deleted-subject-id')).not.toBeInTheDocument();
+});
+
 async function openAdd(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: '+ Add teacher' }));
   return screen.getByRole('dialog');

@@ -304,7 +304,7 @@ export function TeachersPage() {
                     {x.isPrimary ? (
                       <Badge tone="warning">{t('page.primaryTeacher')}</Badge>
                     ) : (
-                      x.subjectIds.map((id) => <Badge key={id}>{subjectName.get(id) ?? id}</Badge>)
+                      x.subjectIds.filter((id) => subjectName.has(id)).map((id) => <Badge key={id}>{subjectName.get(id)}</Badge>)
                     )}
                   </div>
                 </Td>

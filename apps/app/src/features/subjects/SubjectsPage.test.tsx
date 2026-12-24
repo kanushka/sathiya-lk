@@ -80,6 +80,24 @@ describe('subjects page', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
+  it('does not call the new subject taken when it reaches the list before the save ends', async () => {
+    let resolve!: () => void;
+    vi.mocked(api.addSubject).mockReturnValue(new Promise<void>((r) => { resolve = r; }));
+    const user = userEvent.setup();
+    const { rerenderWithSchool } = render();
+    await user.click(screen.getByRole('button', { name: '+ Add subject' }));
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Name in English'), 'Agriculture');
+    await user.click(within(dialog).getByRole('button', { name: 'Add subject' }));
+    const added = { id: 's-new', nameEn: 'Agriculture', nameSi: '', short: 'Agri', color: '#E2EEE0' };
+    rerenderWithSchool({ ctx: { ...ctx, subjects: [...ctx.subjects, added] } });
+    expect(screen.getAllByDisplayValue('Agriculture')).toHaveLength(2);
+    expect(within(dialog).queryAllByRole('alert')).toEqual([]);
+    expect(within(dialog).queryByText(/already/i)).not.toBeInTheDocument();
+    resolve();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
   it('suggests a unique short name from the English name until the user edits it', async () => {
     const user = userEvent.setup();
     render();

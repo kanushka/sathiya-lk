@@ -32,6 +32,12 @@ function setup() {
 }
 
 describe('templates page', () => {
+  it('does not say there are no templates while they load', () => {
+    renderWithSchool(<TemplatesPage />, { ctx: { ...ctx, templates: [] }, entries: [], loading: true });
+    expect(screen.queryByText('No templates yet')).not.toBeInTheDocument();
+    expect(screen.getByText('Loading…')).toBeInTheDocument();
+  });
+
   it('a row reads handle, type, minutes, then remove', () => {
     setup();
     const row = screen.getAllByTestId('template-row')[0]!;

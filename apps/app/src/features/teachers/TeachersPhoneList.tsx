@@ -30,7 +30,7 @@ export function TeachersPhoneList({ rows, classes, subjectName, loadText, readOn
   const detail = (x: Teacher) => {
     const cts = classes.filter((c) => c.classTeacherId === x.id).map((c) => c.name);
     const rest = [
-      x.isPrimary ? t('page.primaryTeacher') : x.subjectIds.map((id) => subjectName.get(id) ?? id).join(', '),
+      x.isPrimary ? t('page.primaryTeacher') : x.subjectIds.flatMap((id) => subjectName.get(id) ?? []).join(', '),
       x.grades.length > 0 && t('phone.grades', { grades: gradeRange(x.grades) }),
       cts.length > 0 && t('phone.classTeacher', { classes: cts.join(', ') }),
       t('phone.load', { load: loadText(x) }),
