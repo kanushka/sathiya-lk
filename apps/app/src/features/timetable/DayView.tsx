@@ -76,7 +76,7 @@ export function ModeToggle({ value, onChange }: { value: TimetableMode; onChange
   );
 }
 
-export function DayPicker({ value, onChange, stat }: { value: DayIndex; onChange: (d: DayIndex) => void; stat: (d: DayIndex) => { done: number; total: number } }) {
+export function DayPicker({ value, onChange, stat, open }: { value: DayIndex; onChange: (d: DayIndex) => void; stat: (d: DayIndex) => { done: number; total: number }; open?: ((d: DayIndex) => number) | undefined }) {
   const { t } = useTranslation('timetable');
   const { t: tc } = useTranslation('common');
   const values = DAYS.map(String);
@@ -90,7 +90,7 @@ export function DayPicker({ value, onChange, stat }: { value: DayIndex; onChange
             key={d}
             role="radio"
             aria-checked={on}
-            aria-label={t('phone.dayStat', { day: tc(`days.long.${d}`), done: s.done, total: s.total })}
+            aria-label={open ? t('move.dayOpen', { day: tc(`days.long.${d}`), count: open(d) }) : t('phone.dayStat', { day: tc(`days.long.${d}`), done: s.done, total: s.total })}
             data-value={String(d)}
             tabIndex={on ? 0 : -1}
             size="lg"
@@ -100,7 +100,7 @@ export function DayPicker({ value, onChange, stat }: { value: DayIndex; onChange
             className="min-w-0 flex-1 flex-col !gap-0 leading-tight"
           >
             <span className="text-sm">{tc(`days.short.${d}`)}</span>
-            <span className="text-[10px] font-medium opacity-80">{t('phone.dayCount', { done: s.done, total: s.total })}</span>
+            <span className="text-[10px] font-medium opacity-80">{open ? t('move.open', { count: open(d) }) : t('phone.dayCount', { done: s.done, total: s.total })}</span>
           </Button>
         );
       })}

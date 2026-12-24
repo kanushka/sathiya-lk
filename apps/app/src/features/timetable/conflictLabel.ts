@@ -11,7 +11,7 @@ export function classNames(ctx: SchoolContext, ids: string[]): string {
     .join('+');
 }
 
-function groupName(ctx: SchoolContext, key: string, lang: Lang): string | undefined {
+export function groupName(ctx: SchoolContext, key: string, lang: Lang): string | undefined {
   const group = ctx.grades
     .flatMap((g) => g.plan)
     .concat(ctx.classes.flatMap((c) => c.planOverride ?? []))

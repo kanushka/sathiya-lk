@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 
-import { teacherDisplayName, withTeacherIds, type ApplyAutoFillReq, type ApplyAutoFillRes, type Conflict, type Entry, type EntryDraft, type SchoolContext } from '@sathiya/core';
+import { applyMoves, teacherDisplayName, withTeacherIds, type ApplyAutoFillReq, type ApplyAutoFillRes, type Conflict, type Entry, type EntryDraft, type EntryMove, type SchoolContext } from '@sathiya/core';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSchool, useYear } from '../../app/SchoolProvider';
@@ -10,6 +10,7 @@ import { useToast } from '../../ui/Toast';
 
 export interface TimetableApi {
   saveEntry(req: { schoolId: string; yearId: string; entry: EntryDraft }): Promise<{ entryId: string }>;
+  swapEntries(req: { schoolId: string; yearId: string; moves: [EntryMove, EntryMove] }): Promise<{ ok: true }>;
   deleteEntry(req: { schoolId: string; yearId: string; entryId: string }): Promise<{ ok: true }>;
   applyAutoFill(req: ApplyAutoFillReq): Promise<ApplyAutoFillRes>;
 }
@@ -19,6 +20,7 @@ const APPLY_TIMEOUT_MS = 300_000;
 
 const defaultApi: TimetableApi = {
   saveEntry: (req) => call('saveEntry', req),
+  swapEntries: (req) => call('swapEntries', req),
   deleteEntry: (req) => call('deleteEntry', req),
   applyAutoFill: (req) => call('applyAutoFill', req, { timeout: APPLY_TIMEOUT_MS }),
 };
@@ -29,6 +31,7 @@ export interface UseTimetable {
   ctx: SchoolContext;
   entries: Entry[];
   save(d: EntryDraft): Promise<boolean>;
+  swap(moves: [EntryMove, EntryMove]): Promise<boolean>;
   remove(id: string): Promise<boolean>;
   pending: boolean;
 }
@@ -96,6 +99,9 @@ export function useTimetable(): UseTimetable {
     );
     return [...base, ...added.map(([, v]) => v.entry)];
   }, [serverEntries, overlay]);
+
+  const entriesRef = useRef(entries);
+  entriesRef.current = entries;
 
   const reportError = useCallback(
     (err: unknown) => {
@@ -168,6 +174,38 @@ export function useTimetable(): UseTimetable {
     [api, ctx.school.id, yearId, reportError],
   );
 
+  const swap = useCallback(
+    async (moves: [EntryMove, EntryMove]): Promise<boolean> => {
+      const recs = applyMoves(entriesRef.current.filter((e) => moves.some((m) => m.entryId === e.id)), moves).map((entry): [string, AddedRec] => [entry.id, { entry, settled: false }]);
+      // A lesson edited again while the swap was saving keeps its newer overlay.
+      const settle = (next: (rec: AddedRec, id: string) => AddedRec | null) =>
+        setOverlay((o) => {
+          const added = new Map(o.added);
+          for (const [id, rec] of recs) {
+            if (added.get(id) !== rec) continue;
+            const to = next(rec, id);
+            if (to) added.set(id, to);
+            else added.delete(id);
+          }
+          return { ...o, added };
+        });
+      setOverlay((o) => ({ ...o, added: new Map([...o.added, ...recs]) }));
+      setInflight((n) => n + 1);
+      try {
+        await api.swapEntries({ schoolId: ctx.school.id, yearId, moves });
+        settle((rec, id) => ({ ...rec, settled: true, serverId: id }));
+        return true;
+      } catch (err) {
+        settle(() => null);
+        reportError(err);
+        return false;
+      } finally {
+        setInflight((n) => n - 1);
+      }
+    },
+    [api, ctx.school.id, yearId, reportError],
+  );
+
   const remove = useCallback(
     async (id: string): Promise<boolean> => {
       const pendingAdd = overlayRef.current.added.get(id);
@@ -211,5 +249,5 @@ export function useTimetable(): UseTimetable {
     [api, ctx.school.id, yearId, reportError],
   );
 
-  return { ctx, entries, save, remove, pending: inflight > 0 };
+  return { ctx, entries, save, swap, remove, pending: inflight > 0 };
 }

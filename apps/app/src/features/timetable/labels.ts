@@ -4,7 +4,7 @@
 import { pickName, preferredTeacherFor, teacherDisplayName, type Entry, type Lang, type PlanItem, type SchoolContext, type Subject, type TeacherOption } from '@sathiya/core';
 import type { TFunction } from 'i18next';
 import type { CellView } from './Cell';
-import { busyLabel, classNames } from './conflictLabel';
+import { busyLabel, classNames, groupName } from './conflictLabel';
 
 export { classNames };
 
@@ -55,6 +55,13 @@ export function secondTeacherWarning(
 
 export function teachesAtAll(o: TeacherOption, subjectId: string): boolean {
   return o.reason !== 'not-qualified' || o.teacher.subjectIds.includes(subjectId);
+}
+
+export function lessonName(e: Entry, ctx: SchoolContext, lang: Lang, teacherId?: string): string {
+  if (e.groupKey !== undefined) return groupName(ctx, e.groupKey, lang) ?? e.groupKey;
+  const id = (e.lessons.find((l) => l.teacherId === teacherId) ?? e.lessons[0])?.subjectId ?? '';
+  const s = ctx.subjects.find((x) => x.id === id);
+  return s ? pickName(s, lang) : id;
 }
 
 export function classCellView(e: Entry, ctx: SchoolContext, lang: Lang, t: TFunction, plan: PlanItem[] = []): CellView {

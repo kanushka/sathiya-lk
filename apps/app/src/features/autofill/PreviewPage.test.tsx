@@ -36,7 +36,7 @@ const result: SolveResult = {
 };
 
 function makeApi(apply: TimetableApi['applyAutoFill'] = vi.fn(async () => ({ written: 1, deleted: 1 }))): TimetableApi {
-  return { saveEntry: vi.fn(), deleteEntry: vi.fn(), applyAutoFill: apply };
+  return { saveEntry: vi.fn(), swapEntries: vi.fn(), deleteEntry: vi.fn(), applyAutoFill: apply };
 }
 
 function setup(api = makeApi(), res: SolveResult = result, context: SchoolContext = ctx, teachersChanged = false, timesChanged = false) {
