@@ -18,7 +18,7 @@ vi.mock('./api');
 vi.mock('../../lib/callable', async (orig) => ({ ...(await orig<typeof import('../../lib/callable')>()), call: vi.fn() }));
 vi.mock('../../ui/AdminLayout', async (orig) => ({ ...(await orig<typeof import('../../ui/AdminLayout')>()), useReadOnly: () => flags.readOnly }));
 
-const res = (over: Partial<SaveTemplateRes> = {}): SaveTemplateRes => ({ moved: 0, blocked: 0, orphaned: 0, clashes: 0, ...over });
+const res = (over: Partial<SaveTemplateRes> = {}): SaveTemplateRes => ({ moved: 0, blocked: 0, orphaned: 0, clashes: 0, checked: 'seen', ...over });
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -115,6 +115,7 @@ describe('templates page', () => {
     expect(vi.mocked(api.saveTemplateWithRemap).mock.calls.map((c) => c[3])).toEqual([true]);
     await user.click(within(dialog).getByRole('button', { name: 'Save anyway' }));
     expect(vi.mocked(api.saveTemplateWithRemap).mock.calls.map((c) => c[3])).toEqual([true, undefined]);
+    expect(vi.mocked(api.saveTemplateWithRemap).mock.calls[1]![4]).toBe('seen');
   });
 
   it('refuses when the dry run reports blocked entries', async () => {
@@ -143,6 +144,15 @@ describe('templates page', () => {
     await user.click(screen.getByRole('button', { name: 'Remove row 1' }));
     await user.click(screen.getByRole('button', { name: 'Save template' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/1 clash would be created/);
+  });
+
+  it('sends the token of the dry run and explains a timetable that changed since', async () => {
+    const user = setup();
+    vi.mocked(api.saveTemplateWithRemap).mockResolvedValueOnce(res()).mockRejectedValueOnce(new ApiError('stale', 'x'));
+    await user.click(screen.getByRole('button', { name: 'Remove row 1' }));
+    await user.click(screen.getByRole('button', { name: 'Save template' }));
+    expect(await screen.findByText('The timetable has changed. Save again to check the new times.')).toBeInTheDocument();
+    expect(vi.mocked(api.saveTemplateWithRemap).mock.calls[1]![4]).toBe('seen');
   });
 
   it('ignores a dry run that finishes after another template was selected', async () => {

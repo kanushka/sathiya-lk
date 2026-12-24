@@ -64,6 +64,16 @@ describe('setClassTeachers', () => {
     expect(await holders(sid, C.c1a)).toEqual([A]);
   });
 
+  it('refuses a save when the lessons changed after the dry run', async () => {
+    const { call, sid } = await school();
+    const { checked } = await call(swap, { dryRun: true });
+    await putEntries(sid, [entry('extra', 0, 4, [C.c1a], [[S.maths, A]])]);
+    await expectFnError(call(swap, { checked }), 'failed-precondition', 'stale');
+    const again = await call(swap, { dryRun: true });
+    await call(swap, { checked: again.checked });
+    expect(await holders(sid, C.c1a)).toEqual([B]);
+  });
+
   it('refuses while an auto-fill is being saved', async () => {
     const { call, sid } = await school();
     await adminDb.doc(`${paths.years(sid)}/${YEAR}`).update({ applyingUntil: Date.now() + 60_000 });

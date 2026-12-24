@@ -36,7 +36,7 @@ export interface BlockEditorProps {
   mode: { kind: 'group'; item: Extract<PlanItem, { kind: 'group' }> } | { kind: 'combined'; subjectId: string };
   entry?: Entry;
   entries: Entry[];
-  onSave(d: EntryDraft): Promise<boolean>;
+  onSave(d: EntryDraft, replacesEntryId?: string): Promise<boolean>;
   onRemove(id: string): Promise<boolean>;
   preset?: { subjectId: string; teacherId: string };
   replacesEntryId?: string;
@@ -131,8 +131,7 @@ function BlockEditorBody({ onClose, baseClassId, day, period, mode, entry, entri
       lessons: optionIds.map((id) => ({ subjectId: id, teacherId: teachers[id] ?? null })),
       ...(mode.kind === 'group' ? { groupKey: mode.item.key } : {}),
     };
-    const ok = await save(draft);
-    if (ok && replacesEntryId) await remove(replacesEntryId);
+    const ok = await save(draft, replacesEntryId);
     setBusy(null);
     if (ok) onClose();
   }

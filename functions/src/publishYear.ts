@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { buildSnapshots, paths, type PublishYearRes, type Year } from '@sathiya/core';
+import { buildSnapshots, paths, type PublishYearRes } from '@sathiya/core';
 import type { DocumentReference } from 'firebase-admin/firestore';
 import { onCall } from 'firebase-functions/v2/https';
 import { db } from './lib/admin';
 import { callOpts } from './lib/callOptions';
-import { docId, invalid, obj, requireApprovedSchool } from './lib/guards';
-import { assertNotApplying } from './lib/yearBusy';
-import { loadContext, loadEntries } from './lib/loadContext';
+import { readDraft } from './lib/draftTimetable';
+import { docId, obj, requireApprovedSchool } from './lib/guards';
 
 const BATCH_OPS = 450;
 
@@ -26,14 +25,9 @@ export const publishYear = onCall(callOpts, async (req): Promise<PublishYearRes>
   const { sid } = await requireApprovedSchool(req, data.schoolId);
   const yid = docId(data.yearId, 'yearId');
   const yearRef = db.doc(`${paths.years(sid)}/${yid}`);
-  const yearSnap = await yearRef.get();
-  if (!yearSnap.exists) invalid('Unknown year');
-  assertNotApplying(yearSnap);
-  const year = { ...(yearSnap.data() as Omit<Year, 'id'>), id: yid };
-
-  const [[ctx, entries], oldClasses, oldTeachers] = await Promise.all([
-    // One consistent read, so a teacher transfer saved meanwhile is seen whole or not at all.
-    db.runTransaction((tx) => Promise.all([loadContext(sid, tx), loadEntries(sid, yid, tx)]), { readOnly: true }),
+  const { ctx, years } = await readDraft(sid, yid);
+  const { year, entries } = years[0]!;
+  const [oldClasses, oldTeachers] = await Promise.all([
     db.collection(paths.publishedClasses(sid, yid)).listDocuments(),
     db.collection(paths.publishedTeachers(sid, yid)).listDocuments(),
   ]);

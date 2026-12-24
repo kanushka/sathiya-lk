@@ -32,6 +32,11 @@ describe('saveTemplateWithRemap', () => {
     });
   });
 
+  it('passes the token of the dry run', async () => {
+    await saveTemplateWithRemap('s1', 't1', { name: 'Main', mode: 'same', rows: [] }, false, 'seen');
+    expect(call).toHaveBeenCalledWith('saveTemplate', { schoolId: 's1', templateId: 't1', patch: { name: 'Main', mode: 'same', rows: [] }, checked: 'seen' });
+  });
+
   it('cleans every weekday for per-day templates and passes dryRun', async () => {
     const rows = [row('07:30', '08:10')];
     const days = { 0: rows, 1: rows, 2: rows, 3: rows, 4: rows };

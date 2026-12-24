@@ -71,7 +71,8 @@ export type ClaimInvitesReq = Record<string, never>;
 export interface ClaimInvitesRes { schoolIds: string[] }
 export type RecordSignInReq = Record<string, never>;
 export interface RecordSignInRes { recorded: boolean }
-export interface SaveEntryReq { schoolId: string; yearId: string; entry: EntryDraft }
+/** replacesEntryId is removed in the same save, so its slot does not clash with the new lesson. */
+export interface SaveEntryReq { schoolId: string; yearId: string; entry: EntryDraft; replacesEntryId?: string }
 export interface SaveEntryRes { entryId: string }
 export interface DeleteEntryReq { schoolId: string; yearId: string; entryId: string }
 export interface DeleteEntryRes { ok: true }
@@ -84,10 +85,10 @@ export interface SetSchoolStatusReq { schoolId: string; status: 'active' | 'disa
 export interface SetSchoolStatusRes { ok: true }
 export interface DeleteSetupItemReq { schoolId: string; kind: 'teacher' | 'subject' | 'class' | 'template' | 'grade'; id: string }
 export interface DeleteSetupItemRes { deleted: boolean; usedIn: number; uses?: SetupUses }
-export interface SaveTemplateReq { schoolId: string; templateId: string; patch: TemplatePatch; dryRun?: boolean }
-export interface SaveTemplateRes { moved: number; blocked: number; orphaned: number; clashes: number }
-export interface SetClassTeachersReq { schoolId: string; changes: ClassTeacherChange[]; dryRun?: boolean }
-export type SetClassTeachersRes = ClassTeacherSummary;
+export interface SaveTemplateReq { schoolId: string; templateId: string; patch: TemplatePatch; dryRun?: boolean; checked?: string }
+export interface SaveTemplateRes { moved: number; blocked: number; orphaned: number; clashes: number; checked: string }
+export interface SetClassTeachersReq { schoolId: string; changes: ClassTeacherChange[]; dryRun?: boolean; checked?: string }
+export interface SetClassTeachersRes extends ClassTeacherSummary { checked: string }
 export interface SetClassTemplateReq { schoolId: string; classIds: string[]; templateId: string; dryRun?: boolean; checked?: string }
 export interface SetClassTemplateRes extends ClassTemplateSummary { checked: string }
 /** toTeacherId null leaves the lessons without a teacher. checked is the value from the dry run the admin saw. */

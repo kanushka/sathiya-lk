@@ -66,8 +66,10 @@ describe('class writes', () => {
     const changes = [{ classId: 'c1', from: null, to: 'tch' }];
     await setClassTeachers('s1', changes, true);
     await setClassTeachers('s1', changes);
+    await setClassTeachers('s1', changes, false, 'seen');
     expect(call).toHaveBeenNthCalledWith(1, 'setClassTeachers', { schoolId: 's1', changes, dryRun: true });
     expect(call).toHaveBeenNthCalledWith(2, 'setClassTeachers', { schoolId: 's1', changes });
+    expect(call).toHaveBeenNthCalledWith(3, 'setClassTeachers', { schoolId: 's1', changes, checked: 'seen' });
   });
 
   it('changes the period template through the server, never directly', async () => {

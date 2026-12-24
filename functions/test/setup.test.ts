@@ -56,6 +56,14 @@ describe('deleteSetupItem', () => {
     expect((await adminDb.doc(`${paths.templates(sid)}/${TPL.default}`).get()).exists).toBe(true);
   });
 
+  it('refuses to delete while an auto-fill is being saved', async () => {
+    const { admin, sid } = await seededSchool();
+    await adminDb.doc(`${paths.years(sid)}/${YEAR}`).update({ applyingUntil: Date.now() + 60_000 });
+    for (const [kind, id] of [['class', C.c6c], ['teacher', T.jayawardena], ['grade', G.g12]] as const) {
+      await expectFnError(admin.call('deleteSetupItem', { schoolId: sid, kind, id }), 'failed-precondition', 'busy');
+    }
+  });
+
   it('deletes an unused subject, class and template', async () => {
     const { admin, sid } = await seededSchool();
     await adminDb.doc(`${paths.subjects(sid)}/s-unused`).set({ nameEn: 'Unused', short: 'U', color: '#ffffff' });

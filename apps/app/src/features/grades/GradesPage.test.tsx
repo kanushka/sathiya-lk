@@ -473,6 +473,7 @@ describe('changing a class teacher', () => {
     vi.mocked(api.setClassTeachers).mockResolvedValue({
       classes: [row(C.c1a, T.wickramasinghe, T.kumari, { assigned: 30 }), row(c1b, T.kumari, T.wickramasinghe, { assigned: 1, others: 2 })],
       overLimit: [],
+      checked: 'seen',
     });
     const user = open();
     await pickOption(user, teacherSelect('1A'), /Kumari.*Class teacher of 1B/);
@@ -482,7 +483,7 @@ describe('changing a class teacher', () => {
     expect(dialog).toHaveTextContent(/1 lesson goes to .*Wickramasinghe/);
     expect(dialog).toHaveTextContent('2 lessons taught by other teachers do not change.');
     await user.click(within(dialog).getByRole('button', { name: 'Swap' }));
-    expect(api.setClassTeachers).toHaveBeenLastCalledWith('siripura', changes);
+    expect(api.setClassTeachers).toHaveBeenLastCalledWith('siripura', changes, false, 'seen');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(await screen.findByText('Class teacher saved.')).toBeInTheDocument();
   });
@@ -494,7 +495,7 @@ describe('changing a class teacher', () => {
   });
 
   it('removing a class teacher shows what is left with no teacher, and cancel saves nothing', async () => {
-    vi.mocked(api.setClassTeachers).mockResolvedValue({ classes: [row(C.c1a, T.wickramasinghe, null, { unassigned: 30 })], overLimit: [] });
+    vi.mocked(api.setClassTeachers).mockResolvedValue({ classes: [row(C.c1a, T.wickramasinghe, null, { unassigned: 30 })], overLimit: [], checked: 'seen' });
     const user = open();
     await pickOption(user, teacherSelect('1A'), 'Not assigned');
     const dialog = await screen.findByRole('dialog', { name: 'Remove the class teacher of 1A?' });
@@ -507,6 +508,7 @@ describe('changing a class teacher', () => {
     vi.mocked(api.setClassTeachers).mockResolvedValue({
       classes: [row(C.c1a, T.wickramasinghe, T.fernando, { assigned: 29, busy: [{ day: 1, period: 2, subjectId: S.maths }], wrongGrade: true })],
       overLimit: [{ teacherId: T.fernando, day: 0, load: 8, max: 7 }],
+      checked: 'seen',
     });
     const user = open();
     await pickOption(user, teacherSelect('1A'), /Fernando/);
@@ -518,10 +520,10 @@ describe('changing a class teacher', () => {
   });
 
   it('saves straight away when no lessons move', async () => {
-    vi.mocked(api.setClassTeachers).mockResolvedValue({ classes: [row(C.c1a, T.wickramasinghe, null)], overLimit: [] });
+    vi.mocked(api.setClassTeachers).mockResolvedValue({ classes: [row(C.c1a, T.wickramasinghe, null)], overLimit: [], checked: 'seen' });
     const user = open();
     await pickOption(user, teacherSelect('1A'), 'Not assigned');
-    expect(api.setClassTeachers).toHaveBeenLastCalledWith('siripura', [{ classId: C.c1a, from: T.wickramasinghe, to: null }]);
+    expect(api.setClassTeachers).toHaveBeenLastCalledWith('siripura', [{ classId: C.c1a, from: T.wickramasinghe, to: null }], false, 'seen');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
@@ -533,12 +535,12 @@ describe('changing a class teacher', () => {
   });
 
   it.each([
-    ['stale', 'The class teachers have changed. Check the list and try again.'],
+    ['stale', 'The class teachers or lessons have changed. Choose the class teacher again.'],
     ['busy', 'Someone else is saving to this timetable. Try again in a moment.'],
     ['invalid', 'Could not save the change. Try again.'],
   ] as const)('keeps the dialog open and explains a %s error', async (code, message) => {
     vi.mocked(api.setClassTeachers)
-      .mockResolvedValueOnce({ classes: [row(C.c1a, T.wickramasinghe, null, { unassigned: 1 })], overLimit: [] })
+      .mockResolvedValueOnce({ classes: [row(C.c1a, T.wickramasinghe, null, { unassigned: 1 })], overLimit: [], checked: 'seen' })
       .mockRejectedValueOnce(new ApiError(code, code));
     const user = open();
     await pickOption(user, teacherSelect('1A'), 'Not assigned');

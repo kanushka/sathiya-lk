@@ -181,7 +181,7 @@ describe('BlockEditor', () => {
     await waitFor(() => expect(api.saveEntry).toHaveBeenCalled());
   });
 
-  it('replaces a moved lesson: ignores it for availability and removes it after saving', async () => {
+  it('replaces a moved lesson: ignores it for availability and replaces it in the same save', async () => {
     const old = entry('old', 2, 4, [C.c12a], [[S.buddhism, T.ananda]]);
     const { api, onClose } = setup({ preset: { subjectId: S.buddhism, teacherId: T.ananda }, replacesEntryId: 'old' }, { entries: [...entries6B, old] });
     expect((await openTeachers(/^Buddhism/)).getByRole('option', { name: /Ananda/ })).not.toHaveAttribute('aria-disabled');
@@ -190,8 +190,8 @@ describe('BlockEditor', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(api.saveEntry).toHaveBeenCalledWith(expect.objectContaining({ entry: expect.objectContaining({ classIds: [C.c6b], groupKey: 'religion' }) }));
-    expect(api.deleteEntry).toHaveBeenCalledWith({ schoolId: ctx.school.id, yearId: 'y-2026', entryId: 'old' });
-    expect(vi.mocked(api.saveEntry).mock.invocationCallOrder[0]!).toBeLessThan(vi.mocked(api.deleteEntry).mock.invocationCallOrder[0]!);
+    expect(api.saveEntry).toHaveBeenCalledWith(expect.objectContaining({ replacesEntryId: 'old' }));
+    expect(api.deleteEntry).not.toHaveBeenCalled();
   });
 
   it('keeps the replaced lesson when the block save fails', async () => {

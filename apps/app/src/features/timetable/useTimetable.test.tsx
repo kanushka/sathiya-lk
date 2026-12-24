@@ -62,6 +62,25 @@ describe('useTimetable', () => {
     expect(screen.getByTestId('n')).toHaveTextContent(String(before + 1));
   });
 
+  it('hides a replaced lesson at once and brings it back when the save fails', async () => {
+    const d = deferred<{ entryId: string }>();
+    const api: TimetableApi = { saveEntry: vi.fn(() => d.promise), deleteEntry: vi.fn(), applyAutoFill: vi.fn() };
+    setup(api);
+    const old = entries6B[0]!.id;
+    let p!: Promise<boolean>;
+    act(() => {
+      p = latest.save(draft, old);
+    });
+    expect(latest.entries.some((e) => e.id === old)).toBe(false);
+    expect(api.saveEntry).toHaveBeenCalledWith({ schoolId: ctx.school.id, yearId: 'y-2026', entry: draft, replacesEntryId: old });
+    await act(async () => {
+      d.reject(new ApiError('clash', 'x', { conflicts: [] }));
+      expect(await p).toBe(false);
+    });
+    expect(latest.entries.map((e) => e.id).sort()).toEqual(entries6B.map((e) => e.id).sort());
+    expect(api.deleteEntry).not.toHaveBeenCalled();
+  });
+
   it('keeps an edited entry visible when the save changes nothing on the server', async () => {
     const api: TimetableApi = { saveEntry: vi.fn(async (req) => ({ entryId: req.entry.id! })), deleteEntry: vi.fn(), applyAutoFill: vi.fn() };
     setup(api);
