@@ -82,7 +82,7 @@ describe('zonalSheets', () => {
 
   it('teacher list rows', () => {
     const list = sheet('Teachers');
-    expect(list.print).toEqual({ titleRows: 4, titleCols: 0, orientation: 'portrait' });
+    expect(list.print).toEqual({ titleRows: 4, titleCols: 0, orientation: 'portrait', pageStarts: [] });
     expect(list.columns).toEqual([10, 36, 12]);
     expect(list.rows[0]).toEqual([{ text: 'Siripura Central College', kind: 'school', span: 3 }, null, null]);
     expect(list.rows[1]![0]!.text).toBe('Teachers 2026');
@@ -118,6 +118,12 @@ describe('zonalSheets', () => {
     const c = { ...ctx, teachers: [...ctx.teachers, ...extra] };
     expect(texts(sheet('Teacher timetables', c).rows[1]).slice(2)).toEqual(['9 PP', '1 AGP', '4 SS', '3 3', '2 NS', '5 NN']);
     expect(texts(sheet('Teachers', c).rows[4]).slice(0, 1)).toEqual(['1']);
+  });
+
+  it('prints three days per page in portrait', () => {
+    const sheets = zonalSheets({ ctx, entries, snaps: buildSnapshots(ctx, entries, year) }, { lang: 'en', text, orientation: 'portrait' });
+    expect(sheets.slice(1).map((s) => [s.print!.orientation, s.print!.daysPerPage])).toEqual(sheets.slice(1).map(() => ['portrait', 3]));
+    expect(sheets[1]!.print!.columnGroups).toBeDefined();
   });
 
   it('teacher sheet print setup', () => {

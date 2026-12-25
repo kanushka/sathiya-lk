@@ -2,8 +2,16 @@
 // Copyright (C) 2026 Kanushka Gayan
 import { SHEET_COLUMNS, type Lang, type SheetCell, type SheetCellKind, type SheetText, type TimetableSheet, type ZonalText } from '@sathiya/core';
 import type { i18n as I18n } from 'i18next';
-import { BASE_SIZE, printLayout, type PrintLayout } from './printLayout';
-import { printTitlesFeature } from './printTitles';
+import { pagedRows, printLayout, type PrintLayout } from './printLayout';
+import { printFeature } from './printFeature';
+
+export function exportedText(i18n: Pick<I18n, 'getFixedT'>, lang: Lang, at: Date): string {
+  // Not Intl: some browsers have no Sinhala dates and fall back to English.
+  const month = i18n.getFixedT(lang, 'common')(`months.${at.getMonth()}`);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const date = `${at.getDate()} ${month} ${at.getFullYear()}, ${pad(at.getHours())}:${pad(at.getMinutes())}`;
+  return i18n.getFixedT(lang, 'print')('sheet.exported', { date });
+}
 
 export function sheetText(i18n: Pick<I18n, 'getFixedT'>, lang: Lang): SheetText {
   const t = i18n.getFixedT(lang, 'print');
@@ -74,19 +82,29 @@ const styles: Record<SheetCellKind, object> = {
   band: { ...grid, fontWeight: 'bold', textColor: BAND_INK, backgroundColor: BAND },
 };
 
-function fontSize(kind: SheetCellKind, layout: PrintLayout | undefined): { fontSize?: number } {
-  if (!layout || kind === 'title') return {};
-  return { fontSize: kind === 'lesson' ? layout.lessonSize : BASE_SIZE };
+const PLAIN_LINE = '#808080';
+const OWN_SIZE: SheetCellKind[] = ['school', 'title', 'subtitle'];
+
+function plainStyle(style: object): object {
+  const { textColor: _text, backgroundColor: _fill, ...rest } = style as { textColor?: string; backgroundColor?: string; borderColor?: string };
+  return rest.borderColor ? { ...rest, borderColor: PLAIN_LINE } : rest;
 }
 
-function cell(c: SheetCell | null, layout?: PrintLayout) {
+function fontSize(kind: SheetCellKind, layout: PrintLayout | undefined, row: number): { fontSize?: number } {
+  if (!layout || OWN_SIZE.includes(kind)) return {};
+  const lesson = layout.rowSizes?.[row] ?? layout.lessonSize;
+  return { fontSize: kind === 'lesson' ? lesson : Math.min(layout.rowSizes ? lesson : layout.baseSize, layout.baseSize) };
+}
+
+function cell(c: SheetCell | null, row: number, layout?: PrintLayout, plain = false) {
   if (!c) return null;
   return {
     value: c.text,
     type: String,
-    ...styles[c.kind],
-    ...fontSize(c.kind, layout),
-    ...(c.fill && HEX.test(c.fill) ? { backgroundColor: c.fill } : {}),
+    ...(plain ? plainStyle(styles[c.kind]) : styles[c.kind]),
+    ...fontSize(c.kind, layout, row),
+    ...(layout?.rotateDays && c.rowSpan ? { textRotation: 90 } : {}),
+    ...(!plain && c.fill && HEX.test(c.fill) ? { backgroundColor: c.fill } : {}),
     ...(c.span ? { columnSpan: c.span } : {}),
     ...(c.rowSpan ? { rowSpan: c.rowSpan } : {}),
   };
@@ -102,7 +120,14 @@ function rowHeight(row: (SheetCell | null)[], widthOf: (col: number) => number):
   return lines > 1 ? lines * 15 + 6 : undefined;
 }
 
-export async function timetableXlsx(sheets: TimetableSheet[]): Promise<Blob> {
+export interface WorkbookLook {
+  /** Printed at the bottom left of every page, beside the page number. */
+  footer?: string;
+  /** Black text on white, with no fills. */
+  plain?: boolean;
+}
+
+export async function timetableXlsx(sheets: TimetableSheet[], { footer, plain }: WorkbookLook = {}): Promise<Blob> {
   const { default: writeXlsxFile } = await import('write-excel-file/browser');
   const layouts = sheets.map(printLayout);
   return writeXlsxFile(
@@ -112,20 +137,21 @@ export async function timetableXlsx(sheets: TimetableSheet[]): Promise<Blob> {
       const widthOf = columns ? (col: number) => columns[col] ?? DAY_WIDTH : () => DAY_WIDTH;
       return {
         sheet: s.name,
-        data: s.rows.map((r, row) => {
+        data: (layout ? pagedRows(s, layout) : s.rows).map((r, row) => {
           const height = layout ? layout.heights[row] : rowHeight(r, widthOf);
+          if (!r.length && height) return [{ value: null, height }];
           return r.map((c) => {
-            const out = cell(c, layout);
+            const out = cell(c, row, layout, plain);
             return out && height ? { ...out, height } : out;
           });
         }) as never,
         columns: (columns ?? DEFAULT_COLUMNS).map((width) => ({ width })),
         // The library writes 'portrait' too, but its types only list 'landscape'.
         orientation: (s.print?.orientation ?? 'landscape') as 'landscape',
-        ...(s.print ? { stickyRowsCount: s.print.titleRows, stickyColumnsCount: s.print.titleCols } : {}),
+        ...(s.print && s.columns ? { stickyRowsCount: s.print.titleRows, stickyColumnsCount: s.print.titleCols } : {}),
       };
     }),
-    { features: [printTitlesFeature(sheets, layouts)] },
+    { features: [printFeature(sheets, layouts, footer)] },
   ).toBlob();
 }
 
