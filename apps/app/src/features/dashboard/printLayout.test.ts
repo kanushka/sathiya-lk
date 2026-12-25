@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Kanushka Gayan
 import type { SheetCell, TimetableSheet } from '@sathiya/core';
 import { describe, expect, it } from 'vitest';
-import { printLayout, textHeight } from './printLayout';
+import { pagedRows, printLayout, textHeight } from './printLayout';
 
 const PAGE_HEIGHT = 481.5;
 const AVAILABLE_WIDTH = 741;
@@ -108,5 +108,100 @@ describe('printLayout elsewhere', () => {
     expect(textHeight('Maths', 100, 10)).toBeCloseTo(11.5);
     expect(textHeight('Information Communication Technology', 100, 10)).toBeGreaterThan(20);
     expect(textHeight('ගණිතය', 100, 10)).toBeCloseTo(14);
+  });
+});
+
+const portrait = (sheet: TimetableSheet): TimetableSheet => ({ ...sheet, print: { ...sheet.print!, orientation: 'portrait', daysPerPage: 3 } });
+const PORTRAIT_WIDTH = 537;
+const PORTRAIT_HEIGHT = 777;
+
+describe('printLayout in portrait', () => {
+  it('prints Monday to Wednesday, then Thursday and Friday', () => {
+    expect(printLayout(portrait(gradeSheet(4, 'Maths\nAGP')))!.rowBreaks).toEqual([29]);
+    expect(printLayout(portrait(teacherSheet([10])))!.rowBreaks).toEqual([31]);
+  });
+
+  it('keeps every page inside the paper', () => {
+    for (const sheet of [gradeSheet(4, 'ගණිතය\nKPR'), teacherSheet([20, 31]), teacherSheet([6], 'Agri/Sci/PTS/AT/TfL')].map(portrait)) {
+      const { columns, columnBreaks } = printLayout(sheet)!;
+      const cols = sheet.print!.titleCols;
+      const edges = [cols, ...columnBreaks, columns.length];
+      for (let i = 1; i < edges.length; i++) expect((sum(columns.slice(0, cols)) + sum(columns.slice(edges[i - 1], edges[i]))) * 7 * 0.75).toBeLessThanOrEqual(PORTRAIT_WIDTH);
+      for (const height of pageHeights(sheet)) expect(height).toBeLessThanOrEqual(PORTRAIT_HEIGHT);
+    }
+  });
+
+  it('shares teachers evenly, at most six across, so no page has one lonely column', () => {
+    expect(printLayout(portrait(teacherSheet([13])))!.columnBreaks).toEqual([7, 11]);
+  });
+
+  it('prints fewer days per page when three do not fit', () => {
+    expect(printLayout(portrait(gradeSheet(4, 'Maths\nAGP\nArt\nNS')))!.rowBreaks).toEqual([20, 38]);
+  });
+});
+
+describe('pagedRows', () => {
+  it('repeats the title and the interval on every page across', () => {
+    const sheet = portrait(teacherSheet([12]));
+    const width = 14;
+    const wide = { ...sheet, rows: [[{ text: 'Title', kind: 'title', span: width } as SheetCell, ...Array<null>(width - 1).fill(null)], ...sheet.rows.slice(1)] };
+    const rows = pagedRows(wide, printLayout(wide)!);
+    expect(rows[0]!.flatMap((c, i) => (c?.text ? [[i, c.text]] : []))).toEqual([[2, 'Title'], [8, 'Title']]);
+    const interval = rows[8]!;
+    expect(interval.flatMap((c, i) => (c?.text ? [[i, c.text, c.span]] : []))).toEqual([[2, 'Interval', 6], [8, 'Interval', 6]]);
+    expect(interval[1]).toMatchObject({ text: '', kind: 'band' });
+    expect(interval).toHaveLength(width);
+  });
+
+  it('keeps the first column of a day that starts with a break', () => {
+    const sheet = portrait(teacherSheet([12]));
+    expect(pagedRows(sheet, printLayout(sheet)!)[4]![0]).toMatchObject({ text: 'Day 0', rowSpan: 9 });
+  });
+
+  it('leaves a sheet that is one page wide as it was', () => {
+    const sheet = gradeSheet(3, 'Maths');
+    expect(pagedRows(sheet, printLayout(sheet)!)).toEqual(sheet.rows);
+  });
+});
+
+function classSheet(orientation: 'portrait' | 'landscape', list: number, lesson = 'ගණිතය', periods = 8): TimetableSheet {
+  const wide = (text: string, kind: SheetCell['kind']): (SheetCell | null)[] => [{ text, kind, span: 6 }, null, null, null, null, null];
+  const pair = (kind: SheetCell['kind']): (SheetCell | null)[] => [{ text: 'විෂය', kind, span: 3 }, null, null, { text: 'ගුරුවරයා', kind, span: 3 }, null, null];
+  const grid = Array.from({ length: periods }, (_, i) => [cell(`${i + 1}\n07:45–08:30`, 'period'), ...Array.from({ length: 5 }, () => cell(lesson))]);
+  const rows = [wide('School', 'school'), wide('Grade', 'title'), wide('2027', 'subtitle'), [], ['Period', 'a', 'b', 'c', 'd', 'e'].map((x) => cell(x, 'head')), ...grid];
+  const start = rows.length + 3;
+  return {
+    name: 'c',
+    rows: [...rows, ...(list ? [[], [], [], pair('head'), ...Array.from({ length: list }, () => pair('lesson'))] : [])],
+    print: { titleRows: 3, titleCols: 0, orientation, pageStarts: list ? [start] : [] },
+  };
+}
+
+describe('printLayout for one timetable per page', () => {
+  const PAPER = { landscape: { width: 784, height: 530 }, portrait: { width: 537, height: 777 } };
+
+  it.each(['landscape', 'portrait'] as const)('fits the timetable and its subject list on one %s page each', (orientation) => {
+    const sheet = classSheet(orientation, 26);
+    const { columns, heights, rowBreaks } = printLayout(sheet)!;
+    expect(rowBreaks).toEqual([16]);
+    expect(sum(columns) * 7 * 0.75).toBeLessThanOrEqual(PAPER[orientation].width);
+    expect(sum(heights.slice(0, 16))).toBeLessThanOrEqual(PAPER[orientation].height);
+    expect(sum(heights.slice(0, 3)) + sum(heights.slice(16))).toBeLessThanOrEqual(PAPER[orientation].height);
+  });
+
+  it('fills most of the landscape page with the timetable', () => {
+    expect(sum(printLayout(classSheet('landscape', 0))!.heights)).toBeGreaterThan(450);
+  });
+
+  it('uses smaller text for a long list without shrinking the timetable', () => {
+    const { rowSizes } = printLayout(classSheet('landscape', 34))!;
+    expect(rowSizes![17]).toBeLessThan(rowSizes![6]!);
+  });
+
+  it('gives all row heights, including the empty ones', () => {
+    const sheet = classSheet('landscape', 4);
+    const { heights } = printLayout(sheet)!;
+    expect(heights).toHaveLength(sheet.rows.length);
+    expect(heights.every((h) => h > 0)).toBe(true);
   });
 });

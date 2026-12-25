@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 
-import { chooseSnapshots, uniqueSheetNames, type SheetCell, type SheetCellKind, type TimetableSheet } from './exportSheet';
+import { chooseSnapshots, uniqueSheetNames, type SheetCell, type Orientation, type SheetCellKind, type TimetableSheet } from './exportSheet';
 import { activityName, pickName } from './names';
 import type { ClassSnapshot, SnapshotCell, TeacherSnapshot } from './publish';
 import { staffNumber, teacherCode } from './staff';
@@ -38,9 +38,13 @@ export interface ZonalInput {
 export interface ZonalOptions {
   lang: Lang;
   text: ZonalText;
+  orientation?: Orientation;
 }
 
 type Row = (SheetCell | null)[];
+
+const PORTRAIT_DAYS = 3;
+const days = ({ orientation = 'landscape' }: ZonalOptions, landscapeDays: 1 | 2) => ({ orientation, daysPerPage: orientation === 'portrait' ? PORTRAIT_DAYS : landscapeDays }) as const;
 
 const DAYS: DayIndex[] = [0, 1, 2, 3, 4];
 const byNumber = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });
@@ -141,7 +145,7 @@ function teacherListSheet(teachers: Teacher[], ctx: SchoolContext, year: string,
       ...teachers.map((t) => [staffNumber(prefix, t.staffId), teacherName(t, lang), codeOf(t, prefix)].map((v): SheetCell => ({ text: v, kind: 'lesson' }))),
     ],
     columns: [10, 36, 12],
-    print: { titleRows: 4, titleCols: 0, orientation: 'portrait' },
+    print: { titleRows: 4, titleCols: 0, orientation: 'portrait', pageStarts: [] },
   };
 }
 
@@ -218,7 +222,7 @@ function teacherTimetableSheet(teachers: Teacher[], input: ZonalInput, title: st
       ),
     ],
     columns: [14, 8, ...teachers.map(() => 16)],
-    print: { titleRows: 4, titleCols: 2, orientation: 'landscape', daysPerPage: 1, columnGroups: [primary, teachers.length - primary].filter((n) => n > 0) },
+    print: { titleRows: 4, titleCols: 2, ...days(opts, 1), columnGroups: [primary, teachers.length - primary].filter((n) => n > 0) },
   };
 }
 
@@ -264,7 +268,7 @@ function gradeSheet(classes: ClassSnapshot[], input: ZonalInput, title: string, 
       ),
     ],
     columns: [12, 8, 13, ...classes.map(() => 20)],
-    print: { titleRows: 2, titleCols: 3, orientation: 'landscape', daysPerPage: 2 },
+    print: { titleRows: 2, titleCols: 3, ...days(opts, 2) },
   };
 }
 

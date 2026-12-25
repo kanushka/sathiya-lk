@@ -4,6 +4,7 @@
 import { findClass, gradeOf, templateOf } from './lookup';
 import { pickName, teacherDisplayName } from './names';
 import { effectivePlan } from './plan';
+import { PRIMARY_GRADE_MAX } from './staffing';
 import { bestOverlapPeriod, periodsFor, rowsFor, toMinutes } from './time';
 import type { Bilingual, DayIndex, Entry, Hhmm, PeriodTemplate, SchoolClass, SchoolContext, Subject, Teacher, TemplateRow, Year } from './types';
 
@@ -79,7 +80,24 @@ export const sameSchoolName = (a: Bilingual, b: unknown): boolean => {
   return a.nameEn === o.nameEn && a.nameSi === o.nameSi;
 };
 
-export function buildSnapshots(ctx: SchoolContext, entries: Entry[], year: Year): { classes: ClassSnapshot[]; teachers: TeacherSnapshot[] } {
+/** The template most of a teacher's lessons run on, when all of them are in grades 1–5. */
+function primaryTemplate(ctx: SchoolContext, taught: Entry[]): PeriodTemplate | undefined {
+  const counts = new Map<PeriodTemplate, number>();
+  for (const e of taught) {
+    const classes = e.classIds.map((id) => findClass(ctx, id));
+    if (classes.some((cls) => (cls ? gradeOf(ctx, cls)?.number ?? Infinity : Infinity) > PRIMARY_GRADE_MAX)) return undefined;
+    const template = classes[0] && templateOf(ctx, classes[0]);
+    if (template) counts.set(template, (counts.get(template) ?? 0) + 1);
+  }
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+}
+
+export interface SnapshotOptions {
+  /** Lays teachers who only teach grades 1–5 on their own grade's periods. Off, every teacher uses the school default. */
+  primaryTimes?: boolean;
+}
+
+export function buildSnapshots(ctx: SchoolContext, entries: Entry[], year: Year, { primaryTimes = false }: SnapshotOptions = {}): { classes: ClassSnapshot[]; teachers: TeacherSnapshot[] } {
   const schoolName = snapshotSchoolName(ctx.school);
   const subjects = new Map(ctx.subjects.map((s) => [s.id, s]));
   const slotted = entries.flatMap((e) => {
@@ -96,13 +114,14 @@ export function buildSnapshots(ctx: SchoolContext, entries: Entry[], year: Year)
   });
 
   const defaultTemplate = ctx.templates.find((t) => t.isDefault);
-  const teacherRows = weekRows(defaultTemplate);
   const teachers = ctx.teachers.map((teacher): TeacherSnapshot => {
     const cells: SnapshotCell[] = [];
+    const taught = primaryTimes ? slotted.flatMap(({ e }) => (e.lessons.some((l) => l.teacherId === teacher.id) ? [e] : [])) : [];
+    const template = primaryTemplate(ctx, taught) ?? defaultTemplate;
     for (const { e, slot } of slotted) {
       const lesson = e.lessons.find((l) => l.teacherId === teacher.id);
-      if (!lesson || !defaultTemplate) continue;
-      const period = teacherRowPeriod(defaultTemplate, e.day, { start: toMinutes(slot.start), end: toMinutes(slot.end) });
+      if (!lesson || !template) continue;
+      const period = teacherRowPeriod(template, e.day, { start: toMinutes(slot.start), end: toMinutes(slot.end) });
       if (period === null) continue;
       const subject = subjects.get(lesson.subjectId);
       const title = e.classIds.map((id) => findClass(ctx, id)?.name ?? id).join('+');
@@ -111,7 +130,7 @@ export function buildSnapshots(ctx: SchoolContext, entries: Entry[], year: Year)
     }
     cells.sort(byDayStart);
     const names = displayNames(teacher);
-    return { teacherId: teacher.id, name: names.en, ...(names.si ? { nameSi: names.si } : {}), staffId: teacher.staffId, rows: teacherRows, cells, yearLabel: year.label, schoolName };
+    return { teacherId: teacher.id, name: names.en, ...(names.si ? { nameSi: names.si } : {}), staffId: teacher.staffId, rows: weekRows(template), cells, yearLabel: year.label, schoolName };
   });
 
   return { classes, teachers };

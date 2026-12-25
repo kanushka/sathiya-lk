@@ -2,8 +2,9 @@
 // Copyright (C) 2026 Kanushka Gayan
 import * as core from '@sathiya/core';
 import { ctx, entries } from '@sathiya/core/fixtures';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { strFromU8, unzipSync } from 'fflate';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithSchool } from '../../test/renderWithSchool';
 import { downloadBlob } from '../import/template';
@@ -35,7 +36,63 @@ async function downloaded() {
   return { name, sheets: await readImportFile(new File([blob], name)) };
 }
 
+async function downloadedXml(file: string) {
+  await waitFor(() => expect(downloadBlob).toHaveBeenCalled());
+  const [blob] = vi.mocked(downloadBlob).mock.calls[0]!;
+  return strFromU8(unzipSync(new Uint8Array(await blob.arrayBuffer()))[file]!);
+}
+
+const group = (name: string) => within(screen.getByRole('radiogroup', { name }));
+
 describe('ExportModal', () => {
+  it('exports in the chosen language without changing the app language', async () => {
+    const { user } = show();
+    expect(group('Language').getByRole('radio', { name: 'English' })).toBeChecked();
+    await user.click(group('Language').getByRole('radio', { name: 'සිංහල' }));
+    await user.click(screen.getByRole('button', { name: 'Download' }));
+    const { sheets } = await downloaded();
+    expect(sheets[1]!.rows.flat()).toContain('සඳුදා');
+    expect(screen.getByText('What to export')).toBeInTheDocument();
+  });
+
+  it('prints classes landscape and the zonal workbook portrait unless told otherwise', async () => {
+    const { user } = show();
+    const checked = () => group('Print layout').getByRole('radio', { checked: true }).textContent;
+    expect(checked()).toBe('A4 landscape');
+    await user.click(screen.getByRole('radio', { name: /For zonal office/ }));
+    expect(checked()).toBe('A4 portrait');
+    await user.click(group('Print layout').getByRole('radio', { name: 'A4 landscape' }));
+    await user.click(screen.getByRole('button', { name: 'Download' }));
+    expect(await downloadedXml('xl/worksheets/sheet2.xml')).toMatch(/<pageSetup [^>]*orientation="landscape"/);
+  });
+
+  it('exports portrait class sheets when chosen', async () => {
+    const { user } = show();
+    await user.click(group('Print layout').getByRole('radio', { name: 'A4 portrait' }));
+    await user.click(screen.getByRole('button', { name: 'Download' }));
+    const xml = await downloadedXml('xl/worksheets/sheet1.xml');
+    expect(xml).toMatch(/<pageSetup [^>]*orientation="portrait"/);
+    expect(xml).toMatch(/<oddFooter>&amp;LExported \d/);
+  });
+
+  it('keeps colours by default and drops them when plain is chosen', async () => {
+    const { user } = show();
+    expect(group('Colours').getByRole('radio', { name: 'Colour' })).toBeChecked();
+    await user.click(group('Colours').getByRole('radio', { name: 'Plain' }));
+    await user.click(screen.getByRole('button', { name: 'Download' }));
+    expect(await downloadedXml('xl/styles.xml')).not.toContain('patternType="solid"');
+  });
+
+  it('lays a primary teacher on their own grade times', async () => {
+    const { user } = show();
+    await user.click(screen.getByRole('radio', { name: /Some teachers/ }));
+    await user.click(screen.getByRole('combobox', { name: 'Teachers' }));
+    await user.click(screen.getByRole('option', { name: /Wickramasinghe/ }));
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Download' }));
+    expect((await downloaded()).sheets[0]!.rows.flat()).toContain('Interval · 10:20 – 10:40');
+  });
+
   it('exports every class by default', async () => {
     const { user, onClose } = show();
     expect(screen.getByText('5 classes, one sheet each')).toBeInTheDocument();

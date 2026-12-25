@@ -6,7 +6,7 @@ import { createI18n } from '@sathiya/i18n';
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it, vi } from 'vitest';
 import { readImportFile } from '../import/readFile';
-import { exportFileName, sheetText, timetableXlsx, zonalText as zonalTextFor } from './exportXlsx';
+import { exportedText, exportFileName, sheetText, timetableXlsx, zonalText as zonalTextFor } from './exportXlsx';
 
 const year = { id: 'y-2026', label: '2026', status: 'draft' as const };
 const snaps = buildSnapshots(ctx, entries, year);
@@ -62,8 +62,8 @@ const zonalText: ZonalText = {
   classTeacher: 'Class teacher',
 };
 
-async function unzip(sheets: TimetableSheet[]): Promise<Record<string, string>> {
-  const files = unzipSync(new Uint8Array(await (await timetableXlsx(sheets)).arrayBuffer()));
+async function unzip(sheets: TimetableSheet[], look?: Parameters<typeof timetableXlsx>[1]): Promise<Record<string, string>> {
+  const files = unzipSync(new Uint8Array(await (await timetableXlsx(sheets, look)).arrayBuffer()));
   return Object.fromEntries(Object.entries(files).map(([name, bytes]) => [name, strFromU8(bytes)]));
 }
 
@@ -102,7 +102,7 @@ describe('zonal workbook', () => {
     const week = files['xl/worksheets/sheet2.xml']!;
     expect(list).toMatch(/<pageSetup [^>]*orientation="portrait"/);
     expect(week).toMatch(/<pageSetup [^>]*orientation="landscape"/);
-    expect(list).toContain('<col min="2" max="2" width="36" customWidth="1"/>');
+    expect(Number(/<col min="2" max="2" width="([\d.]+)"/.exec(list)![1])).toBeCloseTo(61.4, 1);
     expect(week).toContain('<col min="2" max="2" width="8" customWidth="1"/>');
     expect(week).toContain('<pane ySplit="4" xSplit="2" topLeftCell="C5" activePane="bottomRight" state="frozen"/>');
     expect(list).toContain('<pane ySplit="4" xSplit="0" topLeftCell="A5" activePane="bottomRight" state="frozen"/>');
@@ -125,6 +125,65 @@ describe('zonal workbook', () => {
     expect(files['xl/worksheets/sheet1.xml']).toContain('<col min="1" max="1" width="14" customWidth="1"/>');
     expect(files['xl/worksheets/sheet1.xml']).not.toContain('<pane');
     expect(files['xl/worksheets/sheet1.xml']).not.toContain('fitToPage');
+  });
+});
+
+describe('printed pages', () => {
+  const i18n = createI18n('en');
+  const classes = (orientation: 'portrait' | 'landscape') =>
+    timetableSheets(chooseSnapshots(snaps, { kind: 'grades', grades: [6] }), { lang: 'en', text: sheetText(i18n, 'en'), subjects: ctx.subjects, teachers: ctx.teachers, entries, orientation });
+  const first = 'xl/worksheets/sheet1.xml';
+  const week = 'xl/worksheets/sheet2.xml';
+
+  it('prints class sheets on A4 with the list on its own page and narrow margins', async () => {
+    const xml = (await unzip(classes('portrait')))[week]!;
+    expect(xml).toMatch(/<pageSetup [^>]*paperSize="9"[^>]*orientation="portrait"|<pageSetup [^>]*orientation="portrait"[^>]*paperSize="9"/);
+    expect(xml).toContain('<rowBreaks count="1" manualBreakCount="1"><brk id="17" max="16383" man="1"/></rowBreaks>');
+    expect(xml.match(/<pageMargins /g)).toHaveLength(1);
+    expect(xml).toMatch(/<pageMargins [^>]*left="0.4"/);
+    expect(xml).not.toContain('<pane');
+    expect((await unzip(classes('landscape')))[week]).toMatch(/<pageSetup [^>]*orientation="landscape"/);
+  });
+
+  it('sets a height on empty rows, so the page adds up', async () => {
+    expect((await unzip(classes('landscape')))[week]).toMatch(/<row r="4" ht="6" customHeight="1"/);
+  });
+
+  it('puts the export time and page number in the footer of every sheet', async () => {
+    const files = await unzip([...classes('landscape'), ...zonalSheets({ ctx, entries, snaps }, { lang: 'en', text: zonalText })], { footer: 'Exported 25 Dec & on' });
+    const sheets = Object.entries(files).filter(([name]) => /worksheets\/sheet\d+\.xml$/.test(name));
+    expect(sheets.length).toBeGreaterThan(4);
+    for (const [name, xml] of sheets) {
+      expect(xml, name).toContain('<headerFooter><oddFooter>&amp;LExported 25 Dec &amp;&amp; on&amp;R&amp;P / &amp;N</oddFooter></headerFooter>');
+      expect(xml.indexOf('<headerFooter')).toBeGreaterThan(xml.indexOf('<pageSetup'));
+      if (xml.includes('<rowBreaks')) expect(xml.indexOf('<headerFooter')).toBeLessThan(xml.indexOf('<rowBreaks'));
+    }
+  });
+
+  it('turns day names on their side in portrait', async () => {
+    const styles = async (orientation: 'portrait' | 'landscape') => (await unzip(zonalSheets({ ctx, entries, snaps }, { lang: 'en', text: zonalText, orientation })))['xl/styles.xml'];
+    expect(await styles('portrait')).toContain('textRotation="90"');
+    expect(await styles('landscape')).not.toContain('textRotation');
+  });
+
+  it('writes no fill and only black text when plain', async () => {
+    const colours = (xml: string) => [...new Set([...xml.matchAll(/<fgColor rgb="([^"]+)"|<color rgb="([^"]+)"/g)].map((m) => m[1] ?? m[2]))];
+    const coloured = (await unzip(classes('landscape')))['xl/styles.xml']!;
+    expect(coloured).toMatch(/patternType="solid"/);
+    const plain = (await unzip(classes('landscape'), { plain: true }))['xl/styles.xml']!;
+    expect(plain).not.toMatch(/patternType="solid"/);
+    expect(plain).toContain('<b/>');
+    const borders = plain.slice(plain.indexOf('<borders'), plain.indexOf('</borders>'));
+    expect(borders).toContain('style="thin"');
+    expect(borders).not.toContain('rgb=');
+    expect(colours(plain.slice(plain.indexOf('<fonts'), plain.indexOf('</fonts>')))).toEqual([]);
+    expect((await unzip(classes('landscape'), { plain: true }))[first]).toContain('customHeight');
+  });
+
+  it('writes the export time in both languages', () => {
+    const at = new Date(2026, 11, 25, 9, 38);
+    expect(exportedText(createI18n('si'), 'en', at)).toBe('Exported 25 December 2026, 09:38');
+    expect(exportedText(createI18n('en'), 'si', at)).toBe(`අපනයනය කළ දිනය 25 ${createI18n('si').t('common:months.11')} 2026, 09:38`);
   });
 });
 

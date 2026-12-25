@@ -24,14 +24,18 @@ export interface SheetCell {
   rowSpan?: number;
 }
 
+export type Orientation = 'portrait' | 'landscape';
+
 export interface SheetPrint {
   titleRows: number;
   titleCols: number;
-  orientation: 'portrait' | 'landscape';
+  orientation: Orientation;
   /** Splits the sheet into printed pages of this many days. */
-  daysPerPage?: 1 | 2;
+  daysPerPage?: 1 | 2 | 3;
   /** Columns after the title columns, in groups that each start on a new page. */
   columnGroups?: number[];
+  /** Rows, counted from 0, that each start a new page, in a sheet where every page is fitted to the paper. */
+  pageStarts?: number[];
 }
 
 export interface TimetableSheet {
@@ -61,6 +65,7 @@ export interface SheetOptions {
   subjects: readonly Subject[];
   teachers: readonly Teacher[];
   entries: readonly Entry[];
+  orientation?: Orientation;
 }
 
 const DAYS: DayIndex[] = [0, 1, 2, 3, 4];
@@ -165,7 +170,10 @@ function grid(snap: Snap, opts: SheetOptions): (SheetCell | null)[][] {
 
 const spanning = (text: string, kind: SheetCellKind): (SheetCell | null)[] => [{ text, kind, span: SHEET_COLUMNS }, ...DAYS.map(() => null)];
 
-function sheetRows(snap: Snap, opts: SheetOptions): (SheetCell | null)[][] {
+const TITLE_ROWS = 3;
+const LIST_GAP = 3;
+
+function snapshotSheet(snap: Snap, opts: SheetOptions): Omit<TimetableSheet, 'name'> {
   const { lang, text } = opts;
   const s = snap.snapshot;
   const title =
@@ -174,27 +182,37 @@ function sheetRows(snap: Snap, opts: SheetOptions): (SheetCell | null)[][] {
       : text.teacherTitle((lang === 'si' && snap.snapshot.nameSi) || snap.snapshot.name, snap.snapshot.staffId);
   const classTeacher = snap.kind === 'class' ? (lang === 'si' && snap.snapshot.classTeacherSi) || snap.snapshot.classTeacher : undefined;
   const subtitle = [text.subtitle(s.yearLabel), classTeacher ? text.classTeacher(classTeacher) : ''].filter(Boolean).join(' · ');
-  return [
+  const rows: (SheetCell | null)[][] = [
     spanning(pickName(s.schoolName, lang), 'school'),
     spanning(title, 'title'),
     spanning(subtitle, 'subtitle'),
     [],
     [{ text: text.period, kind: 'head' }, ...DAYS.map((d): SheetCell => ({ text: text.days[d], kind: 'head' }))],
     ...grid(snap, opts),
-    ...(snap.kind === 'class' ? subjectList(snap.snapshot.classId, opts) : []),
   ];
+  const list = snap.kind === 'class' ? subjectList(snap.snapshot, opts) : [];
+  const gap = list.length ? Array.from({ length: LIST_GAP }, () => []) : [];
+  return {
+    rows: [...rows, ...gap, ...list],
+    print: { titleRows: TITLE_ROWS, titleCols: 0, orientation: opts.orientation ?? 'landscape', pageStarts: list.length ? [rows.length + LIST_GAP] : [] },
+  };
 }
 
 const LIST_SPAN = SHEET_COLUMNS / 2;
 
-function subjectList(classId: string, opts: SheetOptions): (SheetCell | null)[][] {
+function subjectList(cls: ClassSnapshot, opts: SheetOptions): (SheetCell | null)[][] {
   const { lang, text } = opts;
   const order = new Map(opts.subjects.map((s, i) => [s.id, i]));
   const subjects = new Map(opts.subjects.map((s) => [s.id, s]));
   const teachers = new Map(opts.teachers.map((t) => [t.id, t]));
-  const pairs = new Map<string, { subjectId: string; subject: string; teacher: string }>();
+  const groupNames = new Map(cls.cells.flatMap((c) => (c.isGroup && c.entryId !== undefined ? [[c.entryId, (lang === 'si' && c.titleSi) || c.title]] : [])));
+  type Pair = { subjectId: string; subject: string; teacher: string };
+  const sections = new Map<string, Map<string, Pair>>();
   for (const e of opts.entries) {
-    if (!e.classIds.includes(classId)) continue;
+    if (!e.classIds.includes(cls.classId)) continue;
+    const section = e.groupKey === undefined ? '' : (groupNames.get(e.id) ?? e.groupKey);
+    const pairs = sections.get(section) ?? new Map<string, Pair>();
+    if (e.lessons.length) sections.set(section, pairs);
     for (const l of e.lessons) {
       const subject = subjects.get(l.subjectId);
       const teacher = l.teacherId === null ? undefined : teachers.get(l.teacherId);
@@ -202,17 +220,20 @@ function subjectList(classId: string, opts: SheetOptions): (SheetCell | null)[][
       pairs.set(`${l.subjectId}|${row.teacher}`, row);
     }
   }
-  const rows = [...pairs.values()].sort(
-    (a, b) => (order.get(a.subjectId) ?? Infinity) - (order.get(b.subjectId) ?? Infinity) || a.subject.localeCompare(b.subject) || a.teacher.localeCompare(b.teacher),
-  );
-  if (!rows.length) return [];
+  if (!sections.size) return [];
+  const sorted = (pairs: Map<string, Pair>) =>
+    [...pairs.values()].sort((a, b) => (order.get(a.subjectId) ?? Infinity) - (order.get(b.subjectId) ?? Infinity) || a.subject.localeCompare(b.subject) || a.teacher.localeCompare(b.teacher));
   const pair = (left: string, right: string, kind: SheetCellKind): (SheetCell | null)[] => [
     { text: left, kind, span: LIST_SPAN },
     ...Array<null>(LIST_SPAN - 1).fill(null),
     { text: right, kind, span: LIST_SPAN },
     ...Array<null>(LIST_SPAN - 1).fill(null),
   ];
-  return [[], [], [], pair(text.subject, text.teacher, 'head'), ...rows.map((r) => pair(r.subject, r.teacher, 'lesson'))];
+  const names = [...sections.keys()].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  return [
+    pair(text.subject, text.teacher, 'head'),
+    ...names.flatMap((name) => [...(name ? [spanning(name, 'band')] : []), ...sorted(sections.get(name)!).map((r) => pair(r.subject, r.teacher, 'lesson'))]),
+  ];
 }
 
 const NAME_MAX = 31;
@@ -255,5 +276,5 @@ export function timetableSheets(chosen: { classes: ClassSnapshot[]; teachers: Te
       s.kind === 'class' ? { base: s.snapshot.className } : { base: (opts.lang === 'si' && s.snapshot.nameSi) || s.snapshot.name, suffix: s.snapshot.staffId },
     ),
   );
-  return snaps.map((s, i) => ({ name: names[i]!, rows: sheetRows(s, opts) }));
+  return snaps.map((s, i) => ({ name: names[i]!, ...snapshotSheet(s, opts) }));
 }

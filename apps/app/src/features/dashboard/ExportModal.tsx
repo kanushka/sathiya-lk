@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { buildSnapshots, chooseSnapshots, codeClashes, teacherCode, teacherDisplayName, timetableSheets, zonalSheets, type Entry, type ExportChoice, type Lang, type SchoolContext, type Year } from '@sathiya/core';
+import { buildSnapshots, chooseSnapshots, codeClashes, teacherCode, teacherDisplayName, timetableSheets, zonalSheets, type Entry, type ExportChoice, type Lang, type Orientation, type SchoolContext, type Year } from '@sathiya/core';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '../../ui/Alert';
@@ -10,10 +10,11 @@ import { LinkButton } from '../../ui/LinkButton';
 import { Modal } from '../../ui/Modal';
 import { MultiSelect } from '../../ui/MultiSelect';
 import { RadioGroup } from '../../ui/RadioGroup';
+import { SegmentedControl } from '../../ui/SegmentedControl';
 import { useToast } from '../../ui/Toast';
 import { downloadBlob } from '../import/template';
 import { useAdminBase } from '../timetable/paths';
-import { exportFileName, sheetText, timetableXlsx, zonalText } from './exportXlsx';
+import { exportedText, exportFileName, sheetText, timetableXlsx, zonalText } from './exportXlsx';
 
 type Kind = ExportChoice['kind'];
 
@@ -32,6 +33,9 @@ export function ExportModal({ ctx, entries, year, onClose }: ExportModalProps) {
   const [kind, setKind] = useState<Kind>('classes');
   const [grades, setGrades] = useState<string[]>([]);
   const [teacherIds, setTeacherIds] = useState<string[]>([]);
+  const [sheetLang, setSheetLang] = useState<Lang>(lang);
+  const [chosenLayout, setChosenLayout] = useState<Orientation | null>(null);
+  const [look, setLook] = useState<'colour' | 'plain'>('colour');
   const [saving, setSaving] = useState(false);
   const open = useRef(true);
   useEffect(() => {
@@ -41,13 +45,14 @@ export function ExportModal({ ctx, entries, year, onClose }: ExportModalProps) {
     };
   }, []);
 
-  const snaps = useMemo(() => buildSnapshots(ctx, entries, year), [ctx, entries, year]);
+  const snaps = useMemo(() => buildSnapshots(ctx, entries, year, { primaryTimes: kind !== 'zonal' }), [ctx, entries, year, kind]);
+  const orientation = chosenLayout ?? (kind === 'zonal' ? 'portrait' : 'landscape');
   const choice: ExportChoice =
     kind === 'grades' ? { kind, grades: grades.map(Number) } : kind === 'someTeachers' ? { kind, teacherIds } : { kind };
   const chosen = chooseSnapshots(snaps, choice);
   const zonal = useMemo(
-    () => (kind === 'zonal' ? zonalSheets({ ctx, entries, snaps }, { lang, text: zonalText(i18n, lang) }) : []),
-    [kind, ctx, entries, snaps, lang, i18n],
+    () => (kind === 'zonal' ? zonalSheets({ ctx, entries, snaps }, { lang: sheetLang, text: zonalText(i18n, sheetLang), orientation }) : []),
+    [kind, ctx, entries, snaps, sheetLang, i18n, orientation],
   );
   const count = kind === 'zonal' ? zonal.length : chosen.classes.length + chosen.teachers.length;
   const teacherName = (id: string) => {
@@ -69,8 +74,8 @@ export function ExportModal({ ctx, entries, year, onClose }: ExportModalProps) {
     if (saving || count === 0) return;
     setSaving(true);
     try {
-      const sheets = kind === 'zonal' ? zonal : timetableSheets(chosen, { lang, text: sheetText(i18n, lang), subjects: ctx.subjects, teachers: ctx.teachers, entries });
-      const blob = await timetableXlsx(sheets);
+      const sheets = kind === 'zonal' ? zonal : timetableSheets(chosen, { lang: sheetLang, text: sheetText(i18n, sheetLang), subjects: ctx.subjects, teachers: ctx.teachers, entries, orientation });
+      const blob = await timetableXlsx(sheets, { footer: exportedText(i18n, sheetLang, new Date()), plain: look === 'plain' });
       // The dashboard unmounts this dialog when the school stops being active, so a late file is dropped.
       if (!open.current) return;
       downloadBlob(blob, exportFileName(year.label, kind === 'zonal' ? 'zonal' : chosen.classes.length ? 'classes' : 'teachers'));
@@ -158,7 +163,48 @@ export function ExportModal({ ctx, entries, year, onClose }: ExportModalProps) {
             getRemoveLabel={(o) => t('export.remove', { name: o.label })}
           />,
         )}
+      <div className="mt-5 flex flex-col gap-3 border-t border-line-soft pt-4">
+        <Setting label={t('export.language')}>
+          <SegmentedControl<Lang>
+            aria-label={t('export.language')}
+            value={sheetLang}
+            onChange={setSheetLang}
+            options={(['si', 'en'] as const).map((l) => ({ value: l, label: <span lang={l}>{t(`languages.${l}`, { ns: 'common' })}</span> }))}
+          />
+        </Setting>
+        <Setting label={t('export.layout')}>
+          <SegmentedControl<Orientation>
+            aria-label={t('export.layout')}
+            value={orientation}
+            onChange={setChosenLayout}
+            options={[
+              { value: 'portrait', label: t('export.portrait') },
+              { value: 'landscape', label: t('export.landscape') },
+            ]}
+          />
+        </Setting>
+        <Setting label={t('export.colours')}>
+          <SegmentedControl
+            aria-label={t('export.colours')}
+            value={look}
+            onChange={setLook}
+            options={[
+              { value: 'colour', label: t('export.colour') },
+              { value: 'plain', label: t('export.plain') },
+            ]}
+          />
+        </Setting>
+      </div>
     </Modal>
+  );
+}
+
+function Setting({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+      <span className="text-[13px] font-semibold text-ink-soft">{label}</span>
+      {children}
+    </div>
   );
 }
 
