@@ -165,6 +165,19 @@ describe('primary teachers on their own grade\'s times', () => {
     expect(w.cells).toHaveLength(3);
   });
 
+  it('counts a combined lesson once, on the times it runs', () => {
+    const base = ctx.classes.find((c) => c.id === C.c1a)!;
+    const others = ['c-1b', 'c-1c', 'c-1d'].map((id) => ({ ...base, id, name: id, templateId: 'tpl-default' }));
+    const combined = { ...lesson('a', 0, 1, 'c-1b'), classIds: others.map((c) => c.id) };
+    const w = wickrama([combined, lesson('b', 0, 2, C.c1a), lesson('c', 1, 2, C.c1a)], { ...ctx, classes: [...ctx.classes, ...others] });
+    expect(w.rows[0].find((r) => r.type === 'interval')).toMatchObject({ start: '10:20' });
+  });
+
+  it('keeps the school default when a combined lesson includes grade 6 or above', () => {
+    const w = wickrama([{ ...lesson('a', 0, 5, C.c1a), classIds: [C.c1a, C.c6a] }]);
+    expect(w.rows[0].find((r) => r.type === 'interval')).toMatchObject({ start: '10:30' });
+  });
+
   it('is off unless asked for, so published timetables stay the same', () => {
     const w = buildSnapshots(ctx, [lesson('a', 0, 5, C.c1a)], year).teachers.find((t) => t.teacherId === T.wickramasinghe)!;
     expect(w.rows[0].find((r) => r.type === 'interval')).toMatchObject({ start: '10:30' });

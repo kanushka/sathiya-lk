@@ -82,12 +82,11 @@ const styles: Record<SheetCellKind, object> = {
   band: { ...grid, fontWeight: 'bold', textColor: BAND_INK, backgroundColor: BAND },
 };
 
-const PLAIN_LINE = '#808080';
 const OWN_SIZE: SheetCellKind[] = ['school', 'title', 'subtitle'];
 
 function plainStyle(style: object): object {
-  const { textColor: _text, backgroundColor: _fill, ...rest } = style as { textColor?: string; backgroundColor?: string; borderColor?: string };
-  return rest.borderColor ? { ...rest, borderColor: PLAIN_LINE } : rest;
+  const { textColor: _text, backgroundColor: _fill, borderColor: _line, ...rest } = style as { textColor?: string; backgroundColor?: string; borderColor?: string };
+  return rest;
 }
 
 function fontSize(kind: SheetCellKind, layout: PrintLayout | undefined, row: number): { fontSize?: number } {
@@ -121,9 +120,7 @@ function rowHeight(row: (SheetCell | null)[], widthOf: (col: number) => number):
 }
 
 export interface WorkbookLook {
-  /** Printed at the bottom left of every page, beside the page number. */
   footer?: string;
-  /** Black text on white, with no fills. */
   plain?: boolean;
 }
 

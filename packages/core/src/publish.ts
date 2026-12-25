@@ -84,13 +84,10 @@ export const sameSchoolName = (a: Bilingual, b: unknown): boolean => {
 function primaryTemplate(ctx: SchoolContext, taught: Entry[]): PeriodTemplate | undefined {
   const counts = new Map<PeriodTemplate, number>();
   for (const e of taught) {
-    for (const id of e.classIds) {
-      const cls = findClass(ctx, id);
-      const grade = cls && gradeOf(ctx, cls);
-      if (!grade || grade.number > PRIMARY_GRADE_MAX) return undefined;
-      const template = templateOf(ctx, cls);
-      if (template) counts.set(template, (counts.get(template) ?? 0) + 1);
-    }
+    const classes = e.classIds.map((id) => findClass(ctx, id));
+    if (classes.some((cls) => (cls ? gradeOf(ctx, cls)?.number ?? Infinity : Infinity) > PRIMARY_GRADE_MAX)) return undefined;
+    const template = classes[0] && templateOf(ctx, classes[0]);
+    if (template) counts.set(template, (counts.get(template) ?? 0) + 1);
   }
   return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
 }

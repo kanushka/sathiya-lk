@@ -173,6 +173,9 @@ describe('printed pages', () => {
     const plain = (await unzip(classes('landscape'), { plain: true }))['xl/styles.xml']!;
     expect(plain).not.toMatch(/patternType="solid"/);
     expect(plain).toContain('<b/>');
+    const borders = plain.slice(plain.indexOf('<borders'), plain.indexOf('</borders>'));
+    expect(borders).toContain('style="thin"');
+    expect(borders).not.toContain('rgb=');
     expect(colours(plain.slice(plain.indexOf('<fonts'), plain.indexOf('</fonts>')))).toEqual([]);
     expect((await unzip(classes('landscape'), { plain: true }))[first]).toContain('customHeight');
   });
