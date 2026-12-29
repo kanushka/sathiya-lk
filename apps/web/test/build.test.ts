@@ -73,6 +73,12 @@ describe('built site', () => {
     expect(anchors).toEqual(expect.arrayContaining(['#features', '#how', '#faq']));
   });
 
+  it.each(['index.html', 'si/index.html'])('%s shows eight feature cards, each with a scene', (p) => {
+    const cards = read(p).match(/<li class="feature"[\s\S]*?<\/li>/g) ?? [];
+    expect(cards).toHaveLength(8);
+    for (const card of cards) expect(card).toMatch(/data-fs="\d"[^>]*>\s*<div/);
+  });
+
   it.each(['index.html', 'si/index.html'])('%s links to the app register and login', (p) => {
     const hrefs = attrs(read(p), 'a', 'href').map((h) => h.replace(/&amp;/g, '&'));
     expect(hrefs).toContain(`${APP}/register`);

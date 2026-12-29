@@ -10,6 +10,11 @@ interface Props {
 const { i, lang } = Astro.props;
 const s = content(lang).features.scene;
 const six = [0, 1, 2, 3, 4, 5];
+const week = ['mint', 'kept', 'sky', 'plum', 'sand', 'sky', 'sand', 'mint', 'kept', 'plum', 'plum', 'mint', 'kept', 'sky', 'sand'];
+const moves = [
+  { tag: 'fs-leave', label: s.leave, delays: [0.5], to: s.teacher },
+  { tag: 'fs-transfer', label: s.transfer, delays: [1.2, 1.3, 1.4, 1.5], to: s.newTeacher },
+];
 const words = [
   { en: 'Maths', si: 'ගණිතය' },
   { en: 'Monday', si: 'සඳුදා' },
@@ -19,12 +24,21 @@ const other: Lang = lang === 'si' ? 'en' : 'si';
 <div class="fs" aria-hidden="true" data-fs={i}>
   {i === 0 && (
     <div class="fs-row">
+      <div>
+        <span class="fs-cap">{s.cls}</span>
+        <div class="fs-week">{week.map((c, k) => <i class={`fs-${c}`} style={`--d:${(0.2 + k * 0.1).toFixed(1)}s`} />)}</div>
+      </div>
+      <span class="fs-ok">✓</span>
+    </div>
+  )}
+  {i === 1 && (
+    <div class="fs-row">
       <div><span class="fs-cap">{s.cls}</span><div class="fs-mg">{six.map((c) => <i class:list={{ 'fs-hit': c === 4 }} />)}</div></div>
       <span class="fs-arrow">⇄</span>
       <div><span class="fs-cap">{s.teacher}</span><div class="fs-mg">{six.map((c) => <i class:list={{ 'fs-hit': c === 2 }} />)}</div></div>
     </div>
   )}
-  {i === 1 && (
+  {i === 2 && (
     <div class="fs-row">
       <span class="fs-cap">{s.period}</span>
       <div class="fs-slot">
@@ -34,7 +48,7 @@ const other: Lang = lang === 'si' ? 'en' : 'si';
       <span class="fs-ok">✓</span>
     </div>
   )}
-  {i === 2 && (
+  {i === 3 && (
     <div class="fs-col">
       <div class="fs-count">
         {s.maths} <span><span class="fs-num"><span>{[...six, 6].map((n) => <span>{n}</span>)}</span></span>/6</span>
@@ -43,7 +57,7 @@ const other: Lang = lang === 'si' ? 'en' : 'si';
       <div class="fs-segs">{six.map((c) => <span style={`--d:${0.2 + c * 0.3}s`} />)}</div>
     </div>
   )}
-  {i === 3 && (
+  {i === 4 && (
     <div class="fs-col fs-start">
       <span class="fs-cap">{s.combo}</span>
       <div class="fs-split">
@@ -52,13 +66,13 @@ const other: Lang = lang === 'si' ? 'en' : 'si';
       </div>
     </div>
   )}
-  {i === 4 && (
+  {i === 5 && (
     <div class="fs-row">
       <div class="fs-phone"><span class="fs-bars" /><span class="fs-now" /></div>
       <div class="fs-slip"><i /><i style="width:70%" /><b /></div>
     </div>
   )}
-  {i === 5 && (
+  {i === 6 && (
     <div class="fs-col fs-lang">
       {words.map((w, k) => (
         <div class:list={['fs-swap', { 'fs-teal': k === 1 }]} style={`--d:${k * 0.25}s`}>
@@ -68,17 +82,16 @@ const other: Lang = lang === 'si' ? 'en' : 'si';
       ))}
     </div>
   )}
-  {i === 6 && (
-    <div class="fs-row">
-      <div>
-        <span class="fs-cap">{s.busy} <span class="fs-tag fs-leave">{s.leave}</span></span>
-        <div class="fs-duty"><span class="fs-chip fs-lesson fs-gone">{s.missed}</span></div>
-      </div>
-      <span class="fs-arrow">→</span>
-      <div>
-        <span class="fs-cap">{s.teacher} <span class="fs-tag fs-relief">{s.relief}</span></span>
-        <div class="fs-duty"><span class="fs-chip fs-lesson fs-taken">{s.missed}</span></div>
-      </div>
+  {i === 7 && (
+    <div class="fs-moves">
+      {moves.map((m) => (
+        <>
+          <span class:list={['fs-tag', m.tag]}>{m.label}</span>
+          <span class="fs-lessons">{m.delays.map((d) => <i style={`--d:${d}s`} />)}</span>
+          <span class="fs-arrow">→</span>
+          <span class="fs-chip fs-free">{m.to}</span>
+        </>
+      ))}
     </div>
   )}
 </div>
