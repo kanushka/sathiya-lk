@@ -20,6 +20,7 @@ import {
 } from './helpers';
 
 const census = (n: string) => adminDb.doc(`censusIndex/${n}`);
+const subjectCount = async () => (await adminDb.collectionGroup('subjects').count().get()).data().count;
 const badSchool = (s: Record<string, unknown>) => ({ ...schoolReq(), school: { ...schoolReq().school, ...s } }) as RegisterSchoolInput;
 
 describe('registerSchool school type and census number', () => {
@@ -69,7 +70,9 @@ describe('registerSchool school type and census number', () => {
     const a = await signUp();
     await a.call('registerSchool', schoolReq({ type: 'government', censusNo: n }));
     const b = await signUp();
+    const before = await subjectCount();
     await expectFnError(b.call('registerSchool', schoolReq({ type: 'private', censusNo: n })), 'already-exists', 'school-registered');
+    expect(await subjectCount()).toBe(before);
     expect(await b.claims()).toEqual({});
     expect((await adminDb.doc(paths.user(b.uid)).get()).exists).toBe(false);
   });
@@ -78,6 +81,7 @@ describe('registerSchool school type and census number', () => {
     for (let round = 0; round < 3; round++) {
       const n = randomCensus();
       const [a, b] = await Promise.all([signUp(), signUp()]);
+      const before = await subjectCount();
       const results = await Promise.allSettled(
         [a, b].map((x) => x.call('registerSchool', schoolReq({ type: 'government', censusNo: n }))),
       );
@@ -91,6 +95,9 @@ describe('registerSchool school type and census number', () => {
       });
       const winner = (ok[0] as PromiseFulfilledResult<{ schoolId: string }>).value.schoolId;
       expect((await census(n).get()).data()).toEqual({ schoolId: winner });
+      const added = (await adminDb.collection(paths.subjects(winner)).get()).size;
+      expect(added).toBeGreaterThan(0);
+      expect(await subjectCount()).toBe(before + added);
       const loser = results[0]!.status === 'rejected' ? a : b;
       expect((await loser.claims()).schools).toBeUndefined();
     }

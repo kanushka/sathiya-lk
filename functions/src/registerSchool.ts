@@ -6,11 +6,14 @@ import {
   DISTRICTS,
   firstYearLabel,
   isDistrict,
+  missingDefaults,
   padCensusNo,
   paths,
   SCHOOL_TYPES,
   SIGNUP_KEYS,
   similarSchools,
+  standardList,
+  subjectsForGrades,
   titleCase,
   type MoeLang,
   type MoeSchool,
@@ -20,6 +23,7 @@ import {
   type SchoolType,
   type SignupInput,
   type SignupSource,
+  type SubjectInput,
 } from '@sathiya/core';
 import { logger } from 'firebase-functions/v2';
 import { onCall } from 'firebase-functions/v2/https';
@@ -108,6 +112,18 @@ function signupSource(v: unknown, at: number): SignupSource | undefined {
   return Object.keys(out).length ? { ...out, at } : undefined;
 }
 
+// Bad entries are skipped: a mistake in the platform list must not block registration.
+async function platformSubjects(): Promise<SubjectInput[] | undefined> {
+  const list: unknown = (await db.doc(paths.platform.defaultSubjects).get()).get('subjects');
+  if (!Array.isArray(list)) return undefined;
+  const text = (v: unknown): v is string => typeof v === 'string' && !!v.trim();
+  return list.flatMap((item: unknown) => {
+    const { nameEn, nameSi, short, color } = (item ?? {}) as Record<string, unknown>;
+    if (!text(nameEn) || !text(short) || !text(color)) return [];
+    return [{ nameEn, ...(text(nameSi) ? { nameSi } : {}), short, color }];
+  });
+}
+
 async function assertCurrentTerms(accepted: unknown): Promise<void> {
   if (typeof accepted !== 'string' || !accepted.trim()) return;
   const configured = (await db.doc(paths.platform.config).get()).get('currentTermsVersion');
@@ -181,6 +197,7 @@ export const registerSchool = onCall(callOpts, async (req): Promise<RegisterScho
   const schoolRef = db.doc(paths.school('_')).parent.doc();
   const sid = schoolRef.id;
   const templates = starterTemplates(grades);
+  const subjects = missingDefaults([], subjectsForGrades(standardList(await platformSubjects()), grades));
 
   const yearRef = db.collection(paths.years(sid)).doc();
 
@@ -215,11 +232,12 @@ export const registerSchool = onCall(callOpts, async (req): Promise<RegisterScho
       if (status === 'active') tx.create(db.doc(paths.directory(sid)), directoryFields({ nameEn, nameSi, district, city, type, status }));
       tx.create(db.doc(`${paths.members(sid)}/${uid}`), { uid, role: 'admin', email: token.email?.toLowerCase(), name: adminName });
       for (const t of templates) tx.create(db.collection(paths.templates(sid)).doc(), t);
+      for (const s of subjects) tx.create(db.collection(paths.subjects(sid)).doc(), s);
       tx.create(yearRef, { label: firstYearLabel(new Date(now)), status: 'draft' });
       if (censusRef) tx.create(censusRef, { schoolId: sid });
     });
   } catch (e) {
-    // A lost race on the census reservation surfaces as ALREADY_EXISTS from commit (school/member/template ids are fresh).
+    // A lost race on the census reservation surfaces as ALREADY_EXISTS from commit (school/member/template/subject ids are fresh).
     if ((e as { code?: unknown }).code === 6 && censusRef) censusTaken();
     throw e;
   }

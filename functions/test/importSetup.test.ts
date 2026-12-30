@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { importFingerprint, paths, subjectsFingerprint, type ImportRow, type Subject, type SubjectColumn, type TeacherColumn } from '@sathiya/core';
+import { importFingerprint, paths, subjectsFingerprint, type ImportRow, type SubjectColumn, type TeacherColumn } from '@sathiya/core';
 import { describe, expect, it } from 'vitest';
 import { adminDb, adminWithSchool, expectFnError, signUp, teacherInput } from './helpers';
 
@@ -8,9 +8,15 @@ const sub = (row: number, cells: Partial<Record<SubjectColumn, string>>): Import
 const tch = (row: number, cells: Partial<Record<TeacherColumn, string>>): ImportRow<TeacherColumn> => ({ row, cells });
 const NONE = subjectsFingerprint([]);
 
+async function schoolWithoutSubjects() {
+  const school = await adminWithSchool();
+  await adminDb.recursiveDelete(adminDb.collection(paths.subjects(school.sid)));
+  return school;
+}
+
 describe('importSetup', () => {
   it('imports subjects and teachers with resolved subject ids', async () => {
-    const { admin, sid } = await adminWithSchool();
+    const { admin, sid } = await schoolWithoutSubjects();
     const res = await admin.call('importSetup', {
       schoolId: sid,
       subjectsVersion: NONE,
@@ -42,27 +48,26 @@ describe('importSetup', () => {
   });
 
   it('skips subjects the school already has and leaves them unchanged', async () => {
-    const { admin, sid } = await adminWithSchool();
+    const { admin, sid } = await schoolWithoutSubjects();
     const art = { nameEn: 'Art', nameSi: 'චිත්‍ර', short: 'Art', color: '#000000' };
-    const others = (await adminDb.collection(paths.subjects(sid)).get()).docs.map((d) => ({ id: d.id, ...d.data() }) as Subject);
     const ref = adminDb.doc(`${paths.subjects(sid)}/s-art`);
     await ref.set(art);
     const res = await admin.call('importSetup', {
       schoolId: sid,
-      subjectsVersion: subjectsFingerprint([...others, { id: 's-art', ...art }]),
+      subjectsVersion: subjectsFingerprint([{ id: 's-art', ...art }]),
       subjects: [sub(2, { nameEn: 'art', nameSi: 'කලාව', short: 'Drw' })],
       teachers: [tch(2, { name: 'A', grades: '6', subjects: 'Drw' })],
     });
     expect(res.subjectIds).toEqual([]);
     expect(res.teachers).toHaveLength(1);
     expect((await ref.get()).data()).toEqual(art);
-    expect((await adminDb.collection(paths.subjects(sid)).get()).size).toBe(others.length + 1);
+    expect((await adminDb.collection(paths.subjects(sid)).get()).size).toBe(1);
     const teacher = (await adminDb.doc(`${paths.teachers(sid)}/${res.teachers[0]!.teacherId}`).get()).data()!;
     expect(teacher.subjectIds).toEqual(['s-art']);
   });
 
   it('continues auto staff IDs after existing teachers', async () => {
-    const { admin, sid } = await adminWithSchool();
+    const { admin, sid } = await schoolWithoutSubjects();
     await admin.call('createTeacher', { schoolId: sid, teacher: teacherInput('SCC007') });
     const res = await admin.call('importSetup', {
       schoolId: sid,
@@ -74,7 +79,7 @@ describe('importSetup', () => {
   });
 
   it('imports Sinhala-only subjects and teachers and returns both names for slips', async () => {
-    const { admin, sid } = await adminWithSchool();
+    const { admin, sid } = await schoolWithoutSubjects();
     const res = await admin.call('importSetup', {
       schoolId: sid,
       subjectsVersion: NONE,
@@ -89,7 +94,7 @@ describe('importSetup', () => {
   });
 
   it('rejects an import with errors and writes nothing', async () => {
-    const { admin, sid } = await adminWithSchool();
+    const { admin, sid } = await schoolWithoutSubjects();
     const err = await admin
       .call('importSetup', {
         schoolId: sid,
@@ -109,7 +114,7 @@ describe('importSetup', () => {
   });
 
   it('stores an explicit code and leaves a blank one unset', async () => {
-    const { admin, sid } = await adminWithSchool();
+    const { admin, sid } = await schoolWithoutSubjects();
     const res = await admin.call('importSetup', {
       schoolId: sid,
       subjectsVersion: NONE,
@@ -122,7 +127,7 @@ describe('importSetup', () => {
   });
 
   it('rejects a code that matches an existing teacher\'s derived code', async () => {
-    const { admin, sid } = await adminWithSchool();
+    const { admin, sid } = await schoolWithoutSubjects();
     await admin.call('createTeacher', { schoolId: sid, teacher: teacherInput('SCC001') });
     const err = await admin
       .call('importSetup', { schoolId: sid, subjectsVersion: NONE, subjects: [], teachers: [tch(2, { name: 'Other', code: 'kp', grades: '6' })] })
@@ -134,7 +139,7 @@ describe('importSetup', () => {
   });
 
   it('re-checks staff IDs against fresh server state', async () => {
-    const { admin, sid } = await adminWithSchool();
+    const { admin, sid } = await schoolWithoutSubjects();
     await admin.call('createTeacher', { schoolId: sid, teacher: teacherInput('SCC040') });
     const err = await admin
       .call('importSetup', { schoolId: sid, subjectsVersion: NONE, subjects: [], teachers: [tch(2, { staffId: 'SCC040', name: 'Dup', grades: '6', subjects: 's-maths' })] })
@@ -146,7 +151,7 @@ describe('importSetup', () => {
   });
 
   it('refuses when subjects changed since the client checked the file', async () => {
-    const { admin, sid } = await adminWithSchool();
+    const { admin, sid } = await schoolWithoutSubjects();
     const art = { id: 's-new', nameEn: 'Art', short: 'Art' };
     await adminDb.doc(`${paths.subjects(sid)}/s-new`).set({ nameEn: 'Art', short: 'Art', color: '#000000' });
     const body = { schoolId: sid, subjects: [], teachers: [tch(2, { name: 'A', grades: '6', subjects: 'Art' })] };
@@ -165,7 +170,7 @@ describe('importSetup', () => {
   });
 
   it('refuses when a subject was renamed since the client checked the file', async () => {
-    const { admin, sid } = await adminWithSchool();
+    const { admin, sid } = await schoolWithoutSubjects();
     const ref = adminDb.doc(`${paths.subjects(sid)}/s-art`);
     await ref.set({ nameEn: 'Art', short: 'Art', color: '#000000' });
     const subjectsVersion = subjectsFingerprint([{ id: 's-art', nameEn: 'Art', short: 'Art' }]);
@@ -181,7 +186,7 @@ describe('importSetup', () => {
   });
 
   it('refuses the same file again within 24 hours', async () => {
-    const { admin, sid } = await adminWithSchool();
+    const { admin, sid } = await schoolWithoutSubjects();
     const body = { schoolId: sid, subjectsVersion: NONE, subjects: [], teachers: [tch(2, { name: 'A', grades: '6', isPrimary: 'yes' }), tch(3, { name: 'B', grades: '6', isPrimary: 'yes' })] };
     expect((await admin.call('importSetup', body)).teachers).toHaveLength(2);
     const err = await admin.call('importSetup', body).then(
@@ -198,7 +203,7 @@ describe('importSetup', () => {
   });
 
   it('imports the same file again once the marker is over 24 hours old', async () => {
-    const { admin, sid } = await adminWithSchool();
+    const { admin, sid } = await schoolWithoutSubjects();
     const body = { schoolId: sid, subjectsVersion: NONE, subjects: [], teachers: [tch(2, { name: 'A', grades: '6', isPrimary: 'yes' })] };
     const marker = adminDb.doc(`${paths.imports(sid)}/${importFingerprint(body)}`);
     const old = Date.now() - 25 * 60 * 60 * 1000;
@@ -208,7 +213,7 @@ describe('importSetup', () => {
   });
 
   it('refuses non-admins, oversized and empty imports, unknown columns', async () => {
-    const { admin, sid } = await adminWithSchool();
+    const { admin, sid } = await schoolWithoutSubjects();
     const stranger = await signUp();
     await expectFnError(stranger.call('importSetup', { schoolId: sid, subjectsVersion: NONE, subjects: [sub(2, { nameEn: 'X' })], teachers: [] }), 'permission-denied', 'not-allowed');
     const many = Array.from({ length: 201 }, (_, i) => sub(i + 2, { nameEn: `S${i}` }));
@@ -219,7 +224,7 @@ describe('importSetup', () => {
   });
 
   it('rejects malformed request shapes', async () => {
-    const { admin, sid } = await adminWithSchool();
+    const { admin, sid } = await schoolWithoutSubjects();
     const bad = (body: Record<string, unknown>) => expectFnError(admin.call('importSetup', { schoolId: sid, subjectsVersion: NONE, ...body } as never), 'invalid-argument', 'invalid');
     await bad({ subjects: [{ row: 2, cells: { nameEn: 5 } }], teachers: [] });
     await bad({ subjects: [{ row: 2, cells: { nameEn: 'x'.repeat(501) } }], teachers: [] });
