@@ -48,6 +48,11 @@ describe('missingDefaults aliases', () => {
     );
     expect(added.map((s) => s.nameEn)).toEqual(['Science']);
   });
+  it('does not take a name with the same initials as a default for that default', () => {
+    const added = missingDefaults([{ nameEn: 'Music Theory', short: 'MTh' }], STANDARD_SUBJECTS);
+    expect(added).toHaveLength(STANDARD_SUBJECTS.length);
+    expect(added.map((s) => s.nameEn)).toContain('Mother Tongue');
+  });
   it('never leaves a colliding entry with an empty short name', () => {
     const added = missingDefaults([{ nameEn: 'Other', short: 'X' }], [{ nameEn: 'වෙනත්', short: 'x', color: '#E9E9E9' }]);
     expect(added).toEqual([{ nameEn: 'වෙනත්', short: 'වෙනත්', color: '#E9E9E9' }]);

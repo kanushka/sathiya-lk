@@ -10,7 +10,8 @@ const interval = (start: string, end: string): TemplateRow => ({ type: 'interval
 const activity = (start: string, end: string, nameEn: string, nameSi: string): TemplateRow => ({ type: 'activity', start, end, nameEn, nameSi });
 
 const assembly = (end: string) => activity('07:30', end, 'Morning assembly', 'උදෑසන රැස්වීම');
-const fitness = (start: string, end: string) => activity(start, end, 'Physical fitness', 'ශරීර සුවතා');
+const FITNESS = 'Physical fitness';
+const fitness = (start: string, end: string) => activity(start, end, FITNESS, 'ශරීර සුවතා');
 const meal = (start: string, end: string) => activity(start, end, 'Meal time', 'ආහාර ගැනීම');
 const attendance = (start: string, end: string) => activity(start, end, 'Attendance', 'පැමිණීම ලකුණු කිරීම');
 
@@ -99,11 +100,13 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
   },
 ];
 
-export function starterTemplates(schoolGrades: number[]): Omit<PeriodTemplate, 'id'>[] {
+// The circular's primary day only adds up when fitness time counts as Health & Physical Education, so that subject is linked to it.
+export function starterTemplates(schoolGrades: number[], fitnessSubjectId?: string): Omit<PeriodTemplate, 'id'>[] {
   const taught = STARTER_TEMPLATES.filter((t) => t.grades.some((g) => schoolGrades.includes(g)));
   // Teacher views and pins use the default template as their grid, so a primary school takes its longest day.
   const fallback = taught.find((t) => t.name === SECONDARY) ?? taught.at(-1);
-  return taught.map((t) => ({ ...t, isDefault: t === fallback }));
+  const link = (r: TemplateRow): TemplateRow => (fitnessSubjectId && r.nameEn === FITNESS ? { ...r, subjectId: fitnessSubjectId } : r);
+  return taught.map((t) => ({ ...t, rows: t.rows.map(link), isDefault: t === fallback }));
 }
 
 export function templateForNewClass(grade: Grade, classes: SchoolClass[], templates: PeriodTemplate[]): PeriodTemplate | undefined {

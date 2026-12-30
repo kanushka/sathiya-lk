@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 import { STANDARD_SUBJECTS } from './standardSubjects';
-import { shortTaken, suggestSubjectShort } from './subjectShort';
+import { knownSubjectShort, shortTaken, suggestSubjectShort } from './subjectShort';
 import type { Subject } from './types';
 
 export type SubjectInput = Omit<Subject, 'id'>;
@@ -24,7 +24,7 @@ export function missingDefaults(
   defaults: readonly SubjectInput[],
 ): SubjectInput[] {
   const seen = new Set(existing.flatMap((s) => [key(s.nameEn), key(s.nameSi ?? '')]).filter(Boolean));
-  const aliases = new Set(existing.map((s) => key(suggestSubjectShort(s.nameEn, []))).filter(Boolean));
+  const aliases = new Set(existing.flatMap((s) => [key(knownSubjectShort(s.nameEn) ?? ''), key(s.nameEn)]).filter(Boolean));
   const shorts = existing.flatMap((s) => ('short' in s ? [s.short] : []));
   const out: SubjectInput[] = [];
   for (const d of defaults) {

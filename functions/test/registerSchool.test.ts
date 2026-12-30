@@ -91,6 +91,15 @@ describe('registerSchool', () => {
     expect(subjects).toContainEqual({ nameEn: 'Mother Tongue', nameSi: 'මව්බස', short: 'MT', color: '#F2E2E7' });
   });
 
+  it('counts the primary fitness time as Health & Physical Education', async () => {
+    const c = await signUp();
+    const { schoolId } = await c.call('registerSchool', schoolReq({ grades: [3, 4, 5] }));
+    const hpe = (await adminDb.collection(paths.subjects(schoolId)).where('short', '==', 'HPE').get()).docs[0]!;
+    const tpls = (await adminDb.collection(paths.templates(schoolId)).get()).docs.map((d) => d.data() as PeriodTemplate);
+    expect(tpls).toHaveLength(2);
+    for (const t of tpls) expect(t.rows.filter((r) => r.subjectId).map((r) => [r.nameEn, r.subjectId])).toEqual([['Physical fitness', hpe.id]]);
+  });
+
   it('uses the platform list when it has subjects', async () => {
     const ref = adminDb.doc(paths.platform.defaultSubjects);
     await ref.set({ subjects: [{ nameEn: 'Chess', nameSi: 'චෙස්', short: 'Chs', color: '#E9E9E9' }], updatedAt: 1 });

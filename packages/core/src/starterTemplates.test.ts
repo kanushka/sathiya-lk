@@ -2,6 +2,9 @@
 // Copyright (C) 2026 Kanushka Gayan
 import { describe, expect, it } from 'vitest';
 import { STARTER_TEMPLATES, starterTemplates, templateForNewClass } from './starterTemplates';
+import { matchSuggestion, suggestedPlan } from './gradePlans';
+import { activityCredit } from './progress';
+import { STANDARD_SUBJECTS } from './standardSubjects';
 import { validateTemplate } from './templateValidate';
 import { toMinutes } from './time';
 
@@ -48,4 +51,16 @@ describe('templateForNewClass', () => {
     expect(templateForNewClass(g9, [{ id: 'c', gradeId: 'g3', name: '3A', templateId: 't1' }], tpls)?.id).toBe('t0');
     expect(templateForNewClass(g9, [], [])).toBeUndefined();
   });
+});
+
+it.each([[3, '2028', 'Grades 3–4'], [4, '2029', 'Grades 3–4'], [5, '2030', 'Grade 5']])('grade %i in %s fits its template once fitness counts as HPE', (grade, yearLabel, name) => {
+  const subjects = STANDARD_SUBJECTS.map((d, i) => ({ ...d, id: `s${i}` }));
+  const hpe = subjects.find((d) => d.short === 'HPE')!;
+  const template = { ...starterTemplates([grade], hpe.id).find((t) => t.name === name)!, id: 't' };
+  const { plan } = matchSuggestion(suggestedPlan({ grade, yearLabel, language: 'Sinhala', religion: 'Buddhism' })!, subjects);
+  const needed = plan.reduce((n, item) => n + item.perWeek - activityCredit(template, item), 0);
+  expect(needed).toBe(lesson(name) * 5);
+});
+it('leaves fitness unlinked without a subject', () => {
+  expect(starterTemplates([5])[0]!.rows.some((r) => 'subjectId' in r)).toBe(false);
 });

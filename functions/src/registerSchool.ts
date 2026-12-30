@@ -6,6 +6,7 @@ import {
   DISTRICTS,
   firstYearLabel,
   isDistrict,
+  knownSubjectShort,
   missingDefaults,
   padCensusNo,
   paths,
@@ -196,8 +197,11 @@ export const registerSchool = onCall(callOpts, async (req): Promise<RegisterScho
   const signup = signupSource(data.signup, now);
   const schoolRef = db.doc(paths.school('_')).parent.doc();
   const sid = schoolRef.id;
-  const templates = starterTemplates(grades);
-  const subjects = missingDefaults([], subjectsForGrades(standardList(await platformSubjects()), grades));
+  const subjects = missingDefaults([], subjectsForGrades(standardList(await platformSubjects()), grades)).map((data) => ({
+    ref: db.collection(paths.subjects(sid)).doc(),
+    data,
+  }));
+  const templates = starterTemplates(grades, subjects.find((s) => knownSubjectShort(s.data.nameEn) === 'HPE')?.ref.id);
 
   const yearRef = db.collection(paths.years(sid)).doc();
 
@@ -232,7 +236,7 @@ export const registerSchool = onCall(callOpts, async (req): Promise<RegisterScho
       if (status === 'active') tx.create(db.doc(paths.directory(sid)), directoryFields({ nameEn, nameSi, district, city, type, status }));
       tx.create(db.doc(`${paths.members(sid)}/${uid}`), { uid, role: 'admin', email: token.email?.toLowerCase(), name: adminName });
       for (const t of templates) tx.create(db.collection(paths.templates(sid)).doc(), t);
-      for (const s of subjects) tx.create(db.collection(paths.subjects(sid)).doc(), s);
+      for (const s of subjects) tx.create(s.ref, s.data);
       tx.create(yearRef, { label: firstYearLabel(new Date(now)), status: 'draft' });
       if (censusRef) tx.create(censusRef, { schoolId: sid });
     });

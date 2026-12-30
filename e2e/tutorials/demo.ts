@@ -7,8 +7,7 @@ import { callAs, clearSubjects, idToken } from '../helpers';
 import { admin, TERMS_VERSION, YEAR_ID } from '../../scripts/seed';
 import type { Tutorial } from './kit';
 
-// fresh: just registered, with the default subjects. classes: the fixture subjects instead, + grades, classes and templates. full: + teachers and a draft timetable.
-// clean: a small school (grades 6-7, four classes) that auto-fill can solve completely, with an empty draft year.
+// Every stage after fresh replaces the default subjects, because the fixture grades and lessons point at fixture subject ids.
 export type Stage = 'fresh' | 'classes' | 'full' | 'clean';
 
 // Every class except this one keeps its fixture lessons, so the timetable video can fill it from empty.
