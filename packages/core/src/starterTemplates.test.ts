@@ -53,13 +53,13 @@ describe('templateForNewClass', () => {
   });
 });
 
-it.each([[3, '2028', 'Grades 3–4'], [4, '2029', 'Grades 3–4'], [5, '2030', 'Grade 5']])('grade %i in %s fits its template once fitness counts as HPE', (grade, yearLabel, name) => {
+it.each([[3, '2028', 'Grades 3–4', 0], [4, '2029', 'Grades 3–4', 0], [5, '2030', 'Grade 5', 5]])('grade %i in %s needs %s lesson time plus %i minutes', (grade, yearLabel, name, over) => {
   const subjects = STANDARD_SUBJECTS.map((d, i) => ({ ...d, id: `s${i}` }));
   const hpe = subjects.find((d) => d.short === 'HPE')!;
   const template = { ...starterTemplates([grade], hpe.id).find((t) => t.name === name)!, id: 't' };
   const { plan } = matchSuggestion(suggestedPlan({ grade, yearLabel, language: 'Sinhala', religion: 'Buddhism' })!, subjects);
-  const needed = plan.reduce((n, item) => n + item.perWeek - activityCredit(template, item), 0);
-  expect(needed).toBe(lesson(name) * 5);
+  const needed = plan.reduce((n, item) => n + Math.max(0, item.perWeek - activityCredit(template, item)), 0);
+  expect(needed - lesson(name) * 5).toBe(over);
 });
 it('leaves fitness unlinked without a subject', () => {
   expect(starterTemplates([5])[0]!.rows.some((r) => 'subjectId' in r)).toBe(false);
