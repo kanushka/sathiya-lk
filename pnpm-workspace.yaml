@@ -13,6 +13,7 @@ allowBuilds:
 
 overrides:
   pkce-challenge: 5.0.1
+  jsdom: 31.2.0
   'undici@>=6.0.0 <6.29.1': ^6.29.1
   '@grpc/grpc-js@<1.13.6': ^1.14.7
   'websocket-driver@<0.8.2': ^0.8.2
