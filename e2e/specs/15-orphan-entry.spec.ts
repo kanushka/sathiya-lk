@@ -39,7 +39,7 @@ test('orphaned entry: follow Needs attention to the class, delete it, warning cl
   await shot(page, 'orphan-list');
 
   await list.getByRole('button', { name: 'Delete Fri P7 Science' }).click();
-  const confirm = page.getByRole('dialog', { name: 'Delete this entry?' });
+  const confirm = page.getByRole('dialog', { name: 'Delete this lesson?' });
   await expect(confirm).toContainText('Fri P7 · 6C · Science');
   await confirm.getByRole('button', { name: 'Delete' }).click();
   await expect(confirm).toBeHidden();

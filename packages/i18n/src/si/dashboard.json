@@ -38,8 +38,8 @@
       "overLimit_other": "දෛනික සීමාව ඉක්මවූ ගුරුවරු {{count}} දෙනෙක්",
       "overTarget_one": "සැලසුම ඉක්මවූ විෂය {{count}} ක්",
       "overTarget_other": "සැලසුම ඉක්මවූ විෂය {{count}} ක්",
-      "orphaned_one": "කාලච්ඡේද ආකෘතියෙන් පිටත ඇතුළත් කිරීම් {{count}} ක්",
-      "orphaned_other": "කාලච්ඡේද ආකෘතියෙන් පිටත ඇතුළත් කිරීම් {{count}} ක්",
+      "orphaned_one": "කාලච්ඡේද ආකෘතියෙන් පිටත පාඩම් {{count}} ක්",
+      "orphaned_other": "කාලච්ඡේද ආකෘතියෙන් පිටත පාඩම් {{count}} ක්",
       "groupNoTeacher_one": "ගුරුවරයකු නොමැති විකල්ප {{count}} ක්",
       "groupNoTeacher_other": "ගුරුවරයකු නොමැති විකල්ප {{count}} ක්"
     },
@@ -124,7 +124,7 @@
     },
     "orphaned": {
       "title": "{{class}} {{dayName}} P{{period}} කාලච්ඡේද ආකෘතියෙන් පිටත ය",
-      "detail": "මෙම ඇතුළත් කිරීම ගෙන යන්න හෝ ඉවත් කරන්න"
+      "detail": "මෙම පාඩම ගෙන යන්න හෝ ඉවත් කරන්න"
     }
   },
   "subjects": {

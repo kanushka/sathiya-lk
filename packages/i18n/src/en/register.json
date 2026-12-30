@@ -147,7 +147,7 @@
     "submitting": "Creating…"
   },
   "errors": {
-    "emailInUse": "That email already has an account. Log in instead.",
+    "emailInUse": "That email already has an account. Sign in instead.",
     "weakPassword": "Password must be at least 8 characters",
     "invalidEmail": "Enter a valid email address",
     "required": "Required",

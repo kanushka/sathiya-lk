@@ -62,7 +62,7 @@ function setup(api = makeApi(), res: SolveResult = result, context: SchoolContex
 describe('PreviewPage', () => {
   it('shows the summary', () => {
     setup();
-    expect(screen.getByText('92% of subjects in the same slot all week')).toBeInTheDocument();
+    expect(screen.getByText('92% of subjects in the same period all week')).toBeInTheDocument();
     expect(screen.getByText(/1 item not fully placed/)).toBeInTheDocument();
     expect(screen.getByText('Grade 6')).toBeInTheDocument();
     expect(screen.getByText(/Try 42/)).toBeInTheDocument();
@@ -188,7 +188,7 @@ describe('PreviewPage', () => {
     const items = within(screen.getByRole('tabpanel')).getAllByRole('listitem');
     expect(items[0]).toHaveTextContent('Mr. K. Herath would teach more than two subjects in this class.');
     expect(items[1]).toHaveTextContent('Every teacher who can take it already teaches two subjects in this class.');
-    expect(items[2]).toHaveTextContent('Two options of the block have the same teacher.');
+    expect(items[2]).toHaveTextContent('Two options of the group have the same teacher.');
   });
 
   it('offers a re-run when an entry to replace is gone', async () => {

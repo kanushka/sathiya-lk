@@ -16,7 +16,7 @@ export async function signIn(page: Page, email: string, password: string): Promi
 export async function submitSignIn(page: Page, email: string, password: string): Promise<void> {
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Log in' }).click();
+  await page.getByRole('button', { name: 'Sign in' }).click();
 }
 
 export async function loginAdmin(page: Page, email: string, password: string, landing: RegExp = /\/s\/[^/]+\/admin$/): Promise<void> {

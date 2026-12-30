@@ -92,7 +92,7 @@ describe('TeacherSlotPicker', () => {
   it('hands a group option to the block editor with the class and period', async () => {
     const h = setup();
     await chooseSubject('Buddhism');
-    expect(screen.getByRole('button', { name: /^6A/ })).toHaveTextContent('Religion block');
+    expect(screen.getByRole('button', { name: /^6A/ })).toHaveTextContent('Religion group');
     await userEvent.click(screen.getByRole('button', { name: /^6A/ }));
     expect(h.onGroup).toHaveBeenCalledWith({ classId: C.c6a, period: 5, subjectId: S.buddhism, item: expect.objectContaining({ key: 'religion' }) });
     expect(h.onSave).not.toHaveBeenCalled();
@@ -145,7 +145,7 @@ describe('TeacherSlotPicker', () => {
     expect(screen.getByRole('button', { name: /^6B/ })).toHaveTextContent('Current');
     await userEvent.click(screen.getByRole('button', { name: /^6A/ }));
     expect(h.onSave).toHaveBeenCalledWith({ id: 'e-6b-0-1', day: 0, period: 1, classIds: [C.c6a], lessons: [{ subjectId: S.maths, teacherId: T.perera }] });
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Clear slot' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Clear period' }));
     expect(h.onClear).toHaveBeenCalledWith('e-6b-0-1');
   });
 

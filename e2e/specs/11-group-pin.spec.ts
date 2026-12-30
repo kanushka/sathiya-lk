@@ -47,8 +47,8 @@ test('class view: pin a two-option religion group past a busy teacher', async ({
   await expect(group.getByRole('button', { name: /teacher:/ })).toHaveCount(2);
   await chooseTeacher(page, 'Buddhism', /^Ven\. Ananda Thero/);
   await chooseTeacher(page, 'Catholicism', /M\. Silva/);
-  await expect(group.getByText('Ven. Ananda Thero · Teaching 12A · Pali on Wed P5. Pin the other free slots instead.')).toBeVisible();
-  await group.getByRole('button', { name: 'Pin other slots' }).click();
+  await expect(group.getByText('Ven. Ananda Thero · Teaching 12A · Pali on Wed P5. Pin the other free periods instead.')).toBeVisible();
+  await group.getByRole('button', { name: 'Pin other periods' }).click();
   await expect(group).toBeHidden();
 
   const bar = page.getByRole('region', { name: 'Pin mode' });

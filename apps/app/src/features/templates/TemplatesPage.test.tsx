@@ -117,7 +117,7 @@ describe('templates page', () => {
     await user.click(screen.getByRole('button', { name: 'Remove row 8' }));
     await user.click(screen.getByRole('button', { name: 'Save template' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/1 timetable entry will be orphaned/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/1 lesson will be orphaned/i)).toBeInTheDocument();
     expect(vi.mocked(api.saveTemplateWithRemap).mock.calls.map((c) => c[3])).toEqual([true]);
     await user.click(within(dialog).getByRole('button', { name: 'Save anyway' }));
     expect(vi.mocked(api.saveTemplateWithRemap).mock.calls.map((c) => c[3])).toEqual([true, undefined]);

@@ -96,7 +96,7 @@ export const en = {
     how: 'How it works',
     faq: 'FAQ',
     guides: 'Guides',
-    login: 'Log in',
+    login: 'Sign in',
     register: 'Register school',
     menu: 'Menu',
     language: 'Language',
@@ -110,7 +110,7 @@ export const en = {
     subLang: 'si',
     body: "Auto-fill the week in seconds, then fine-tune class and teacher timetables side by side, with clash prevention, live period counts and every teacher's timetable on their phone.",
     register: 'Register your school',
-    teacherLogin: 'Teacher login',
+    teacherLogin: 'Teacher sign-in',
   },
   grid: {
     label: 'Example timetable for Grade 6B',
@@ -160,7 +160,7 @@ export const en = {
     ],
   },
   steps: {
-    title: 'Up and running in an afternoon',
+    title: 'Up and running in a few days',
     step: 'Step',
     items: [
       { title: 'Register your school', body: "Enter your school's census number, then add your logo and colours." },
@@ -209,14 +209,14 @@ export const en = {
         a: 'Yes. Every screen and printout is available in Sinhala and English, and each person can choose their own language.',
       },
       {
-        q: 'How do teachers log in?',
+        q: 'How do teachers sign in?',
         a: "Teachers sign in with Google or with an email and password. Your administrator shares the school's invite link, or a personal link made for one teacher. A teacher whose email matches their record is linked at once. Anyone else enters their staff ID and waits for an administrator to approve. Teachers who only need a printed timetable don't need an account.",
       },
     ],
     report: 'Seen a fake or duplicate school registration?',
   },
   cta: {
-    title: 'Build your school timetable in days, not weeks.',
+    title: 'Build your school timetable in a few days.',
     sub: 'සෑම ශ්‍රී ලාංකීය පාසලකටම නොමිලේ.',
     subLang: 'si',
     button: 'Register your school',

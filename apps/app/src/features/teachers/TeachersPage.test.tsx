@@ -241,7 +241,7 @@ describe('teachers page', () => {
     await rowAction(user, row, 'Delete');
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('Still in use. Clear these first:')).toBeInTheDocument();
-    expect(within(dialog).getByText(`Timetable: ${slots} slot${slots === 1 ? '' : 's'}`)).toBeInTheDocument();
+    expect(within(dialog).getByText(`Timetable: ${slots} period${slots === 1 ? '' : 's'}`)).toBeInTheDocument();
     if (ct > 0) expect(within(dialog).getByText(`Class teacher of ${ct} class${ct === 1 ? '' : 'es'}`)).toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
     expect(call).not.toHaveBeenCalled();
@@ -266,7 +266,7 @@ describe('teachers page', () => {
     const row = screen.getByText('Mrs. N. Perera').closest('tr')!;
     await rowAction(user, row, 'Delete');
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
-    expect(await screen.findByText(/Used in 12 slots/)).toBeInTheDocument();
+    expect(await screen.findByText(/Used in 12 periods/)).toBeInTheDocument();
     expect(call).toHaveBeenCalledWith('deleteSetupItem', { schoolId: 'siripura', kind: 'teacher', id: expect.any(String) });
   });
 
@@ -277,7 +277,7 @@ describe('teachers page', () => {
     const row = screen.getByText('Mrs. N. Perera').closest('tr')!;
     await rowAction(user, row, 'Delete');
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
-    expect(await screen.findByText(/Used in 3 slots/)).toBeInTheDocument();
+    expect(await screen.findByText(/Used in 3 periods/)).toBeInTheDocument();
   });
 
   it('says the school is suspended when a delete is refused for that reason', async () => {
@@ -426,7 +426,7 @@ describe('teacher accounts', () => {
     renderLinked();
     expect(screen.getByRole('columnheader', { name: 'Account' })).toBeInTheDocument();
     expect(within(rowOf('SCC024')).getByText('Linked')).toBeInTheDocument();
-    expect(within(rowOf('SCC024')).getByText(/Last login/)).toBeInTheDocument();
+    expect(within(rowOf('SCC024')).getByText(/Last sign-in/)).toBeInTheDocument();
     expect(within(rowOf('SCC031')).getByText('Pending')).toBeInTheDocument();
     expect(within(rowOf('SCC011')).getByText('Not linked')).toBeInTheDocument();
   });

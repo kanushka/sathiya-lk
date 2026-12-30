@@ -257,7 +257,7 @@ describe('grades page', () => {
     await user.click(screen.getByRole('button', { name: 'Delete grade' }));
     const dialog = screen.getByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
-    expect(await within(dialog).findByText(/used in 4 slots/)).toBeInTheDocument();
+    expect(await within(dialog).findByText(/used in 4 periods/)).toBeInTheDocument();
   });
 
   it('links to Subjects and Period templates when they are missing', async () => {

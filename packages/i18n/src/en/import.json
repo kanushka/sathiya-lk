@@ -99,7 +99,7 @@
   "inviteHint": "Teachers can join with the invite link on the Teachers page.",
   "done": "Done",
   "failed": "Couldn't import. Try again.",
-  "mayHaveImported": "The import may have finished. Check the Teachers and Subjects lists before importing again — re-importing teachers with blank Staff IDs would create duplicates.",
+  "mayHaveImported": "The import may have finished. Check the Teachers and Subjects lists before importing again. Re-importing teachers with blank Staff IDs would create duplicates.",
   "templateLabels": {
     "titles": "Titles",
     "grades": "Grades in this school",

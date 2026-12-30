@@ -122,7 +122,7 @@ describe('TeacherAssignPicker', () => {
     await pickSubject('English');
     expect(classOption(/^6A/)).toHaveTextContent(/Busy · 6A · Science · Mrs. N. Perera · \d+ free this week/);
     await userEvent.click(classOption(/^6A/));
-    expect(within(dialog()).getByText('6A · Science · Mrs. N. Perera. Pin the other free slots instead.')).toBeInTheDocument();
+    expect(within(dialog()).getByText('6A · Science · Mrs. N. Perera. Pin the other free periods instead.')).toBeInTheDocument();
   });
 
   it('notes a row with no period of the class', async () => {
@@ -188,15 +188,15 @@ describe('TeacherAssignPicker', () => {
   });
 
   it.each([
-    ['busy', { day: 0, row: 3 } as const, /^6A/, 'Teaching 1A · English. Pin the other free slots instead.'],
-    ['no period', { day: 4, row: 8 } as const, /^6C/, 'No 6C period in this row. Pin the other free slots instead.'],
+    ['busy', { day: 0, row: 3 } as const, /^6A/, 'Teaching 1A · English. Pin the other free periods instead.'],
+    ['no period', { day: 4, row: 8 } as const, /^6C/, 'No 6C period in this row. Pin the other free periods instead.'],
   ])('pins other slots without saving when the slot is %s', async (_, slot, cls, note) => {
     const h = setup(T.rizan, slot, [...entries, entry('x', 0, 4, [C.c1a], [[S.english, T.rizan]])]);
     await pickSubject('English');
     await userEvent.click(classOption(cls));
     expect(within(dialog()).getByText(note)).toBeInTheDocument();
     expect(within(dialog()).queryByRole('button', { name: 'Assign' })).not.toBeInTheDocument();
-    await userEvent.click(within(dialog()).getByRole('button', { name: 'Pin other slots' }));
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Pin other periods' }));
     expect(h.onSave).not.toHaveBeenCalled();
     expect(h.onPin).toHaveBeenCalledWith(singleSpec(cls.source.includes('6A') ? C.c6a : C.c6c, S.english, T.rizan));
     expect(h.onClose).toHaveBeenCalled();

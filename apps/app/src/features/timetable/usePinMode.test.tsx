@@ -130,7 +130,7 @@ describe('usePinMode', () => {
       { day: 2, period: 4 },
       { day: 3, period: 7 },
     ]);
-    expect(pin.message).toBe('Suggested 2 slots, spread across days.');
+    expect(pin.message).toBe('Suggested 2 periods, spread across days.');
     await act(async () => {
       await pin.pinSuggested();
     });
@@ -370,7 +370,7 @@ describe('usePinMode in the teacher view', () => {
     act(() => pin.start(spec));
     act(() => pin.suggest());
     expect(pin.suggested).toEqual([{ day: 1, period: 5 }]);
-    expect(pin.message).toBe('Suggested 1 slot, spread across days.');
+    expect(pin.message).toBe('Suggested 1 period, spread across days.');
   });
 
   it('maps suggestions to rows', () => {

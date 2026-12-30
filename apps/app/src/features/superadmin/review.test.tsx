@@ -71,7 +71,7 @@ describe('SchoolsPage pending filter', () => {
     const row = rows[1]!;
     expect(within(row).getByText('Pending review')).toBeInTheDocument();
     expect(within(row).getByRole('link', { name: 'Review' })).toHaveAttribute('href', '/super/schools/p');
-    expect(within(row).queryByRole('button', { name: 'Disable' })).not.toBeInTheDocument();
+    expect(within(row).queryByRole('button', { name: 'Suspend' })).not.toBeInTheDocument();
   });
 });
 
