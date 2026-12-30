@@ -5,6 +5,7 @@ import { ctx, entries } from '@sathiya/core/fixtures';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import writeXlsxFile from 'write-excel-file/browser';
 import { ApiError, call } from '../../lib/callable';
 import { renderWithSchool } from '../../test/renderWithSchool';
 import { SubjectsPage } from '../subjects/SubjectsPage';
@@ -68,6 +69,30 @@ describe('ImportModal preview', () => {
     expect(await within(dialog).findByText('0 subjects, 1 teacher to add')).toBeInTheDocument();
     expect(within(dialog).getByText('SCC059')).toBeInTheDocument();
     expect(within(dialog).getByText('Mrs. A. Perera')).toBeInTheDocument();
+  });
+
+  it('skips a subject the school already has and still imports the teachers', async () => {
+    const user = userEvent.setup();
+    const { nameEn } = ctx.subjects[0]!;
+    const dialog = open();
+    const blob = await writeXlsxFile([
+      { sheet: 'Subjects', data: [['Name (English)'], [nameEn]] },
+      { sheet: 'Teachers', data: [['Full name', 'Subjects', 'Grades'], ['A. Perera', nameEn, '6']] },
+    ]).toBlob();
+    await choose(user, dialog, new File([blob], 'setup.xlsx'));
+    expect(await within(dialog).findByText('1 subject is already in your list. It is skipped.')).toBeInTheDocument();
+    expect(within(dialog).getByText('0 subjects, 1 teacher to add')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Import' })).toBeEnabled();
+  });
+
+  it('explains why there is nothing to import when every subject is skipped', async () => {
+    const user = userEvent.setup();
+    const [a, b] = ctx.subjects;
+    const dialog = open();
+    await choose(user, dialog, csv(`Name (English),Name (Sinhala),Short name\n${a!.nameEn},,\n${b!.nameEn},,\n`, 'subjects.csv'));
+    expect(await within(dialog).findByText('2 subjects are already in your list. They are skipped.')).toBeInTheDocument();
+    expect(within(dialog).queryByText('The file has no rows to import.')).not.toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Import' })).toBeDisabled();
   });
 
   it('shows row errors with translated messages and blocks import', async () => {

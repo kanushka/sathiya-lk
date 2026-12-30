@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { importFingerprint, paths, subjectsFingerprint, type ImportRow, type SubjectColumn, type TeacherColumn } from '@sathiya/core';
+import { importFingerprint, paths, subjectsFingerprint, type ImportRow, type Subject, type SubjectColumn, type TeacherColumn } from '@sathiya/core';
 import { describe, expect, it } from 'vitest';
 import { adminDb, adminWithSchool, expectFnError, signUp, teacherInput } from './helpers';
 
@@ -39,6 +39,26 @@ describe('importSetup', () => {
     expect(doc2).not.toHaveProperty('minPerWeek');
     expect(doc1.uid).toBeUndefined();
     expect((await adminDb.collection(paths.members(sid)).get()).size).toBe(1);
+  });
+
+  it('skips subjects the school already has and leaves them unchanged', async () => {
+    const { admin, sid } = await adminWithSchool();
+    const art = { nameEn: 'Art', nameSi: 'චිත්‍ර', short: 'Art', color: '#000000' };
+    const others = (await adminDb.collection(paths.subjects(sid)).get()).docs.map((d) => ({ id: d.id, ...d.data() }) as Subject);
+    const ref = adminDb.doc(`${paths.subjects(sid)}/s-art`);
+    await ref.set(art);
+    const res = await admin.call('importSetup', {
+      schoolId: sid,
+      subjectsVersion: subjectsFingerprint([...others, { id: 's-art', ...art }]),
+      subjects: [sub(2, { nameEn: 'art', nameSi: 'කලාව', short: 'Drw' })],
+      teachers: [tch(2, { name: 'A', grades: '6', subjects: 'Drw' })],
+    });
+    expect(res.subjectIds).toEqual([]);
+    expect(res.teachers).toHaveLength(1);
+    expect((await ref.get()).data()).toEqual(art);
+    expect((await adminDb.collection(paths.subjects(sid)).get()).size).toBe(others.length + 1);
+    const teacher = (await adminDb.doc(`${paths.teachers(sid)}/${res.teachers[0]!.teacherId}`).get()).data()!;
+    expect(teacher.subjectIds).toEqual(['s-art']);
   });
 
   it('continues auto staff IDs after existing teachers', async () => {

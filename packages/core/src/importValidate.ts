@@ -21,6 +21,7 @@ import { TEACHER_TITLES, type Subject, type Teacher } from './types';
 export const PHONE_RE = /^\+?[\d\s()-]{7,20}$/;
 
 const DEFAULT_MAX_PER_DAY = 7;
+const PRIMARY_MAX_PER_DAY = 10;
 const NAME_MAX = 200;
 
 export interface ImportContext {
@@ -49,6 +50,7 @@ export interface ImportTeacher {
 
 export interface ImportPlan {
   subjects: ImportSubject[];
+  skippedSubjects: number;
   teachers: ImportTeacher[];
   errors: ImportError[];
 }
@@ -90,26 +92,65 @@ function cellErrors<C extends ImportColumn>(
 const YES = new Set(['yes', 'y', 'true', 'ඔව්']);
 const NO = new Set(['', 'no', 'n', 'false', 'නැත']);
 
-function validateSubjects(rows: ImportRow<SubjectColumn>[], ctx: ImportContext, errors: ImportError[]): ImportSubject[] {
-  const existingNames = ctx.subjects.flatMap((s) => [s.nameEn, s.nameSi]);
+interface SkippedSubject {
+  existingId: string;
+  nameEn: string;
+  nameSi: string;
+  short: string;
+}
+
+function matchExisting(r: ImportRow<SubjectColumn>, ctx: ImportContext) {
+  const named = (name = '') => ctx.subjects.filter((s) => nameTaken(name, [s.nameEn, s.nameSi]));
+  const en = named(r.cells.nameEn);
+  const si = named(r.cells.nameSi);
+  if (en.length === 0 || si.length === 0) return { existing: en[0] ?? si[0], conflict: false };
+  const existing = en.find((s) => si.includes(s));
+  return { existing, conflict: !existing };
+}
+
+function validateSubjects(
+  rows: ImportRow<SubjectColumn>[],
+  ctx: ImportContext,
+  errors: ImportError[],
+): { subjects: ImportSubject[]; skipped: SkippedSubject[] } {
+  const matches = rows.map((r) => matchExisting(r, ctx));
   const existingShorts = ctx.subjects.map((s) => s.short);
   const fileNames: string[] = [];
   const fileShorts: string[] = [];
-  const reserved = rows.map((r) => r.cells.short ?? '').filter((x) => x !== '');
+  const reserved = rows
+    .flatMap((r, i) => [r.cells.short, ...(matches[i]!.existing ? [r.cells.nameEn, r.cells.nameSi] : [])])
+    .filter((x): x is string => !!x);
   const out: ImportSubject[] = [];
+  const skipped: SkippedSubject[] = [];
 
   rows.forEach((r, i) => {
     const err = (column: SubjectColumn, code: ImportErrorCode, value?: string) =>
       errors.push({ sheet: 'subjects', row: r.row, column, code, ...(value !== undefined && { params: { value } }) });
-    const bad = cellErrors<SubjectColumn>(r, 'subjects', ['nameEn', 'nameSi', 'short'], errors);
     const nameEn = (r.cells.nameEn ?? '').trim();
     const nameSi = (r.cells.nameSi ?? '').trim();
+    const { existing, conflict } = matches[i]!;
 
+    if (existing) {
+      for (const [column, name] of [['nameEn', nameEn], ['nameSi', nameSi]] as const) {
+        if (nameTaken(name, fileNames)) err(column, 'nameDuplicate', name);
+      }
+      // The server refuses the whole request over a longer cell, even in a row it would skip.
+      for (const { key: column } of IMPORT_COLUMNS.subjects) {
+        if ((r.cells[column] ?? '').length > IMPORT_CELL_MAX) {
+          errors.push({ sheet: 'subjects', row: r.row, column, code: 'tooLong', params: { max: IMPORT_CELL_MAX } });
+        }
+      }
+      fileNames.push(nameEn, nameSi, existing.nameEn, existing.nameSi ?? '');
+      skipped.push({ existingId: existing.id, nameEn, nameSi, short: r.cells.short ?? '' });
+      return;
+    }
+
+    const bad = cellErrors<SubjectColumn>(r, 'subjects', ['nameEn', 'nameSi', 'short'], errors);
     for (const [column, name] of [['nameEn', nameEn], ['nameSi', nameSi]] as const) {
       if (bad.has(column)) continue;
       if (name === '') continue;
       if (name.length > NAME_MAX) errors.push({ sheet: 'subjects', row: r.row, column, code: 'tooLong', params: { max: NAME_MAX } });
-      else if (nameTaken(name, existingNames)) err(column, 'nameTaken', name);
+      else if (conflict && column === 'nameSi') err(column, 'nameTaken', name);
       else if (nameTaken(name, fileNames)) err(column, 'nameDuplicate', name);
     }
     if (nameEn === '' && nameSi === '' && !bad.has('nameEn') && !bad.has('nameSi')) err('nameEn', 'nameMissing');
@@ -131,10 +172,10 @@ function validateSubjects(rows: ImportRow<SubjectColumn>[], ctx: ImportContext, 
       nameEn,
       ...(nameSi !== '' && { nameSi }),
       short,
-      color: SUBJECT_SWATCHES[(ctx.subjects.length + i) % SUBJECT_SWATCHES.length]!,
+      color: SUBJECT_SWATCHES[(ctx.subjects.length + out.length) % SUBJECT_SWATCHES.length]!,
     });
   });
-  return out;
+  return { subjects: out, skipped };
 }
 
 function parseGrades(text: string): number[] | null {
@@ -153,6 +194,7 @@ function parseGrades(text: string): number[] | null {
 function validateTeachers(
   rows: ImportRow<TeacherColumn>[],
   subjects: ImportSubject[],
+  skipped: SkippedSubject[],
   ctx: ImportContext,
   errors: ImportError[],
 ): ImportTeacher[] {
@@ -166,12 +208,21 @@ function validateTeachers(
 
   const findSubject = (token: string): SubjectRef | null => {
     const k = key(token);
-    const hit = (s: { nameEn?: string; nameSi?: string; short: string }) =>
-      [s.nameEn, s.nameSi, s.short].some((v) => v !== undefined && key(v) === k);
-    const existing = ctx.subjects.find(hit);
+    const is = (v?: string) => v !== undefined && key(v) === k;
+    const named = (s: { nameEn?: string; nameSi?: string }) => is(s.nameEn) || is(s.nameSi);
+    const existing = ctx.subjects.find(named);
     if (existing) return { existingId: existing.id };
-    const idx = subjects.findIndex(hit);
-    return idx >= 0 ? { newIndex: idx } : null;
+    const newNamed = subjects.findIndex(named);
+    if (newNamed >= 0) return { newIndex: newNamed };
+    const skippedNamed = skipped.find(named);
+    if (skippedNamed) return { existingId: skippedNamed.existingId };
+
+    const newShort = subjects.findIndex((s) => is(s.short));
+    if (newShort >= 0) return { newIndex: newShort };
+    const ids = new Set(skipped.filter((s) => is(s.short)).map((s) => s.existingId));
+    if (ids.size > 0) return ids.size === 1 ? { existingId: [...ids][0]! } : null;
+    const existingShort = ctx.subjects.find((s) => is(s.short));
+    return existingShort ? { existingId: existingShort.id } : null;
   };
 
   rows.forEach((r, i) => {
@@ -238,7 +289,17 @@ function validateTeachers(
       if (outside.length > 0) err('grades', 'gradeNotInSchool', { value: outside.join(', ') });
     }
 
-    let maxPerDay = DEFAULT_MAX_PER_DAY;
+    const flag = key(c.isPrimary ?? '');
+    let isPrimary = false;
+    let primaryInvalid = bad.has('isPrimary');
+    if (YES.has(flag)) isPrimary = true;
+    else if (!NO.has(flag)) {
+      primaryInvalid = true;
+      err('isPrimary', 'primaryValue', { value: c.isPrimary! });
+    }
+    if (isPrimary && parsed !== null && parsed.length === 0) grades = defaultPrimaryGrades(ctx.schoolGrades);
+
+    let maxPerDay = isPrimary ? PRIMARY_MAX_PER_DAY : DEFAULT_MAX_PER_DAY;
     if (c.maxPerDay) {
       const n = /^\d+$/.test(c.maxPerDay) ? Number(c.maxPerDay) : NaN;
       if (n >= 1 && n <= 10) maxPerDay = n;
@@ -251,16 +312,6 @@ function validateTeachers(
       if (n >= 0 && n <= maxPerDay * 5) minPerWeek = n;
       else err('minPerWeek', 'minPerWeek', { value: c.minPerWeek, max: maxPerDay * 5 });
     }
-
-    const flag = key(c.isPrimary ?? '');
-    let isPrimary = false;
-    let primaryInvalid = bad.has('isPrimary');
-    if (YES.has(flag)) isPrimary = true;
-    else if (!NO.has(flag)) {
-      primaryInvalid = true;
-      err('isPrimary', 'primaryValue', { value: c.isPrimary! });
-    }
-    if (isPrimary && parsed !== null && parsed.length === 0) grades = defaultPrimaryGrades(ctx.schoolGrades);
 
     const subjectRefs: SubjectRef[] = [];
     if (!isPrimary && !primaryInvalid) {
@@ -297,7 +348,7 @@ function validateTeachers(
 
 export function validateImport(parsed: Pick<ParsedSheets, 'subjects' | 'teachers'>, ctx: ImportContext): ImportPlan {
   const errors: ImportError[] = [];
-  const subjects = validateSubjects(parsed.subjects, ctx, errors);
-  const teachers = validateTeachers(parsed.teachers, subjects, ctx, errors);
-  return { subjects, teachers, errors };
+  const { subjects, skipped } = validateSubjects(parsed.subjects, ctx, errors);
+  const teachers = validateTeachers(parsed.teachers, subjects, skipped, ctx, errors);
+  return { subjects, skippedSubjects: skipped.length, teachers, errors };
 }

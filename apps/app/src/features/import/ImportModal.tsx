@@ -211,6 +211,7 @@ export function ImportModal({ onClose }: { onClose: () => void }) {
 
   const preview = view.kind === 'preview' ? view : null;
   const total = preview ? preview.plan.subjects.length + preview.plan.teachers.length : 0;
+  const skipped = preview?.plan.skippedSubjects ?? 0;
   const canImport = !!preview && preview.errors.length === 0 && total > 0 && !reading;
 
   return (
@@ -266,9 +267,10 @@ export function ImportModal({ onClose }: { onClose: () => void }) {
           (preview.errors.length > 0 ? (
             <ErrorTable errors={preview.errors} />
           ) : total === 0 ? (
-            <p className="m-0 text-sm text-ink-soft">{t('nothing')}</p>
+            <p className="m-0 text-sm text-ink-soft">{skipped > 0 ? t('skipped', { count: skipped }) : t('nothing')}</p>
           ) : (
             <section className="flex flex-col gap-2">
+              {skipped > 0 && <p className="m-0 text-sm text-ink-soft">{t('skipped', { count: skipped })}</p>}
               <p className="m-0 text-sm font-semibold text-ink">
                 {t('summary', counts(preview.plan.subjects.length, preview.plan.teachers.length))}
               </p>
