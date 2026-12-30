@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { C, ctx, mahasen, entries, entries6B, entry, G, plan12A, primaryTemplate, S, shortFridayTemplate, T, TPL, defaultTemplate } from './fixtures';
 import { activityCredit, classPlacement, classProgress, weekCapacity } from './progress';
-import type { SchoolContext } from './types';
+import type { PlanItem, SchoolContext } from './types';
 import { slotMinutes } from './time';
 
 const plan6 = ctx.grades.find((g) => g.id === G.g6)!.plan;
@@ -36,6 +36,16 @@ describe('classProgress', () => {
     const rows = classProgress(C.c12a, e, plan12A);
     expect(rows).toHaveLength(plan12A.length);
     expect(row(rows, 'subject:s-buddhism')).toMatchObject({ placed: 1, needed: 8 });
+  });
+
+  it('keeps a subject that is both a standalone row and a group option apart', () => {
+    const plan: PlanItem[] = [
+      { kind: 'subject', subjectId: S.maths, perWeek: 5 },
+      { kind: 'group', key: 'elective', nameEn: 'Elective', optionSubjectIds: [S.maths, S.science], perWeek: 1 },
+    ];
+    const placed = (e: ReturnType<typeof entry>) => classProgress(C.c6b, [e], plan).map((r) => r.placed);
+    expect(placed(entry('g', 0, 1, [C.c6b], [[S.maths, T.perera]], 'elective'))).toEqual([0, 1]);
+    expect(placed(entry('s', 0, 2, [C.c6b], [[S.maths, T.perera]]))).toEqual([1, 0]);
   });
 });
 

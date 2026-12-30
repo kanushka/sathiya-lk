@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 import { paths } from '@sathiya/core';
 import { C } from '@sathiya/core/fixtures';
 import { ADMIN, admin, SID } from '../../scripts/seed';
-import { clearRateLimits, freshSchoolAdmin, loginAdmin, shot } from '../helpers';
+import { clearRateLimits, clearSubjects, freshSchoolAdmin, loginAdmin, shot } from '../helpers';
 
 const KEEP_CLASSES: string[] = [C.c1a, C.c6a, C.c6b];
 
@@ -12,6 +12,7 @@ const KEEP_CLASSES: string[] = [C.c1a, C.c6a, C.c6b];
 async function readySchool(): Promise<{ email: string; password: string; sid: string; yearId: string }> {
   const { db } = admin();
   const school = await freshSchoolAdmin('autofill');
+  await clearSubjects(school.sid);
   const batch = db.batch();
   for (const col of [paths.teachers, paths.subjects, paths.templates, paths.grades, paths.classes]) {
     for (const doc of (await db.collection(col(SID)).get()).docs) {

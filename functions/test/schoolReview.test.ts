@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { DEFAULT_TERMS_VERSION, paths, subjectsFingerprint, type RegisterSchoolReq, type RegisterSchoolRes } from '@sathiya/core';
+import { DEFAULT_TERMS_VERSION, paths, subjectsFingerprint, type RegisterSchoolReq, type RegisterSchoolRes, type Subject } from '@sathiya/core';
 import { defaultTemplate, TPL } from '@sathiya/core/fixtures';
 import { FieldValue } from 'firebase-admin/firestore';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -254,9 +254,10 @@ describe('a pending school is refused what needs approval', () => {
   it('still allows setup: createTeacher, importSetup, saveTemplate', async () => {
     const { admin, sid } = await pendingSchool();
     await expect(admin.call('createTeacher', { schoolId: sid, teacher: teacherInput('SCC043') })).resolves.toMatchObject({ teacherId: expect.any(String) });
+    const subjects = (await adminDb.collection(paths.subjects(sid)).get()).docs.map((d) => ({ id: d.id, ...d.data() }) as Subject);
     const imported = await admin.call('importSetup', {
       schoolId: sid,
-      subjectsVersion: subjectsFingerprint([]),
+      subjectsVersion: subjectsFingerprint(subjects),
       subjects: [{ row: 2, cells: { nameEn: 'Robotics', short: 'ROB' } }],
       teachers: [],
     });

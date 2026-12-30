@@ -8,10 +8,9 @@ export const YEAR = 'y2027';
 
 // Replaces the school's registered setup data with the Siripura fixtures (same ids) and adds a draft year.
 export async function seedSchool(sid: string): Promise<void> {
-  const [oldTemplates, oldYears] = await Promise.all([adminDb.collection(paths.templates(sid)).get(), adminDb.collection(paths.years(sid)).get()]);
+  const old = await Promise.all([paths.templates(sid), paths.years(sid), paths.subjects(sid)].map((col) => adminDb.collection(col).get()));
   const batch = adminDb.batch();
-  oldTemplates.docs.forEach((d) => batch.delete(d.ref));
-  oldYears.docs.forEach((d) => batch.delete(d.ref));
+  old.flatMap((snap) => snap.docs).forEach((d) => batch.delete(d.ref));
   const put = (col: string, items: Array<{ id: string }>) => {
     for (const { id, ...rest } of items) batch.set(adminDb.doc(`${col}/${id}`), rest);
   };

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { classTeacherChangeIsQuiet, classTemplateChangeIsQuiet, isClassTeacherLed, staffingFor, teacherDisplayName, type ClassTeacherChange, type ClassTeacherSummary, type Lang, type PeriodTemplate, type PlanItem, type SchoolClass, type SetClassTemplateRes } from '@sathiya/core';
+import { classTeacherChangeIsQuiet, classTemplateChangeIsQuiet, isClassTeacherLed, matchSuggestion, staffingFor, suggestDefaults, suggestedPlan, teacherDisplayName, templateForNewClass, type ClassTeacherChange, type ClassTeacherSummary, type Grade, type Lang, type PeriodTemplate, type PlanItem, type SchoolClass, type SetClassTemplateRes } from '@sathiya/core';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSchool, useYear } from '../../app/SchoolProvider';
@@ -27,14 +27,15 @@ import { CopyPlanModal } from './CopyPlanModal';
 import { nextClassName, planCapacity, planIssues } from './planModel';
 import { PlanEditor } from './PlanEditor';
 import { StaffingCard } from './StaffingCard';
+import { SuggestPlanModal } from './SuggestPlanModal';
 
-type Dialog = { kind: 'addGrade' } | { kind: 'copyPlan' } | { kind: 'deleteGrade' } | { kind: 'plan'; cls: SchoolClass } | { kind: 'delete'; cls: SchoolClass } | { kind: 'classTeacher'; changes: ClassTeacherChange[]; summary: ClassTeacherSummary } | { kind: 'template'; cls: SchoolClass; templateId: string; summary: SetClassTemplateRes } | null;
+type Dialog = { kind: 'addGrade' } | { kind: 'copyPlan' } | { kind: 'suggest'; grade: Grade; yearLabel: string; template: PeriodTemplate } | { kind: 'deleteGrade' } | { kind: 'plan'; cls: SchoolClass } | { kind: 'delete'; cls: SchoolClass } | { kind: 'classTeacher'; changes: ClassTeacherChange[]; summary: ClassTeacherSummary } | { kind: 'template'; cls: SchoolClass; templateId: string; summary: SetClassTemplateRes } | null;
 
 export function GradesPage() {
   const { t, i18n } = useTranslation('grades');
   const lang = i18n.language as Lang;
   const school = useSchool();
-  const { years } = useYear();
+  const { years, yearId } = useYear();
   const readOnly = useReadOnly();
   const base = useAdminBase();
   const toast = useToast();
@@ -58,7 +59,8 @@ export function GradesPage() {
   const gradeClasses = grade ? school.classes.filter((c) => c.gradeId === grade.id).sort((a, b) => a.name.localeCompare(b.name)) : [];
   const defaultTemplate = school.templates.find((x) => x.isDefault) ?? school.templates[0];
   const classTemplates = gradeClasses.flatMap((c) => school.templates.filter((x) => x.id === c.templateId));
-  const capacityTemplates: PeriodTemplate[] = classTemplates.length > 0 ? classTemplates : defaultTemplate ? [defaultTemplate] : [];
+  const newClassTemplate = grade && templateForNewClass(grade, [], school.templates);
+  const capacityTemplates: PeriodTemplate[] = classTemplates.length > 0 ? classTemplates : newClassTemplate ? [newClassTemplate] : [];
   const created = new Set(grades.map((g) => g.number));
   const pool = school.school.grades.length > 0 ? school.school.grades : Array.from({ length: 13 }, (_, i) => i + 1);
   const choices = pool.filter((n) => !created.has(n)).sort((a, b) => a - b);
@@ -80,10 +82,16 @@ export function GradesPage() {
   const saveStaffing = (staffing: api.GradeStaffing) => grade && guard(() => api.saveGradeStaffing(sid, grade.id, staffing));
 
   const addClass = () => {
-    if (!grade || !defaultTemplate) return;
-    return guard(() =>
-      api.addClass(sid, { gradeId: grade.id, name: nextClassName(grade.number, gradeClasses.map((c) => c.name)), templateId: defaultTemplate.id }),
-    );
+    const template = grade && templateForNewClass(grade, school.classes, school.templates);
+    if (!template) return;
+    return guard(async () => {
+      await api.addClass(sid, { gradeId: grade.id, name: nextClassName(grade.number, gradeClasses.map((c) => c.name)), templateId: template.id });
+      const yearLabel = years.find((y) => y.id === yearId)?.label;
+      if (grade.plan.length > 0 || !yearLabel) return;
+      const items = suggestedPlan({ grade: grade.number, yearLabel, ...suggestDefaults(school.school.medium) });
+      if (!items || matchSuggestion(items, school.subjects).plan.length === 0) return;
+      setDialog((open) => open ?? { kind: 'suggest', grade, yearLabel, template });
+    });
   };
 
   function teacherError(err: unknown) {
@@ -313,6 +321,26 @@ export function GradesPage() {
             }
             toast.show(t('copyPlan.done', { grades: targets.map((g) => t('rail.grade', { n: g.number })).join(', ') }), 'success');
             return true;
+          }}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === 'suggest' && (
+        <SuggestPlanModal
+          grade={dialog.grade}
+          yearLabel={dialog.yearLabel}
+          medium={school.school.medium}
+          subjects={school.subjects}
+          capacity={planCapacity([dialog.template])}
+          onUse={async (plan) => {
+            try {
+              const saved = await api.applySuggestedPlan(sid, dialog.grade.id, plan);
+              toast.show(t(saved ? 'suggest.done' : 'suggest.taken', { n: dialog.grade.number }), saved ? 'success' : 'info');
+              return true;
+            } catch {
+              toast.show(t('page.saveFailed'), 'error');
+              return false;
+            }
           }}
           onClose={() => setDialog(null)}
         />

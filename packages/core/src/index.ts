@@ -14,6 +14,8 @@ export * from './staffIds';
 export * from './membership';
 export * from './standardSubjects';
 export * from './subjectShort';
+export * from './defaultSubjects';
+export * from './gradePlans';
 export * from './color';
 export * from './paths';
 export * from './api';

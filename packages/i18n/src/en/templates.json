@@ -1,7 +1,7 @@
 {
   "page": {
     "title": "Period templates",
-    "subtitle": "The bell schedule. Every class uses the school default unless you pick another template in Grade settings.",
+    "subtitle": "The bell schedule. A new class uses the template of its grade's latest class, or the one for its grade, or the school default.",
     "empty": "No templates yet",
     "emptyBody": "Create a template to define the school's periods.",
     "orphans": "{{n}} timetable entries no longer fit a period. Review them under Needs attention.",

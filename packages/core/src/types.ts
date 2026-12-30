@@ -33,7 +33,7 @@ export type TeacherTitle = (typeof TEACHER_TITLES)[number];
 export interface Teacher { id: string; staffId: string; name: string; nameSi?: string; title?: TeacherTitle; code?: string; isPrimary: boolean; subjectIds: string[]; grades: number[]; maxPerDay: number; minPerWeek?: number; phone?: string; email?: string; uid?: string; lastLoginAt?: number; inviteExpiresAt?: number }
 export interface Subject extends Bilingual { id: string; short: string; color: string }
 export interface TemplateRow { type: 'period' | 'interval' | 'activity'; start: Hhmm; end: Hhmm; nameEn?: string; nameSi?: string; subjectId?: string }
-export interface PeriodTemplate { id: string; name: string; isDefault: boolean; mode: 'same' | 'perDay'; rows: TemplateRow[]; days?: Record<DayIndex, TemplateRow[]> }
+export interface PeriodTemplate { id: string; name: string; isDefault: boolean; mode: 'same' | 'perDay'; rows: TemplateRow[]; days?: Record<DayIndex, TemplateRow[]>; grades?: number[] }
 export type PlanItem = { kind: 'subject'; subjectId: string; perWeek: number; unit?: 'minutes'; perDay?: number } | { kind: 'group'; key: string; nameEn: string; nameSi?: string; optionSubjectIds: string[]; perWeek: number; unit?: 'minutes'; perDay?: number };
 export type StaffingMode = 'classTeacherAll' | 'classTeacherPlusSpecialists' | 'subjectTeachers';
 export interface Grade { id: string; number: number; plan: PlanItem[]; staffing?: { mode: StaffingMode; specialistSubjectIds?: string[] } }

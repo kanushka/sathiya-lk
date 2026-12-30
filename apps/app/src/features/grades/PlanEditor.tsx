@@ -13,7 +13,7 @@ import { MultiSelect } from '../../ui/MultiSelect';
 import { Select } from '../../ui/Select';
 import { GroupModal } from './GroupModal';
 import { AmountEditor } from './AmountEditor';
-import { applyAmount, newGroupKey, planFit, planMinutes, planTotal, type PlanCapacity, type PlanFit } from './planModel';
+import { applyAmount, fitColor, newGroupKey, planFit, planMinutes, planTotal, type PlanCapacity } from './planModel';
 
 type Group = Extract<PlanItem, { kind: 'group' }>;
 
@@ -27,13 +27,6 @@ export interface PlanEditorProps {
   compact?: boolean;
   action?: ReactNode;
 }
-
-const fitColor: Record<PlanFit, string> = {
-  exact: 'text-success',
-  under: 'text-warning',
-  mixed: 'text-warning',
-  over: 'text-danger',
-};
 
 export function PlanEditor({ plan, capacity, subjects, readOnly, onChange, compact = false, action }: PlanEditorProps) {
   const base = useAdminBase();

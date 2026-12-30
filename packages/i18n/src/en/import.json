@@ -17,6 +17,8 @@
   "teacherCount_one": "{{count}} teacher",
   "teacherCount_other": "{{count}} teachers",
   "previewTitle": "Teachers to add",
+  "skipped_one": "{{count}} subject is already in your list. It is skipped.",
+  "skipped_other": "{{count}} subjects are already in your list. They are skipped.",
   "nothing": "The file has no rows to import.",
   "errorsTitle_one": "Fix {{count}} problem in the file, then choose it again",
   "errorsTitle_other": "Fix {{count}} problems in the file, then choose it again",
@@ -117,7 +119,7 @@
     "See the Example sheet for two filled-in teachers. It is not imported.",
     "3. Staff ID: leave blank to number teachers automatically.",
     "4. Subjects: separate with commas, or with semicolons (;) if a subject name has a comma. Use the English, Sinhala or short name of a subject in this file or already in Sathiya.",
-    "5. Grades: e.g. 6-9, 11. Max periods/day: blank means 7. Primary teacher: Yes or No.",
+    "5. Grades: e.g. 6-9, 11. Max periods/day: blank means 7, or 10 for a primary teacher. Primary teacher: Yes or No.",
     "6. Staff ID, Phone and Grades are formatted as Plain text so Excel doesn't turn 6-9 into a date or drop a phone's leading 0. Keep that formatting. If you paste data, use Paste Values or format those columns as Plain text.",
     "7. Don't change the column headings. Up to 200 rows per sheet.",
     "8. Save as .xlsx. If you save a CSV instead, choose \"CSV UTF-8\" so Sinhala text is kept."
@@ -136,7 +138,7 @@
     "email": "Optional. Used to invite the teacher to sign in.",
     "subjects": "Optional. Short names from the Subjects sheet, separated by commas, e.g. Math, Sci.",
     "grades": "Grades the teacher can teach, e.g. 6-9, 11. Only grades in this school. Blank for a primary teacher means 1-5.",
-    "maxPerDay": "Optional. 1 to 10. Blank means 7.",
+    "maxPerDay": "Optional. 1 to 10. Blank means 7, or 10 for a primary teacher.",
     "minPerWeek": "Optional. 0 up to 5 times Max periods/day.",
     "isPrimary": "Yes or No. Blank means No. A primary teacher teaches every subject of their class, so Subjects can stay blank. Blank Grades for a primary teacher means 1-5."
   },

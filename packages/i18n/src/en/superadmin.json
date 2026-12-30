@@ -152,7 +152,7 @@
   },
   "subjects": {
     "title": "Default subjects",
-    "intro": "The standard list schools can load into their own subjects.",
+    "intro": "The standard list. New schools start with the subjects for their grades. Schools can also load the full list into their own subjects.",
     "add": "Add subject",
     "addTitle": "Add subject",
     "editTitle": "Edit subject",

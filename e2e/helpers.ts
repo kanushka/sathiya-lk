@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
+import { paths } from '@sathiya/core';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { admin, HOST, PORTS, PROJECT_ID, TERMS_VERSION } from '../scripts/seed';
 
@@ -92,6 +93,11 @@ export async function freshSchoolAdmin(tag: string, over: Record<string, unknown
   // Unlisted registrations wait for super admin review; these specs need a working school.
   await db.doc(`schools/${schoolId}`).update({ status: 'active' });
   return { email, password, sid: schoolId };
+}
+
+export async function clearSubjects(sid: string): Promise<void> {
+  const { db } = admin();
+  await db.recursiveDelete(db.collection(paths.subjects(sid)));
 }
 
 // Registration is limited per IP per day and every spec registers from 127.0.0.1.

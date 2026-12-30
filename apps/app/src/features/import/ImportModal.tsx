@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 import {
+  missingDefaults,
   readSheets,
+  standardList,
   subjectsFingerprint,
+  subjectsForGrades,
   teacherCode,
   teacherDisplayName,
   validateImport,
@@ -27,7 +30,6 @@ import { useToast } from '../../ui/Toast';
 import { importSetup } from './api';
 import { ImportFileError, readImportFile } from './readFile';
 import { fetchDefaultSubjects } from '../subjects/api';
-import { missingDefaults, standardList } from '../subjects/standard';
 import { downloadBlob, templateCopy, templateCsv, templateSheetNames, templateXlsx } from './template';
 
 type View =
@@ -102,7 +104,10 @@ export function ImportModal({ onClose }: { onClose: () => void }) {
     teachers: t('teacherCount', { count: tc }),
   });
 
-  const prefill = async () => missingDefaults(subjects, await fetchDefaultSubjects().catch(() => standardList(undefined)));
+  const prefill = async () => {
+    const list = await fetchDefaultSubjects().catch(() => standardList(undefined));
+    return missingDefaults(subjects, school.grades?.length ? subjectsForGrades(list, school.grades) : list);
+  };
 
   async function download(kind: 'xlsx' | ImportKind) {
     try {
@@ -111,7 +116,7 @@ export function ImportModal({ onClose }: { onClose: () => void }) {
           ...templateCopy(i18n),
           subjects: await prefill(),
           staffPrefix: school.staffPrefix,
-          grades: [...school.grades].sort((a, b) => a - b),
+          grades: [...(school.grades ?? [])].sort((a, b) => a - b),
           sheetNames: templateSheetNames(i18n),
         });
         downloadBlob(blob, 'sathiya-import-template.xlsx');
@@ -210,6 +215,7 @@ export function ImportModal({ onClose }: { onClose: () => void }) {
 
   const preview = view.kind === 'preview' ? view : null;
   const total = preview ? preview.plan.subjects.length + preview.plan.teachers.length : 0;
+  const skipped = preview?.plan.skippedSubjects ?? 0;
   const canImport = !!preview && preview.errors.length === 0 && total > 0 && !reading;
 
   return (
@@ -265,9 +271,10 @@ export function ImportModal({ onClose }: { onClose: () => void }) {
           (preview.errors.length > 0 ? (
             <ErrorTable errors={preview.errors} />
           ) : total === 0 ? (
-            <p className="m-0 text-sm text-ink-soft">{t('nothing')}</p>
+            <p className="m-0 text-sm text-ink-soft">{skipped > 0 ? t('skipped', { count: skipped }) : t('nothing')}</p>
           ) : (
             <section className="flex flex-col gap-2">
+              {skipped > 0 && <p className="m-0 text-sm text-ink-soft">{t('skipped', { count: skipped })}</p>}
               <p className="m-0 text-sm font-semibold text-ink">
                 {t('summary', counts(preview.plan.subjects.length, preview.plan.teachers.length))}
               </p>

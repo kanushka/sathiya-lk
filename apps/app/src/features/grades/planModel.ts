@@ -63,6 +63,13 @@ export function planFit(total: number, { min, max }: PlanCapacity): PlanFit {
   return min === max ? 'exact' : 'mixed';
 }
 
+export const fitColor: Record<PlanFit, string> = {
+  exact: 'text-success',
+  under: 'text-warning',
+  mixed: 'text-warning',
+  over: 'text-danger',
+};
+
 export interface Amount {
   unit?: 'minutes';
   perWeek: number;

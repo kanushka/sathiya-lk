@@ -79,7 +79,7 @@ const list: Guide[] = [
           },
           {
             title: 'Your school is ready',
-            body: 'You land on the admin dashboard. Next, add your classes, subjects and teachers.',
+            body: 'You land on the admin dashboard. Next, check your subjects, then add your classes and teachers.',
             image: 'admin-dashboard',
           },
         ],
@@ -115,7 +115,7 @@ const list: Guide[] = [
           },
           {
             title: 'ඔබේ පාසල සූදානම්',
-            body: 'ඔබ පරිපාලක පුවරුවට පැමිණේ. ඊළඟට පන්ති, විෂයයන් සහ ගුරුවරුන් එක් කරන්න.',
+            body: 'ඔබ පරිපාලක පුවරුවට පැමිණේ. ඊළඟට විෂයයන් පරීක්ෂා කර, පන්ති සහ ගුරුවරුන් එක් කරන්න.',
             image: 'admin-dashboard',
           },
         ],
@@ -131,8 +131,8 @@ const list: Guide[] = [
         title: 'Add your subjects',
         summary: 'Set up one subject list for the whole school, in Sinhala and English.',
         steps: [
-          { title: 'Open Subjects', body: 'Sign in as the school admin and open "Subjects" in the menu.', image: 'empty' },
-          { title: 'Load the standard list', body: 'Click "Load standard Sri Lankan list". The usual subjects are added with Sinhala and English names. Change any name or short name right in the list. The short name is what fits in a timetable cell.', image: 'standard-list' },
+          { title: 'Open Subjects', body: 'Sign in as the school admin and open "Subjects" in the menu.', image: 'standard-list' },
+          { title: 'Check the list', body: 'The usual subjects for your grades are already there, with Sinhala and English names. Change any name or short name right in the list. The short name is what fits in a timetable cell. To load every standard subject, click "Load standard Sri Lankan list".' },
           { title: 'Add a missing subject', body: 'Click "+ Add subject", type the name in English and Sinhala, and click "Add subject". The short name and colour are filled in for you.', image: 'add-subject' },
           { title: 'Next', body: 'Each grade picks its subjects from this list in Grade settings.' },
         ],
@@ -141,8 +141,8 @@ const list: Guide[] = [
         title: 'විෂයයන් එක් කරන්න',
         summary: 'සිංහලෙන් සහ ඉංග්‍රීසියෙන්, මුළු පාසලටම එක් විෂය ලැයිස්තුවක් සකසන්න.',
         steps: [
-          { title: 'විෂයයන් විවෘත කරන්න', body: 'පාසල් පරිපාලක ලෙස පිවිස මෙනුවේ "විෂයයන්" විවෘත කරන්න.', image: 'empty' },
-          { title: 'සම්මත ලැයිස්තුව පූරණය කරන්න', body: '"ශ්‍රී ලංකාවේ සම්මත ලැයිස්තුව පූරණය කරන්න" ක්ලික් කරන්න. සුපුරුදු විෂයයන් සිංහල සහ ඉංග්‍රීසි නම් සමඟ එක් වේ. ඕනෑම නමක් හෝ කෙටි නමක් ලැයිස්තුවේම වෙනස් කළ හැක. කාලසටහන් කොටුවක දිස්වන්නේ කෙටි නමයි.', image: 'standard-list' },
+          { title: 'විෂයයන් විවෘත කරන්න', body: 'පාසල් පරිපාලක ලෙස පිවිස මෙනුවේ "විෂයයන්" විවෘත කරන්න.', image: 'standard-list' },
+          { title: 'ලැයිස්තුව පරීක්ෂා කරන්න', body: 'ඔබේ ශ්‍රේණිවල සුපුරුදු විෂයයන් සිංහල සහ ඉංග්‍රීසි නම් සමඟ දැනටමත් එහි ඇත. ඕනෑම නමක් හෝ කෙටි නමක් ලැයිස්තුවේම වෙනස් කළ හැක. කාලසටහන් කොටුවක දිස්වන්නේ කෙටි නමයි. සියලු සම්මත විෂයයන් පූරණය කිරීමට "ශ්‍රී ලංකාවේ සම්මත ලැයිස්තුව පූරණය කරන්න" ක්ලික් කරන්න.' },
           { title: 'අඩු විෂයක් එක් කරන්න', body: '"+ විෂයක් එක් කරන්න" ක්ලික් කර, නම ඉංග්‍රීසියෙන් සහ සිංහලෙන් ලියා "විෂය එක් කරන්න" ක්ලික් කරන්න. කෙටි නම සහ වර්ණය ස්වයංක්‍රීයව පිරේ.', image: 'add-subject' },
           { title: 'ඊළඟට', body: 'සෑම ශ්‍රේණියක්ම ශ්‍රේණි සැකසුම්වලදී මෙම ලැයිස්තුවෙන් විෂයයන් තෝරා ගනී.' },
         ],
@@ -159,7 +159,7 @@ const list: Guide[] = [
         summary: 'Add each grade and its classes, and choose how many periods each subject gets in a week.',
         steps: [
           { title: 'Add a grade', body: 'Open "Grades & classes", click "+ Add grade", choose the grade and click "Add grade".' },
-          { title: 'Add the classes', body: 'Click "+ Add class" once for each class. Each click adds the next one: 6A, 6B, 6C.', image: 'classes' },
+          { title: 'Add the classes', body: 'Click "+ Add class" once for each class. Each click adds the next one: 6A, 6B, 6C. When you add a grade\'s first class, Sathiya suggests the Ministry\'s subjects for it. Click "Use these subjects" to add them, or "Skip". You can change the plan or fill it in by hand after.', image: 'classes' },
           { title: 'Plan the subjects', body: 'Under "Subjects & periods per week", add each subject the grade learns and the number of periods it gets in a week. The total shows how much of the week is planned. All classes in the grade share this plan, and changes save automatically.', image: 'plan' },
         ],
       },
@@ -168,7 +168,7 @@ const list: Guide[] = [
         summary: 'සෑම ශ්‍රේණියක්ම සහ එහි පන්ති එක් කර, සෑම විෂයකටම සතියකට කාලච්ඡේද කීයක් දැයි තෝරන්න.',
         steps: [
           { title: 'ශ්‍රේණියක් එක් කරන්න', body: '"ශ්‍රේණි සහ පන්ති" විවෘත කර, "+ ශ්‍රේණියක් එක් කරන්න" ක්ලික් කර, ශ්‍රේණිය තෝරා "ශ්‍රේණිය එක් කරන්න" ක්ලික් කරන්න.' },
-          { title: 'පන්ති එක් කරන්න', body: 'සෑම පන්තියකටම "+ පන්තිය එක් කරන්න" එක් වරක් ක්ලික් කරන්න. සෑම ක්ලික් කිරීමකින්ම ඊළඟ පන්තිය එක් වේ: 6A, 6B, 6C.', image: 'classes' },
+          { title: 'පන්ති එක් කරන්න', body: 'සෑම පන්තියකටම "+ පන්තිය එක් කරන්න" එක් වරක් ක්ලික් කරන්න. සෑම ක්ලික් කිරීමකින්ම ඊළඟ පන්තිය එක් වේ: 6A, 6B, 6C. ශ්‍රේණියක පළමු පන්තිය එක් කළ විට, සතිය ඒ සඳහා අමාත්‍යාංශයේ විෂයයන් යෝජනා කරයි. ඒවා එක් කිරීමට "මෙම විෂයන් යොදන්න" ක්ලික් කරන්න, නැතහොත් "මඟහරින්න" ක්ලික් කරන්න. පසුව සැලැස්ම වෙනස් කිරීමට හෝ අතින් පිරවීමට හැකිය.', image: 'classes' },
           { title: 'විෂයයන් සැලසුම් කරන්න', body: 'ශ්‍රේණිය ඉගෙන ගන්නා සෑම විෂයක්ම සහ එයට සතියකට ලැබෙන කාලච්ඡේද ගණන එක් කරන්න. සතියෙන් කොපමණ ප්‍රමාණයක් සැලසුම් කර ඇත්දැයි එකතුවෙන් පෙනේ. ශ්‍රේණියේ සියලු පන්ති මෙම සැලැස්ම බෙදා ගන්නා අතර වෙනස්කම් ස්වයංක්‍රීයව සුරැකේ.', image: 'plan' },
         ],
       },
@@ -183,7 +183,7 @@ const list: Guide[] = [
         title: 'Set your school day with period templates',
         summary: 'Period templates hold the bell schedule: periods, times and intervals.',
         steps: [
-          { title: 'Open the default template', body: 'Open "Period templates". Your school starts with a default template, and every class uses it unless you pick another one. Set "Day starts at" to your first bell. Each row is a period, an interval or an activity.', image: 'default-template' },
+          { title: 'Open the default template', body: 'Open "Period templates". Your school starts with a default template. A new class uses the template of its grade\'s latest class, or the one for its grade, or the default. Set "Day starts at" to your first bell. Each row is a period, an interval or an activity.', image: 'default-template' },
           { title: 'Set how long each row is', body: 'Change a row\'s minutes with − and +, or type a number. Sathiya works out every start and end time, so the rows after it move too. Then click "Save template".' },
           { title: 'Move or add rows', body: 'Drag a row by its ⋮⋮ handle to move it. Click "+ Insert" between two rows to add a period, interval or activity there. "+ Period" adds one at the end.' },
           { title: 'Make a template for a different day', body: 'For a short Friday or primary classes, click "+ New template", give it a name and click "Create template". Choose "Different per day" to give a day its own periods, then save. Pick which template a class uses in Grade settings.', image: 'per-day' },
@@ -193,7 +193,7 @@ const list: Guide[] = [
         title: 'කාලච්ඡේද ආකෘති සමඟ පාසල් දිනය සකසන්න',
         summary: 'කාලච්ඡේද ආකෘතිවල සීනු කාලසටහන ඇත: කාලච්ඡේද, වේලාවන් සහ විවේක.',
         steps: [
-          { title: 'පෙරනිමි ආකෘතිය විවෘත කරන්න', body: '"කාලච්ඡේද ආකෘති" විවෘත කරන්න. ඔබේ පාසල පෙරනිමි ආකෘතියකින් ආරම්භ වන අතර, වෙනත් එකක් තෝරා නොගන්නේ නම් සෑම පන්තියක්ම එය භාවිත කරයි. "දිනය ආරම්භ වන්නේ" ඔබේ පළමු සීනුවට සකසන්න. සෑම පේළියක්ම කාලච්ඡේදයක්, විවේකයක් හෝ ක්‍රියාකාරකමකි.', image: 'default-template' },
+          { title: 'පෙරනිමි ආකෘතිය විවෘත කරන්න', body: '"කාලච්ඡේද ආකෘති" විවෘත කරන්න. ඔබේ පාසල පෙරනිමි ආකෘතියකින් ආරම්භ වේ. නව පන්තියක් එහි ශ්‍රේණියේ අවසන් පන්තියේ ආකෘතිය හෝ ශ්‍රේණියට අදාළ ආකෘතිය භාවිත කරයි. ඒ දෙකම නැත්නම් පෙරනිමිය භාවිත කරයි. "දිනය ආරම්භ වන්නේ" ඔබේ පළමු සීනුවට සකසන්න. සෑම පේළියක්ම කාලච්ඡේදයක්, විවේකයක් හෝ ක්‍රියාකාරකමකි.', image: 'default-template' },
           { title: 'සෑම පේළියකම දිග සකසන්න', body: 'පේළියක මිනිත්තු − සහ + මඟින් වෙනස් කරන්න, නැතහොත් අංකයක් ලියන්න. සතිය සෑම ආරම්භක සහ අවසන් වේලාවක්ම ගණනය කරයි, එබැවින් පසුව ඇති පේළිද ඒ සමඟ ගමන් කරයි. ඉන්පසු "ආකෘතිය සුරකින්න" ක්ලික් කරන්න.' },
           { title: 'පේළි ගෙන යන්න හෝ එක් කරන්න', body: 'පේළියක් එහි ⋮⋮ හසුරුවෙන් අදිමින් ගෙන යන්න. පේළි දෙකක් අතර කාලච්ඡේදයක්, විවේකයක් හෝ ක්‍රියාකාරකමක් එක් කිරීමට "+ ඇතුළු කරන්න" ක්ලික් කරන්න. "+ කාලච්ඡේදය" අවසානයට එකක් එක් කරයි.' },
           { title: 'වෙනස් දිනයකට ආකෘතියක් සාදන්න', body: 'කෙටි සිකුරාදාවකට හෝ ප්‍රාථමික පන්තිවලට, "+ නව ආකෘතිය" ක්ලික් කර, නමක් දී "ආකෘතිය සාදන්න" ක්ලික් කරන්න. දිනයකට වෙනම කාලච්ඡේද දීමට "දිනපතා වෙනස්" තෝරා සුරකින්න. පන්තියක් භාවිත කරන ආකෘතිය ශ්‍රේණි සැකසුම්වලදී තෝරන්න.', image: 'per-day' },

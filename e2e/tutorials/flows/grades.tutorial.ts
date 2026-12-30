@@ -4,16 +4,15 @@ import { expect } from '@playwright/test';
 import { demoSchool, signIn } from '../demo';
 import { test } from '../kit';
 
-const plan = [
+const changes = [
   { en: 'Mathematics', si: 'ගණිතය', periods: '6' },
-  { en: 'Science', si: 'විද්‍යාව', periods: '5' },
-  { en: 'Sinhala', si: 'සිංහල', periods: '6' },
+  { en: 'Science', si: 'විද්‍යාව', periods: '4' },
 ];
 
 test('grades and classes', async ({ page, lang, tutorial }) => {
   const tut = await tutorial('grades');
   const t = (k: string, v?: Record<string, string | number>) => tut.t('grades', k, v);
-  const { email } = await demoSchool('grades', lang, lang === 'si' ? '99993' : '99992', 'subjects');
+  const { email } = await demoSchool('grades', lang, lang === 'si' ? '99993' : '99992', 'fresh');
   await signIn(page, tut, email);
 
   await tut.start();
@@ -37,17 +36,24 @@ test('grades and classes', async ({ page, lang, tutorial }) => {
     en: 'Add the classes in this grade. Each click adds the next class: 6A, 6B, 6C.',
     si: 'මෙම ශ්‍රේණියේ පන්ති එක් කරන්න. සෑම ක්ලික් කිරීමකින්ම ඊළඟ පන්තිය එක් වේ: 6A, 6B, 6C.',
   }, 2400);
-  for (const name of ['6A', '6B', '6C']) await tut.click(page.getByRole('button', { name: t('classes.add', { name }) }), 900);
+  await tut.click(page.getByRole('button', { name: t('classes.add', { name: '6A' }) }), 900);
+  const suggest = page.getByRole('dialog', { name: t('suggest.title', { n: 6 }) });
+  await expect(suggest).toBeVisible();
+  await tut.say({
+    en: 'With the first class, Sathiya suggests subjects from the Ministry timetable. Check the language and religion, then click "Use these subjects".',
+    si: 'පළමු පන්තිය සමඟ, සතිය අමාත්‍යාංශ කාලසටහනෙන් විෂයයන් යෝජනා කරයි. භාෂාව සහ ආගම පරීක්ෂා කර, "මෙම විෂයන් යොදන්න" ක්ලික් කරන්න.',
+  });
+  await tut.click(suggest.getByRole('button', { name: t('suggest.use') }));
+  await expect(suggest).toBeHidden();
+  for (const name of ['6B', '6C']) await tut.click(page.getByRole('button', { name: t('classes.add', { name }) }), 900);
   await tut.still('classes');
 
   await tut.say({
-    en: 'Now add the subjects this grade learns, and the number of periods each one gets in a week.',
-    si: 'දැන් මෙම ශ්‍රේණිය ඉගෙන ගන්නා විෂයයන් සහ එක් එක් විෂයට සතියකට ලැබෙන කාලච්ඡේද ගණන එක් කරන්න.',
+    en: 'The subjects and periods are filled in. Change any number to match your school.',
+    si: 'විෂයයන් සහ කාලච්ඡේද ගණන පුරවා ඇත. ඔබේ පාසලට ගැලපෙන ලෙස ඕනෑම ගණනක් වෙනස් කරන්න.',
   }, 2600);
-  for (const s of plan) {
-    await tut.click(page.getByRole('combobox', { name: t('plan.addSubject') }), 600);
-    await tut.click(page.getByRole('option', { name: s[lang], exact: true }), 700);
-    const periods = page.getByRole('spinbutton', { name: t('plan.perWeekFor', { name: s[lang] }) });
+  for (const s of changes) {
+    const periods = page.getByRole('spinbutton', { name: t('plan.perWeekFor', { name: s[lang] }), exact: true });
     await periods.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'smooth' }));
     await periods.fill('');
     await tut.type(periods, s.periods, 300);

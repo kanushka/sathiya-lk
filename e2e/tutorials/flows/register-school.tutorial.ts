@@ -123,7 +123,7 @@ test('register a school', async ({ page, lang, tutorial }) => {
   await tut.still('admin-dashboard');
   await tut.card(
     { en: 'Your school is registered', si: 'ඔබේ පාසල ලියාපදිංචි විය' },
-    { en: 'Next: add classes, subjects and teachers.', si: 'ඊළඟට: පන්ති, විෂයයන් සහ ගුරුවරුන් එක් කරන්න.' },
+    { en: 'Next: check your subjects, then add classes and teachers.', si: 'ඊළඟට: විෂයයන් පරීක්ෂා කර, පන්ති සහ ගුරුවරුන් එක් කරන්න.' },
   );
   await tut.finish();
 });
