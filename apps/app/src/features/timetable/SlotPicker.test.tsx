@@ -54,7 +54,7 @@ describe('SlotPicker', () => {
     expect(screen.queryByRole('button', { name: /Mrs. N. Perera/ })).not.toBeInTheDocument();
     await userEvent.clear(screen.getByPlaceholderText('Search name or staff ID…'));
     await userEvent.type(screen.getByPlaceholderText('Search name or staff ID…'), 'zzz');
-    expect(screen.getByText('No Science teacher matches “zzz”.')).toBeInTheDocument();
+    expect(screen.getByText('No Science teacher matches "zzz".')).toBeInTheDocument();
   });
 
   it('says who already teaches the subject in the class', async () => {
@@ -123,7 +123,7 @@ describe('SlotPicker', () => {
     expect(h.onSave).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: /Mr. P. Bandara/ }));
     expect(h.onSave).toHaveBeenCalledWith({ id: 'e-6b-0-1', day: 0, period: 1, classIds: [C.c6b], lessons: [{ subjectId: S.maths, teacherId: T.bandara }] });
-    await userEvent.click(screen.getByRole('button', { name: 'Clear slot' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Clear period' }));
     expect(h.onClear).toHaveBeenCalledWith('e-6b-0-1');
   });
 

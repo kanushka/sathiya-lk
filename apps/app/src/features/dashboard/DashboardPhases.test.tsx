@@ -81,7 +81,7 @@ describe('dashboard by phase', () => {
     const heading = screen.getByRole('heading', { name: 'Needs attention' });
     const attention = heading.closest('details')!;
     expect(attention).not.toHaveAttribute('open');
-    expect(within(heading.closest('summary')!).getByText('1 entry outside the period template')).toBeVisible();
+    expect(within(heading.closest('summary')!).getByText('1 lesson outside the period template')).toBeVisible();
     expect(within(attention).getByText(/6A Friday P20/)).not.toBeVisible();
     await userEvent.setup().click(heading);
     expect(attention).toHaveAttribute('open');

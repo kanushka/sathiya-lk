@@ -38,8 +38,8 @@
     "loadError": "Could not load schools.",
     "open": "Open",
     "details": "Details",
-    "disable": "Disable",
-    "enable": "Enable",
+    "disable": "Suspend",
+    "enable": "Reactivate",
     "all": "All",
     "filterCount": "{{label}}, {{count}}",
     "review": "Review",
@@ -85,24 +85,24 @@
   },
   "status": {
     "active": "Active",
-    "disabled": "Disabled",
+    "disabled": "Suspended",
     "pending": "Pending review",
     "rejected": "Not approved"
   },
   "confirmDisable": {
-    "title": "Disable {{name}}?",
-    "body": "Admins and teachers can still sign in, but they will only see a \"school suspended\" screen and can't use the app until you enable it again.",
-    "confirm": "Disable school"
+    "title": "Suspend {{name}}?",
+    "body": "Admins and teachers can still sign in, but they will only see a \"school suspended\" screen and can't use the app until you reactivate it.",
+    "confirm": "Suspend school"
   },
   "toast": {
-    "disabled": "{{name}} disabled",
-    "enabled": "{{name}} enabled",
+    "disabled": "{{name}} suspended",
+    "enabled": "{{name}} reactivated",
     "failed": "Could not change status: {{message}}"
   },
   "releaseCensus": {
     "button": "Release census number",
     "title": "Release census number {{censusNo}}?",
-    "body": "This removes census number {{censusNo}} from {{name}} so another school can register with it. {{name}} keeps its data but will have no census number. This cannot be undone. Usually done after disabling a fake or squatting registration.",
+    "body": "This removes census number {{censusNo}} from {{name}} so another school can register with it. {{name}} keeps its data but will have no census number. This cannot be undone. Usually done after suspending a fake or squatting registration.",
     "confirm": "Release {{censusNo}}",
     "toast": {
       "released": "Census number {{censusNo}} released from {{name}}",
@@ -132,12 +132,12 @@
   },
   "usage": {
     "title": "Usage",
-    "intro": "Record counts per school. The entries count covers the active year only.",
+    "intro": "Record counts per school. The lessons count covers the active year only.",
     "columns": {
       "school": "School",
       "teachers": "Teachers",
       "classes": "Classes",
-      "entries": "Entries",
+      "entries": "Lessons",
       "lastActivity": "Last activity"
     },
     "totals": "Total",
@@ -146,8 +146,8 @@
     "loading": "Loading…",
     "countError": "Error",
     "phone": {
-      "entries_one": "{{count}} entry",
-      "entries_other": "{{count}} entries"
+      "entries_one": "{{count}} lesson",
+      "entries_other": "{{count}} lessons"
     }
   },
   "subjects": {

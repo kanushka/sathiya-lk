@@ -197,7 +197,7 @@ describe('subjects page', () => {
     await rowAction(user, row, 'Delete');
     const dialog = screen.getByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Used in 12 slots');
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Used in 12 periods');
     expect(within(dialog).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
   });
 
@@ -220,7 +220,7 @@ describe('subjects page', () => {
     render();
     const cell = screen.getByRole('button', { name: 'Show classes for Science' });
     expect(cell).toHaveTextContent('6A6B6C');
-    expect(cell).toHaveTextContent(/3 classes · (\d+ slots?|Not placed yet)/);
+    expect(cell).toHaveTextContent(/3 classes · (\d+ periods?|Not placed yet)/);
     await user.click(cell);
     const dialog = screen.getByRole('dialog', { name: 'Science' });
     expect(dialog).toHaveTextContent('3 classes in 1 grade.');
@@ -306,7 +306,7 @@ describe('subjects page on a phone', () => {
     expect(unused.compareDocumentPosition(used) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(unused).getByRole('button', { name: 'Delete Pali' })).toBeInTheDocument();
     expect(within(used).queryByRole('button', { name: /^Delete/ })).not.toBeInTheDocument();
-    expect(within(used).getAllByText(/\d+ slots?$/).length).toBeGreaterThan(0);
+    expect(within(used).getAllByText(/\d+ periods?$/).length).toBeGreaterThan(0);
   });
 
   it('keeps Load standard list and Import as buttons below the title row', () => {

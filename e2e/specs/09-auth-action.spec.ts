@@ -44,6 +44,6 @@ test.describe('/auth/action', () => {
   test('an invalid code shows the error state', async ({ page }) => {
     await page.goto('/auth/action?mode=resetPassword&oobCode=not-a-real-code');
     await expect(page.getByRole('heading', { name: 'Link problem' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Go to login' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Go to sign-in' })).toBeVisible();
   });
 });

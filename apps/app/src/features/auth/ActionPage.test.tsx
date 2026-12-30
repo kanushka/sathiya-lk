@@ -100,7 +100,7 @@ describe('resetPassword', () => {
     await fill(user, 'secret12', 'secret12');
     expect(await screen.findByRole('heading', { name: 'Password changed' })).toBeInTheDocument();
     expect(api.confirmNewPassword).toHaveBeenCalledWith('xyz', 'secret12');
-    expect(screen.getByRole('link', { name: 'Go to login' })).toHaveAttribute('href', '/login');
+    expect(screen.getByRole('link', { name: 'Go to sign-in' })).toHaveAttribute('href', '/login');
   });
 
   it('rejects a short password', async () => {
@@ -178,7 +178,7 @@ describe('error states', () => {
     fail();
     at(`mode=${mode}&oobCode=bad`);
     await screen.findByRole('alert');
-    expect(screen.getByRole('link', { name: 'Go to login' })).toHaveAttribute('href', '/login');
+    expect(screen.getByRole('link', { name: 'Go to sign-in' })).toHaveAttribute('href', '/login');
   });
 });
 

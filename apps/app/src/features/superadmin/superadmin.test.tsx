@@ -54,17 +54,17 @@ describe('SchoolsPage', () => {
   it('disables via callable after confirm', async () => {
     const setStatus = renderPage();
     const row = screen.getByText('Siripura Central College').closest('tr') as HTMLElement;
-    await userEvent.click(within(row).getByRole('button', { name: 'Disable' }));
+    await userEvent.click(within(row).getByRole('button', { name: 'Suspend' }));
     expect(setStatus).not.toHaveBeenCalled();
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Disable school' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Suspend school' }));
     await waitFor(() => expect(setStatus).toHaveBeenCalledWith({ schoolId: 'a', status: 'disabled' }));
-    expect(await screen.findByText('Siripura Central College disabled')).toBeInTheDocument();
+    expect(await screen.findByText('Siripura Central College suspended')).toBeInTheDocument();
   });
 
   it('enables without confirm', async () => {
     const setStatus = renderPage();
     const row = screen.getByText('Hill View').closest('tr') as HTMLElement;
-    await userEvent.click(within(row).getByRole('button', { name: 'Enable' }));
+    await userEvent.click(within(row).getByRole('button', { name: 'Reactivate' }));
     await waitFor(() => expect(setStatus).toHaveBeenCalledWith({ schoolId: 'c', status: 'active' }));
   });
 
@@ -72,7 +72,7 @@ describe('SchoolsPage', () => {
     const setStatus = vi.fn().mockRejectedValue(new Error('nope'));
     renderPage(setStatus);
     const row = screen.getByText('Hill View').closest('tr') as HTMLElement;
-    await userEvent.click(within(row).getByRole('button', { name: 'Enable' }));
+    await userEvent.click(within(row).getByRole('button', { name: 'Reactivate' }));
     expect(await screen.findByText('Could not change status: Something went wrong. Try again.')).toBeInTheDocument();
     expect(screen.queryByText(/nope/)).toBeNull();
   });
@@ -81,7 +81,7 @@ describe('SchoolsPage', () => {
     const setStatus = vi.fn().mockRejectedValue(new ApiError('not-allowed', 'raw server text'));
     renderPage(setStatus);
     const row = screen.getByText('Hill View').closest('tr') as HTMLElement;
-    await userEvent.click(within(row).getByRole('button', { name: 'Enable' }));
+    await userEvent.click(within(row).getByRole('button', { name: 'Reactivate' }));
     expect(await screen.findByText('Could not change status: You do not have permission to do this.')).toBeInTheDocument();
   });
 
@@ -95,7 +95,7 @@ describe('SchoolsPage', () => {
     await user.type(screen.getByLabelText('Search schools'), 'සිරිපුර');
     expect(rowNames()).toEqual([expect.stringContaining('Siripura')]);
     await user.clear(screen.getByLabelText('Search schools'));
-    await user.click(screen.getByRole('radio', { name: 'Disabled, 1' }));
+    await user.click(screen.getByRole('radio', { name: 'Suspended, 1' }));
     expect(rowNames()).toEqual([expect.stringContaining('Hill View')]);
     await user.click(screen.getByRole('radio', { name: 'All, 3' }));
     await pickOption(user, screen.getByRole('combobox', { name: /^District/ }), 'Kandy');
@@ -123,7 +123,7 @@ describe('SchoolsPage', () => {
   it('cancel in the disable confirm does not call the callable', async () => {
     const setStatus = renderPage();
     const row = screen.getByText('Siripura Central College').closest('tr') as HTMLElement;
-    await userEvent.click(within(row).getByRole('button', { name: 'Disable' }));
+    await userEvent.click(within(row).getByRole('button', { name: 'Suspend' }));
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
     expect(setStatus).not.toHaveBeenCalled();
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -242,7 +242,7 @@ describe('SchoolDetail', () => {
     expect(screen.getByText('Kandy')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open read-only view' })).toHaveAttribute('href', '/super/schools/a/admin');
     expect(await screen.findByText('58')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Disable' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Suspend' })).toBeInTheDocument();
   });
 });
 

@@ -75,7 +75,7 @@ describe('profile page', () => {
 
   it('blocks save on an invalid prefix or empty name and warns about existing IDs', async () => {
     const { user } = setup();
-    expect(screen.getByText(/existing staff IDs are not changed/i)).toBeInTheDocument();
+    expect(screen.getByText(/existing staff IDs do not change/i)).toBeInTheDocument();
     await user.type(screen.getByLabelText('City'), 'Kurunegala');
     const prefix = screen.getByLabelText('Staff ID prefix');
     await user.clear(prefix);

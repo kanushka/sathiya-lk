@@ -13,7 +13,7 @@
     "nameSi": "School name in Sinhala",
     "district": "District",
     "prefix": "Staff ID prefix",
-    "prefixHint": "2 to 5 capital letters. Warning: existing staff IDs are not changed, only new teachers use the new prefix.",
+    "prefixHint": "2 to 5 capital letters. Existing staff IDs do not change. Only new teachers use the new prefix.",
     "prefixError": "2 to 5 capital letters",
     "required": "Required",
     "city": "City",

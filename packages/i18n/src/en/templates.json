@@ -4,11 +4,11 @@
     "subtitle": "The bell schedule. A new class uses the template of its grade's latest class, or the one for its grade, or the school default.",
     "empty": "No templates yet",
     "emptyBody": "Create a template to define the school's periods.",
-    "orphans": "{{n}} timetable entries no longer fit a period. Review them under Needs attention.",
+    "orphans": "{{n}} lessons no longer fit a period. Review them under Needs attention.",
     "saved": "Template saved",
     "inUse_one": "{{count}} lesson sits in a period you removed, merged or turned into a break. Move it first.",
     "inUse_other": "{{count}} lessons sit in periods you removed, merged or turned into breaks. Move them first.",
-    "tooManyMoves": "Too many timetable entries would move at once. Edit fewer periods per save.",
+    "tooManyMoves": "Too many lessons would move at once. Edit fewer periods per save.",
     "saveFailed": "Could not save. Try again."
   },
   "list": {
@@ -75,8 +75,8 @@
   },
   "shrink": {
     "title": "Remove periods?",
-    "body": "{{count}} timetable entry will be orphaned and listed under Needs attention.",
-    "body_other": "{{count}} timetable entries will be orphaned and listed under Needs attention.",
+    "body": "{{count}} lesson will be orphaned and listed under Needs attention.",
+    "body_other": "{{count}} lessons will be orphaned and listed under Needs attention.",
     "confirm": "Save anyway",
     "cancel": "Go back"
   }

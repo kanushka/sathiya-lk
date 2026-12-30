@@ -187,23 +187,23 @@ describe('GroupTeachersStep', () => {
     await userEvent.click(optionRow('Catholicism'));
     await userEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /B\. Perera/ }));
     expect(optionRow('Buddhism')).toHaveTextContent('Same teacher twice');
-    expect(screen.getByText('One teacher can’t take two options in the same period.')).toBeInTheDocument();
+    expect(screen.getByText("One teacher can't take two options in the same period.")).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Assign' })).toBeDisabled();
   });
 
   it('names the blockers and offers pinning other slots when the slot is busy', async () => {
     const h = setup({}, [...roomy, entry('x', 2, 4, [C.c12a], [[S.buddhism, T.ananda]])]);
     expect(optionRow('Buddhism')).toHaveTextContent('⚠ busy');
-    expect(screen.getByText('Ven. Ananda Thero · Teaching 12A · Buddhism on Wed P4. Pin the other free slots instead.')).toBeInTheDocument();
+    expect(screen.getByText('Ven. Ananda Thero · Teaching 12A · Buddhism on Wed P4. Pin the other free periods instead.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Assign' })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Pin other slots' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Pin other periods' }));
     expect(h.onConfirm).toHaveBeenCalledWith(spec([C.c6b, C.c6a]), false, true);
   });
 
   it('gives a generic note when the class already has a lesson at the slot', async () => {
     const h = setup({ slot: { day: 0, period: 1 } });
-    expect(screen.getByText('Mon P1 isn’t free for 6A+6B. Pin the other free slots instead.')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Pin other slots' }));
+    expect(screen.getByText("Mon P1 isn't free for 6A+6B. Pin the other free periods instead.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Pin other periods' }));
     expect(h.onConfirm).toHaveBeenCalledWith(spec([C.c6b, C.c6a]), false, true);
   });
 

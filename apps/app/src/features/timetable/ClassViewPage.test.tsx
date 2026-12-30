@@ -130,7 +130,7 @@ describe('ClassViewPage', () => {
     setup();
     await activate('Wednesday', 2);
     expect(screen.getByRole('dialog', { name: 'Religion' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Remove block' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove group lesson' })).toBeInTheDocument();
   });
 
   describe('clear the whole class', () => {
@@ -177,7 +177,7 @@ describe('ClassViewPage', () => {
   it('clears a filled slot from the picker', async () => {
     const api = setup();
     await activate('Monday', 1);
-    await userEvent.click(screen.getByRole('button', { name: 'Clear slot' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Clear period' }));
     await waitFor(() => expect(api.deleteEntry).toHaveBeenCalledWith({ schoolId: ctx.school.id, yearId: 'y-2026', entryId: 'e-6b-0-1' }));
   });
 
@@ -193,7 +193,7 @@ describe('ClassViewPage', () => {
     await userEvent.click(slot('Wednesday', 2));
     fireEvent.keyDown(slot('Wednesday', 2), { key: 'Delete' });
     expect(screen.getByRole('dialog', { name: 'Religion' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Remove block' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove group lesson' })).toBeInTheDocument();
     expect(api.deleteEntry).not.toHaveBeenCalled();
   });
 
@@ -263,7 +263,7 @@ describe('ClassViewPage', () => {
     const api = setup();
     expect(screen.queryByRole('button', { name: 'Fill empty with class teacher' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Pin / })).not.toBeInTheDocument();
-    expect(screen.queryByText(/choose “Assign and pin more”/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/choose "Assign and pin more"/)).not.toBeInTheDocument();
     await userEvent.click(slot('Wednesday', 4));
     await userEvent.click(slot('Wednesday', 4));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -365,7 +365,7 @@ describe('ClassViewPage', () => {
 
     it('shows a hint before any pin mode starts', () => {
       setup();
-      expect(screen.getByText(/choose “Assign and pin more” or use the pin button/)).toBeInTheDocument();
+      expect(screen.getByText(/choose "Assign and pin more" or use the pin button/)).toBeInTheDocument();
       expect(screen.queryByRole('region', { name: 'Pin mode' })).not.toBeInTheDocument();
     });
 
@@ -448,7 +448,7 @@ describe('ClassViewPage', () => {
 
     it('suggests and pins the remaining periods', async () => {
       const api = await assignScience();
-      await userEvent.click(within(pinBar()).getByRole('button', { name: 'Suggest 1 slot' }));
+      await userEvent.click(within(pinBar()).getByRole('button', { name: 'Suggest 1 period' }));
       expect(cellNamed(/^Thursday, period 7, .*: pin Science with Mrs\. S\. Gunasekara, suggested$/)).toHaveTextContent('Suggested');
       await userEvent.click(within(pinBar()).getByRole('button', { name: 'Pin 1 suggested' }));
       await waitFor(() => expect(api.saveEntry).toHaveBeenCalledTimes(2));
@@ -506,7 +506,7 @@ describe('ClassViewPage', () => {
 
     it('never offers or shows more suggestions than still needed', async () => {
       await assignScience();
-      await userEvent.click(within(pinBar()).getByRole('button', { name: 'Suggest 1 slot' }));
+      await userEvent.click(within(pinBar()).getByRole('button', { name: 'Suggest 1 period' }));
       await userEvent.click(cellNamed(/^Friday, period 5, .*: pin Science/));
       await waitFor(() => expect(pinBar()).toHaveTextContent('5 of 5 placed · complete'));
       expect(within(pinBar()).queryByRole('button', { name: /suggested$/ })).not.toBeInTheDocument();
@@ -611,7 +611,7 @@ describe('ClassViewPage', () => {
     it('edits a filled cell as before when not pinning', async () => {
       setup();
       await activate('Monday', 1);
-      expect(screen.getByRole('button', { name: 'Clear slot' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Clear period' })).toBeInTheDocument();
     });
   });
 });
@@ -637,7 +637,7 @@ describe('ClassViewPage outside the period template', () => {
     const section = screen.getByRole('region', { name: 'Outside the period template' });
     expect(section).toHaveTextContent('Fri P8 · 6C · Science · Mrs. S. Gunasekara');
     await userEvent.click(within(section).getByRole('button', { name: 'Delete Fri P8 Science' }));
-    await userEvent.click(within(screen.getByRole('dialog', { name: 'Delete this entry?' })).getByRole('button', { name: 'Delete' }));
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Delete this lesson?' })).getByRole('button', { name: 'Delete' }));
     expect(api.deleteEntry).toHaveBeenCalledWith({ schoolId: ctx.school.id, yearId: 'y-2026', entryId: 'o-6c' });
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Outside the period template' })).not.toBeInTheDocument());
   });

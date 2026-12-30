@@ -63,7 +63,7 @@ export function NameFields({ legend, enLabel, siLabel, en, si, onEn, onSi, missi
       <legend className="mb-1.5 p-0 text-[13px] font-semibold text-ink-soft">
         {legend ?? t('names.legend')}
         <span className="ml-0.5 text-danger" aria-hidden="true">*</span>
-        <span className="ml-1.5 font-normal text-ink-muted">— {t('names.either')}</span>
+        <span className="ml-1.5 font-normal text-ink-muted">{t('names.either')}</span>
       </legend>
       <div className="grid gap-3 sm:grid-cols-2">
         {siFirst && input('si', si, onSi, siError, siErrId, siPlaceholder)}

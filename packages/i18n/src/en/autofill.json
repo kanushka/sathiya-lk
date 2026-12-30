@@ -69,8 +69,8 @@
     "grades": "Grades to start over",
     "pickGrades": "Pick grades",
     "gradeOption": "Grade {{grade}}",
-    "replace_one": "{{count}} hand-placed slot in these grades will be replaced.",
-    "replace_other": "{{count}} hand-placed slots in these grades will be replaced.",
+    "replace_one": "{{count}} hand-placed lesson in these grades will be replaced.",
+    "replace_other": "{{count}} hand-placed lessons in these grades will be replaced.",
     "nothingToReplace": "These grades have no lessons yet.",
     "run": "Generate timetable",
     "back": "Back"
@@ -96,7 +96,7 @@
     "grade": "Grade {{grade}}",
     "unplaced_one": "{{count}} item not fully placed",
     "unplaced_other": "{{count}} items not fully placed",
-    "samePattern": "{{percent}}% of subjects in the same slot all week",
+    "samePattern": "{{percent}}% of subjects in the same period all week",
     "changes": "{{added}} new lessons, {{removed}} removed",
     "tabs": "Preview sections",
     "tab": {
@@ -114,7 +114,7 @@
     "saving": "Saving…",
     "saved_one": "Auto-fill saved {{count}} lesson.",
     "saved_other": "Auto-fill saved {{count}} lessons.",
-    "clash": "The timetable changed since you generated this — run again.",
+    "clash": "The timetable changed since you generated this. Run it again.",
     "rerun": "Run again",
     "busy": "Someone else is saving to this timetable. Try again in a moment.",
     "partial": "Saving stopped part-way ({{written}} lessons written, {{deleted}} removed). Run auto-fill again with Fill around to finish.",
@@ -122,7 +122,7 @@
     "minShort_one": "{{teacher}}: {{count}} lesson short of their weekly minimum",
     "minShort_other": "{{teacher}}: {{count}} lessons short of their weekly minimum",
     "backToOptions": "Back to options",
-    "tooMany": "Too many lessons to save at once — start over fewer grades."
+    "tooMany": "Too many lessons to save at once. Start over with fewer grades."
   },
   "allocation": {
     "hint": "Who teaches each subject. Change a teacher, then re-run placement.",
@@ -135,7 +135,7 @@
     "pick": "Class",
     "legend": "Outlined lessons are new. The others are already in the timetable.",
     "empty": "No class gets new lessons.",
-    "newCell": "New: {{title}} {{sub}} — {{day}}, period {{n}}, {{time}}",
+    "newCell": "New: {{title}} {{sub}}, {{day}}, period {{n}}, {{time}}",
     "unplaced_one": "{{count}} item not placed",
     "unplaced_other": "{{count}} items not placed"
   },
@@ -151,11 +151,11 @@
       "no-room": "The class has no free periods left for it.",
       "minutes-unbuildable": "{{minutes}} cannot be made from the free periods on {{day}}.",
       "minutes-unbuildable-week": "{{minutes}} cannot be made from the free periods.",
-      "block-unavailable": "No period on {{day}} is free for every class and teacher in the block.",
-      "block-unavailable-week": "No period is free for every class and teacher in the block.",
+      "block-unavailable": "No period on {{day}} is free for every class and teacher in the group.",
+      "block-unavailable-week": "No period is free for every class and teacher in the group.",
       "subject-cap": "{{teacher}} would teach more than two subjects in this class.",
       "subject-cap-any": "Every teacher who can take it already teaches two subjects in this class.",
-      "duplicate-option-teacher": "Two options of the block have the same teacher."
+      "duplicate-option-teacher": "Two options of the group have the same teacher."
     },
     "fix": {
       "class": "Open class",

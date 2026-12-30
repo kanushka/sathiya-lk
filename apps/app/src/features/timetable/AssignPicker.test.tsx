@@ -83,7 +83,7 @@ describe('AssignPicker', () => {
   it('filters subjects, says when nothing matches, and Enter picks the top match', async () => {
     setup();
     await userEvent.type(subjectSearch(), 'zzz');
-    expect(screen.getByText('No subject matches “zzz”.')).toBeInTheDocument();
+    expect(screen.getByText('No subject matches "zzz".')).toBeInTheDocument();
     await userEvent.clear(subjectSearch());
     await userEvent.type(subjectSearch(), 'sinh{Enter}');
     expect(screen.getByRole('dialog', { name: 'Choose a teacher' })).toBeInTheDocument();
@@ -142,7 +142,7 @@ describe('AssignPicker', () => {
     expect(silva).toHaveTextContent('★ Teaches 6B Sinhala');
     expect(silva).toHaveTextContent('SCC011 · Teaching 6A · Sinhala');
     expect(screen.getByRole('button', { name: 'Assign' })).toBeDisabled();
-    await userEvent.click(within(silva).getByRole('button', { name: 'Use for other slots' }));
+    await userEvent.click(within(silva).getByRole('button', { name: 'Use for other periods' }));
     expect(h.onPin).toHaveBeenCalledWith(singleSpec(C.c6b, S.sinhala, T.rSilva));
     expect(h.onSave).not.toHaveBeenCalled();
   });
@@ -200,7 +200,7 @@ describe('AssignPicker', () => {
     setup();
     await pickSubject('Science');
     await userEvent.type(teacherSearch(), 'zzz');
-    expect(screen.getByText('No Science teacher matches “zzz”.')).toBeInTheDocument();
+    expect(screen.getByText('No Science teacher matches "zzz".')).toBeInTheDocument();
   });
 
   it('goes back to subjects with a cleared search', async () => {
@@ -268,7 +268,7 @@ describe('AssignPicker', () => {
       const h = setup({}, [...roomy, entry('x', 2, 4, [C.c12a], [[S.buddhism, T.ananda]])]);
       await pickSubject('Religion');
       expect(screen.getByText(/Ven\. Ananda Thero · Teaching 12A · Buddhism on Wed P4/)).toBeInTheDocument();
-      await userEvent.click(screen.getByRole('button', { name: 'Pin other slots' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Pin other periods' }));
       expect(h.onSave).not.toHaveBeenCalled();
       expect(h.onPin).toHaveBeenCalledWith(religionSpec([C.c6b, C.c6a]));
       expect(h.onClose).toHaveBeenCalled();

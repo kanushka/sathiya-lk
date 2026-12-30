@@ -87,16 +87,16 @@
       "template": "This removes the period template. It cannot be undone."
     },
     "inUse": {
-      "grade": "Its classes are used in {{count}} slots. Remove them from the timetable first.",
-      "teacher": "Used in {{count}} slots. Remove them from the timetable first.",
-      "subject": "Used in {{count}} slots. Remove them from the timetable first.",
-      "class": "Used in {{count}} slots. Remove them from the timetable first.",
+      "grade": "Its classes are used in {{count}} periods. Remove them from the timetable first.",
+      "teacher": "Used in {{count}} periods. Remove them from the timetable first.",
+      "subject": "Used in {{count}} periods. Remove them from the timetable first.",
+      "class": "Used in {{count}} periods. Remove them from the timetable first.",
       "template": "Used by {{count}} classes. Move those classes to another template first."
     },
     "uses": {
       "lead": "Still in use. Clear these first:",
-      "slots_one": "Timetable: {{count}} slot",
-      "slots_other": "Timetable: {{count}} slots",
+      "slots_one": "Timetable: {{count}} period",
+      "slots_other": "Timetable: {{count}} periods",
       "gradePlans_one": "Grades: subject plan of {{count}} grade",
       "gradePlans_other": "Grades: subject plans of {{count}} grades",
       "classPlans_one": "Classes: custom plan of {{count}} class",
@@ -115,7 +115,7 @@
     "notLinked": "Not linked",
     "pending": "Pending",
     "linked": "Linked",
-    "lastLogin": "Last login {{when}}",
+    "lastLogin": "Last sign-in {{when}}",
     "neverSignedIn": "Not signed in yet",
     "linkUntil": "Personal link until {{when}}"
   },
