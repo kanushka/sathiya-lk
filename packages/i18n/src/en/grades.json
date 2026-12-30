@@ -205,5 +205,20 @@
     "cancel": "Cancel",
     "copy": "Copy plan",
     "done": "Plan copied to {{grades}}."
+  },
+  "suggest": {
+    "title": "Suggested subjects for Grade {{n}}",
+    "subtitle": "From the Ministry timetable for {{year}}. You can change anything after.",
+    "language": "Main language",
+    "religion": "Religion",
+    "heading": "Subjects each week",
+    "missing": "Not in your subject list: {{list}}.",
+    "streams": "Add the three stream subjects as groups, 10 periods each.",
+    "free_one": "{{count}} period is left for the school to decide.",
+    "free_other": "{{count}} periods are left for the school to decide.",
+    "skip": "Skip",
+    "use": "Use these subjects",
+    "done": "Subjects added to Grade {{n}}.",
+    "taken": "Grade {{n}} already has a plan. Nothing was changed."
   }
 }

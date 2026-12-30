@@ -10,13 +10,14 @@ vi.mock('firebase/firestore', () => ({
   collection: vi.fn((_db: unknown, path: string) => ({ path })),
   deleteField: vi.fn(() => 'DELETE'),
   doc: vi.fn((_db: unknown, ...path: string[]) => ({ path: path.join('/') })),
+  runTransaction: vi.fn(),
   updateDoc: vi.fn(),
   writeBatch: vi.fn(),
 }));
 
-import { addDoc, updateDoc, writeBatch } from 'firebase/firestore';
+import { addDoc, runTransaction, updateDoc, writeBatch } from 'firebase/firestore';
 import { call } from '../../lib/callable';
-import { addClass, addGrade, checkClassTemplate, copyGradePlan, saveGradePlan, saveGradeStaffing, setClassTeachers, setClassTemplate, setPlanOverride } from './api';
+import { addClass, addGrade, applySuggestedPlan, checkClassTemplate, copyGradePlan, saveGradePlan, saveGradeStaffing, setClassTeachers, setClassTemplate, setPlanOverride } from './api';
 
 const plan: PlanItem[] = [{ kind: 'subject', subjectId: 's1', perWeek: 4 }];
 
@@ -49,6 +50,34 @@ describe('grade writes', () => {
     expect(update).toHaveBeenCalledTimes(2);
     expect(update).toHaveBeenCalledWith({ path: 'schools/s1/grades/g2' }, { plan });
     expect(commit).toHaveBeenCalledOnce();
+  });
+});
+
+describe('applySuggestedPlan', () => {
+  const runWith = (stored: { plan?: PlanItem[] } | null) => {
+    const tx = { get: vi.fn().mockResolvedValue({ data: () => stored ?? undefined }), update: vi.fn() };
+    vi.mocked(runTransaction).mockImplementation((async (_db: unknown, fn: (t: typeof tx) => Promise<unknown>) => fn(tx)) as never);
+    return tx;
+  };
+
+  it('writes the cleaned plan when the stored plan is empty', async () => {
+    const tx = runWith({ plan: [] });
+    const group: PlanItem = { kind: 'group', key: 'k', nameEn: ' Aesthetic ', nameSi: ' ', optionSubjectIds: ['a'], perWeek: 3 };
+    await expect(applySuggestedPlan('s1', 'g1', [...plan, group])).resolves.toBe(true);
+    expect(tx.get).toHaveBeenCalledWith({ path: 'schools/s1/grades/g1' });
+    expect(tx.update).toHaveBeenCalledExactlyOnceWith(
+      { path: 'schools/s1/grades/g1' },
+      { plan: [...plan, { kind: 'group', key: 'k', nameEn: 'Aesthetic', optionSubjectIds: ['a'], perWeek: 3 }] },
+    );
+  });
+
+  it.each([
+    ['the grade already has a plan', { plan }],
+    ['the grade is gone', null],
+  ])('writes nothing when %s', async (_why, stored) => {
+    const tx = runWith(stored);
+    await expect(applySuggestedPlan('s1', 'g1', plan)).resolves.toBe(false);
+    expect(tx.update).not.toHaveBeenCalled();
   });
 });
 

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
+import { STANDARD_SUBJECTS, type PeriodTemplate, type SchoolContext } from '@sathiya/core';
 import { C, ctx, entries, G, mahasen, S, T } from '@sathiya/core/fixtures';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -140,7 +141,7 @@ describe('grades page', () => {
   it('add class names 6D', async () => {
     const user = await openGrade6();
     await user.click(screen.getByRole('button', { name: '+ Add class 6D' }));
-    expect(api.addClass).toHaveBeenCalledWith('siripura', { gradeId: G.g6, name: '6D', templateId: 'tpl-default' });
+    expect(api.addClass).toHaveBeenCalledWith('siripura', { gradeId: G.g6, name: '6D', templateId: 'tpl-short-friday' });
   });
 
   it('typing a per-week count writes once, on blur, and reverts when cleared', async () => {
@@ -545,5 +546,107 @@ describe('changing a class teacher', () => {
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove' }));
     expect(await screen.findByText(message)).toBeInTheDocument();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+});
+
+describe('suggesting subjects for a new class', () => {
+  const standard = STANDARD_SUBJECTS.map((s) => ({ ...s, id: s.short }));
+  const base: SchoolContext = {
+    ...ctx,
+    subjects: standard,
+    grades: [
+      { id: 'g3', number: 3, plan: [] },
+      { id: G.g6, number: 6, plan: [] },
+      { id: 'g10', number: 10, plan: [] },
+    ],
+    classes: ctx.classes.filter((c) => c.gradeId === G.g6),
+  };
+
+  async function add(over: Partial<SchoolContext> = {}, { grade = 6, year = '2027' } = {}) {
+    const user = userEvent.setup();
+    renderWithSchool(<GradesPage />, { ctx: { ...base, ...over }, years: [{ id: 'y', label: year, status: 'draft' }] });
+    await user.click(screen.getByRole('button', { name: new RegExp(`^Grade ${grade}\\b`) }));
+    await user.click(screen.getByRole('button', { name: /^\+ Add class/ }));
+    return user;
+  }
+  const suggestion = () => screen.queryByRole('dialog', { name: /^Suggested subjects/ });
+
+  it('creates the class, then opens the dialog', async () => {
+    let created = () => undefined as void;
+    vi.mocked(api.addClass).mockReturnValue(new Promise((r) => (created = r)));
+    await add();
+    expect(api.addClass).toHaveBeenCalledWith('siripura', { gradeId: G.g6, name: '6D', templateId: 'tpl-short-friday' });
+    expect(suggestion()).not.toBeInTheDocument();
+    created();
+    expect(await screen.findByRole('dialog', { name: 'Suggested subjects for Grade 6' })).toBeInTheDocument();
+    expect(screen.getByText('From the Ministry timetable for 2027. You can change anything after.')).toBeInTheDocument();
+  });
+
+  it('measures the plan against the template of the new class', async () => {
+    await add();
+    expect(within(suggestion()!).getByText('40 / 39')).toBeInTheDocument();
+  });
+
+  it('keeps the class and writes no plan when skipped', async () => {
+    const user = await add();
+    await user.click(screen.getByRole('button', { name: 'Skip' }));
+    expect(suggestion()).not.toBeInTheDocument();
+    expect(api.addClass).toHaveBeenCalledOnce();
+    expect(api.applySuggestedPlan).not.toHaveBeenCalled();
+  });
+
+  it('saves the suggestion and says so', async () => {
+    vi.mocked(api.applySuggestedPlan).mockResolvedValue(true);
+    const user = await add();
+    await user.click(screen.getByRole('button', { name: 'Use these subjects' }));
+    expect(api.applySuggestedPlan).toHaveBeenCalledExactlyOnceWith('siripura', G.g6, expect.arrayContaining([{ kind: 'subject', subjectId: 'Sin', perWeek: 5 }]));
+    expect(await screen.findByText('Subjects added to Grade 6.')).toBeInTheDocument();
+    expect(suggestion()).not.toBeInTheDocument();
+  });
+
+  it('says nothing changed when the grade got a plan meanwhile', async () => {
+    vi.mocked(api.applySuggestedPlan).mockResolvedValue(false);
+    const user = await add();
+    await user.click(screen.getByRole('button', { name: 'Use these subjects' }));
+    expect(await screen.findByText('Grade 6 already has a plan. Nothing was changed.')).toBeInTheDocument();
+    expect(suggestion()).not.toBeInTheDocument();
+  });
+
+  it('keeps the dialog open when the save fails', async () => {
+    vi.mocked(api.applySuggestedPlan).mockRejectedValue(new Error('offline'));
+    const user = await add();
+    await user.click(screen.getByRole('button', { name: 'Use these subjects' }));
+    expect(await screen.findByText('Could not save the change. Try again.')).toBeInTheDocument();
+    expect(suggestion()).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Use these subjects' })).toBeEnabled();
+  });
+
+  it('shows an error and no dialog when the class is not created', async () => {
+    vi.mocked(api.addClass).mockRejectedValue(new Error('denied'));
+    await add();
+    expect(await screen.findByText('Could not save the change. Try again.')).toBeInTheDocument();
+    expect(suggestion()).not.toBeInTheDocument();
+  });
+
+  it.each<[string, Partial<SchoolContext>, { grade?: number; year?: string }]>([
+    ['the grade has a plan', { grades: [{ id: G.g6, number: 6, plan: [{ kind: 'subject', subjectId: 'Math', perWeek: 5 }] }] }, {}],
+    ['no suggested subject is in the school list', { subjects: [{ id: 'x', nameEn: 'Chess', nameSi: 'චෙස්', short: 'Chs', color: '#ffffff' }] }, {}],
+    ['the Ministry has no plan for that grade and year', {}, { grade: 10, year: '2029' }],
+  ])('does not open when %s', async (_why, over, opts) => {
+    await add(over, opts);
+    expect(api.addClass).toHaveBeenCalledOnce();
+    expect(suggestion()).not.toBeInTheDocument();
+  });
+
+  it('starts from the school medium', async () => {
+    await add({ school: { ...ctx.school, medium: ['en', 'ta'] } });
+    expect(screen.getByRole('combobox', { name: /^Main language/ })).toHaveTextContent('Tamil');
+    expect(screen.getByRole('combobox', { name: /^Religion/ })).toHaveTextContent('Saivaneri');
+  });
+
+  it('gives the first class of a grade the template made for that grade', async () => {
+    const primary: PeriodTemplate = { ...ctx.templates[0]!, id: 'tpl-3-4', name: 'Grades 3–4', isDefault: false, grades: [3, 4] };
+    await add({ templates: [...ctx.templates, primary] }, { grade: 3 });
+    expect(api.addClass).toHaveBeenCalledWith('siripura', { gradeId: 'g3', name: '3A', templateId: 'tpl-3-4' });
   });
 });
