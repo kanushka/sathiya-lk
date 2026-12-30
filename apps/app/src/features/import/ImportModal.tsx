@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 import {
+  missingDefaults,
   readSheets,
+  standardList,
   subjectsFingerprint,
   teacherCode,
   teacherDisplayName,
@@ -27,7 +29,6 @@ import { useToast } from '../../ui/Toast';
 import { importSetup } from './api';
 import { ImportFileError, readImportFile } from './readFile';
 import { fetchDefaultSubjects } from '../subjects/api';
-import { missingDefaults, standardList } from '../subjects/standard';
 import { downloadBlob, templateCopy, templateCsv, templateSheetNames, templateXlsx } from './template';
 
 type View =

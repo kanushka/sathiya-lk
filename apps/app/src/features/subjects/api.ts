@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { paths, type DefaultSubjectsDoc, type Subject } from '@sathiya/core';
+import { paths, standardList, type DefaultSubjectsDoc, type SubjectInput } from '@sathiya/core';
 import { addDoc, collection, deleteField, doc, getDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
-import { standardList } from './standard';
 
-export type SubjectInput = Omit<Subject, 'id'>;
+export type { SubjectInput };
 
 export function cleanSubject(s: SubjectInput): SubjectInput {
   const nameSi = s.nameSi?.trim();

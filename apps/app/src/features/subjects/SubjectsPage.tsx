@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { hasName, nameTaken, pickName, setupUses, subjectClasses, usageCount, type Lang, type Subject } from '@sathiya/core';
+import { hasName, missingDefaults, nameTaken, pickName, setupUses, subjectClasses, usageCount, type Lang, type Subject } from '@sathiya/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSchool, useYear } from '../../app/SchoolProvider';
@@ -24,7 +24,6 @@ import { DeleteSetupModal } from '../teachers/DeleteSetupModal';
 import * as api from './api';
 import { InlineInput } from './InlineInput';
 import { SHORT_MAX } from './palette';
-import { missingDefaults } from './standard';
 import { SubjectClassesModal } from './SubjectClassesModal';
 import { SubjectModal } from './SubjectModal';
 
