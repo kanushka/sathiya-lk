@@ -17,6 +17,10 @@ const KNOWN = new Map<string, string>([
   ['drama', 'Dra'],
 ]);
 
+export function knownSubjectShort(name: string): string | undefined {
+  return KNOWN.get(normalize(name));
+}
+
 const latinWords = (name: string) =>
   name
     .split(/[\s&/,\-]+/)
