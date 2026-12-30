@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 import { callables, firstYearLabel, paths, type PeriodTemplate } from '@sathiya/core';
-import { defaultTemplate } from '@sathiya/core/fixtures';
 import { httpsCallable } from 'firebase/functions';
 import { describe, expect, it } from 'vitest';
 import type { RegisterSchoolReq as RegisterSchoolInput } from '@sathiya/core';
@@ -61,8 +60,7 @@ describe('registerSchool', () => {
     const tpls = await adminDb.collection(paths.templates(schoolId)).get();
     expect(tpls.size).toBe(1);
     const tpl = tpls.docs[0]!.data() as PeriodTemplate;
-    expect(tpl).toMatchObject({ isDefault: true, mode: 'same', name: 'School default' });
-    expect(tpl.rows).toEqual(defaultTemplate.rows);
+    expect(tpl).toMatchObject({ isDefault: true, mode: 'same', name: 'Grades 6–13', grades: [6, 7, 8, 9, 10, 11, 12, 13] });
     expect(tpl.rows.filter((r) => r.type === 'period')).toHaveLength(8);
     expect(tpl.rows.filter((r) => r.type === 'interval')).toHaveLength(1);
 
@@ -72,15 +70,15 @@ describe('registerSchool', () => {
     expect(school.activeYearId).toBe(years.docs[0]!.id);
   });
 
-  it('seeds the primary templates for the grades a school teaches', async () => {
+  it('seeds only the templates for the grades a school teaches, the first as default', async () => {
     const c = await signUp();
     const { schoolId } = await c.call('registerSchool', schoolReq({ grades: [1, 2, 3, 4, 5] }));
     const tpls = (await adminDb.collection(paths.templates(schoolId)).get()).docs.map((d) => d.data() as PeriodTemplate);
-    expect(tpls.map((t) => t.name).sort()).toEqual(['Grade 5', 'Grades 1–2', 'Grades 3–4', 'School default']);
-    expect(tpls.filter((t) => t.isDefault).map((t) => t.name)).toEqual(['School default']);
+    expect(tpls.map((t) => t.name).sort()).toEqual(['Grade 5', 'Grades 1–2', 'Grades 3–4']);
+    expect(tpls.filter((t) => t.isDefault).map((t) => t.name)).toEqual(['Grades 1–2']);
     const g12 = tpls.find((t) => t.name === 'Grades 1–2')!;
     expect(g12.rows[0]).toEqual({ type: 'activity', start: '07:30', end: '07:45', nameEn: 'Morning assembly', nameSi: 'උදෑසන රැස්වීම' });
-    expect(g12.rows.at(-1)).toEqual({ type: 'period', start: '11:35', end: '11:45' });
+    expect(g12.rows.at(-1)).toEqual({ type: 'period', start: '11:25', end: '11:45' });
   });
 
   it('keeps an existing super flag', async () => {

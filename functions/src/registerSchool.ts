@@ -14,15 +14,13 @@ import {
   titleCase,
   type MoeLang,
   type MoeSchool,
-  primaryStarterTemplates,
-  type PeriodTemplate,
+  starterTemplates,
   type RegisterSchoolRes,
   type SchoolStatus,
   type SchoolType,
   type SignupInput,
   type SignupSource,
 } from '@sathiya/core';
-import { defaultTemplate } from '@sathiya/core/fixtures';
 import { logger } from 'firebase-functions/v2';
 import { onCall } from 'firebase-functions/v2/https';
 import { db } from './lib/admin';
@@ -182,10 +180,7 @@ export const registerSchool = onCall(callOpts, async (req): Promise<RegisterScho
   const signup = signupSource(data.signup, now);
   const schoolRef = db.doc(paths.school('_')).parent.doc();
   const sid = schoolRef.id;
-  const templates: Omit<PeriodTemplate, 'id'>[] = [
-    { name: defaultTemplate.name, isDefault: true, mode: 'same', rows: defaultTemplate.rows },
-    ...primaryStarterTemplates(grades),
-  ];
+  const templates = starterTemplates(grades);
 
   const yearRef = db.collection(paths.years(sid)).doc();
 

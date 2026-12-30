@@ -1,24 +1,51 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 import { describe, expect, it } from 'vitest';
-import { PRIMARY_STARTER_TEMPLATES, primaryStarterTemplates } from './starterTemplates';
+import { STARTER_TEMPLATES, starterTemplates, templateForNewClass } from './starterTemplates';
 import { validateTemplate } from './templateValidate';
+import { toMinutes } from './time';
 
-describe('primaryStarterTemplates', () => {
+const lesson = (name: string) => STARTER_TEMPLATES.find((t) => t.name === name)!.rows.filter((r) => r.type === 'period').reduce((n, r) => n + toMinutes(r.end) - toMinutes(r.start), 0);
+
+describe('starterTemplates', () => {
   it('passes template validation', () => {
-    for (const t of PRIMARY_STARTER_TEMPLATES) expect(validateTemplate(t)).toEqual([]);
+    for (const t of STARTER_TEMPLATES) expect(validateTemplate(t)).toEqual([]);
   });
 
-  it('picks the templates whose grades the school teaches', () => {
-    expect(primaryStarterTemplates([6, 7, 8]).map((t) => t.name)).toEqual([]);
-    expect(primaryStarterTemplates([1, 2, 3, 4, 5]).map((t) => t.name)).toEqual(['Grades 1–2', 'Grades 3–4', 'Grade 5']);
-    expect(primaryStarterTemplates([4, 5, 6]).map((t) => t.name)).toEqual(['Grades 3–4', 'Grade 5']);
+  it('gives the circular minutes a day', () => {
+    expect(['Grades 1–2', 'Grades 3–4', 'Grades 6–13'].map(lesson)).toEqual([200, 270, 320]);
   });
 
-  it('drops the grades field and is never the default', () => {
-    for (const t of primaryStarterTemplates([1, 2, 3, 4, 5])) {
-      expect(t).not.toHaveProperty('grades');
-      expect(t.isDefault).toBe(false);
-    }
+  it('ends at the right time', () => {
+    expect(STARTER_TEMPLATES.map((t) => [t.name, t.rows.at(-1)!.end])).toEqual([['Grades 1–2', '11:45'], ['Grades 3–4', '13:00'], ['Grade 5', '13:30'], ['Grades 6–13', '13:30']]);
+  });
+
+  it('picks the templates whose grades the school teaches and keeps their grades', () => {
+    expect(starterTemplates([6, 7, 8]).map((t) => t.name)).toEqual(['Grades 6–13']);
+    expect(starterTemplates([4, 5, 6]).map((t) => t.name)).toEqual(['Grades 3–4', 'Grade 5', 'Grades 6–13']);
+    expect(starterTemplates([13])[0]!.grades).toEqual([6, 7, 8, 9, 10, 11, 12, 13]);
+  });
+
+  it.each([[[1, 2, 3, 4, 5], 'Grades 1–2'], [[4, 5, 6], 'Grades 6–13'], [[6, 7], 'Grades 6–13'], [[5], 'Grade 5']])('%j has one default', (grades, name) => {
+    expect(starterTemplates(grades).filter((t) => t.isDefault).map((t) => t.name)).toEqual([name]);
+  });
+});
+
+describe('templateForNewClass', () => {
+  it('chooses the last class, then the grade, then the default', () => {
+    const tpls = starterTemplates([1, 2, 3, 4, 5, 6]).map((t, i) => ({ ...t, id: `t${i}` }));
+    const g3 = { id: 'g3', number: 3, plan: [] };
+    const cls = (name: string, templateId: string) => ({ id: name, gradeId: 'g3', name, templateId });
+    expect(templateForNewClass(g3, [cls('3B', 't3'), cls('3A', 't0')], tpls)?.id).toBe('t3');
+    expect(templateForNewClass(g3, [], tpls)?.name).toBe('Grades 3–4');
+    expect(templateForNewClass(g3, [cls('3A', 'gone')], tpls)?.name).toBe('Grades 3–4');
+    expect(templateForNewClass(g3, [], tpls.map(({ grades: _, ...t }) => t))?.name).toBe('Grades 6–13');
+  });
+
+  it('ignores other grades and falls back to the first template, or none', () => {
+    const tpls = starterTemplates([1, 3]).map((t, i) => ({ ...t, id: `t${i}`, isDefault: false }));
+    const g9 = { id: 'g9', number: 9, plan: [] };
+    expect(templateForNewClass(g9, [{ id: 'c', gradeId: 'g3', name: '3A', templateId: 't1' }], tpls)?.id).toBe('t0');
+    expect(templateForNewClass(g9, [], [])).toBeUndefined();
   });
 });
