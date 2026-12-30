@@ -70,12 +70,12 @@ describe('registerSchool', () => {
     expect(school.activeYearId).toBe(years.docs[0]!.id);
   });
 
-  it('seeds only the templates for the grades a school teaches, the first as default', async () => {
+  it('seeds only the templates for the grades a school teaches, the last primary one as default', async () => {
     const c = await signUp();
     const { schoolId } = await c.call('registerSchool', schoolReq({ grades: [1, 2, 3, 4, 5] }));
     const tpls = (await adminDb.collection(paths.templates(schoolId)).get()).docs.map((d) => d.data() as PeriodTemplate);
     expect(tpls.map((t) => t.name).sort()).toEqual(['Grade 5', 'Grades 1–2', 'Grades 3–4']);
-    expect(tpls.filter((t) => t.isDefault).map((t) => t.name)).toEqual(['Grades 1–2']);
+    expect(tpls.filter((t) => t.isDefault).map((t) => t.name)).toEqual(['Grade 5']);
     const g12 = tpls.find((t) => t.name === 'Grades 1–2')!;
     expect(g12.rows[0]).toEqual({ type: 'activity', start: '07:30', end: '07:45', nameEn: 'Morning assembly', nameSi: 'උදෑසන රැස්වීම' });
     expect(g12.rows.at(-1)).toEqual({ type: 'period', start: '11:25', end: '11:45' });
@@ -103,14 +103,19 @@ describe('registerSchool', () => {
     }
   });
 
-  it('skips malformed platform entries and stores only the subject fields', async () => {
+  it('skips malformed platform entries and stores only the subject fields, trimmed', async () => {
     const ref = adminDb.doc(paths.platform.defaultSubjects);
     const chess = { nameEn: 'Chess', nameSi: '', short: 'Chs', color: '#E9E9E9' };
-    await ref.set({ subjects: [null, 'Art', { nameEn: 'No short', color: '#E9E9E9' }, { nameEn: 7, short: 'N', color: '#E9E9E9' }, { ...chess, extra: 'x' }], updatedAt: 1 });
+    await ref.set({ subjects: [null, 'Art', { nameEn: 'No short', color: '#E9E9E9' }, { nameEn: 7, short: 'N', color: '#E9E9E9' }, { ...chess, extra: 'x' }, { nameEn: ' Yoga ', nameSi: ' යෝග ', short: ' Yog ', color: '#E9E9E9' }], updatedAt: 1 });
     try {
       const c = await signUp();
       const { schoolId } = await c.call('registerSchool', schoolReq());
-      expect(await subjectsOf(schoolId)).toEqual([{ nameEn: 'Chess', short: 'Chs', color: '#E9E9E9' }]);
+      const subjects = await subjectsOf(schoolId);
+      expect(subjects).toHaveLength(2);
+      expect(subjects).toEqual(expect.arrayContaining([
+        { nameEn: 'Chess', short: 'Chs', color: '#E9E9E9' },
+        { nameEn: 'Yoga', nameSi: 'යෝග', short: 'Yog', color: '#E9E9E9' },
+      ]));
     } finally {
       await ref.delete();
     }

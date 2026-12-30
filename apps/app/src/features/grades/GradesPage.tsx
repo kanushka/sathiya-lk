@@ -59,7 +59,8 @@ export function GradesPage() {
   const gradeClasses = grade ? school.classes.filter((c) => c.gradeId === grade.id).sort((a, b) => a.name.localeCompare(b.name)) : [];
   const defaultTemplate = school.templates.find((x) => x.isDefault) ?? school.templates[0];
   const classTemplates = gradeClasses.flatMap((c) => school.templates.filter((x) => x.id === c.templateId));
-  const capacityTemplates: PeriodTemplate[] = classTemplates.length > 0 ? classTemplates : defaultTemplate ? [defaultTemplate] : [];
+  const newClassTemplate = grade && templateForNewClass(grade, [], school.templates);
+  const capacityTemplates: PeriodTemplate[] = classTemplates.length > 0 ? classTemplates : newClassTemplate ? [newClassTemplate] : [];
   const created = new Set(grades.map((g) => g.number));
   const pool = school.school.grades.length > 0 ? school.school.grades : Array.from({ length: 13 }, (_, i) => i + 1);
   const choices = pool.filter((n) => !created.has(n)).sort((a, b) => a - b);

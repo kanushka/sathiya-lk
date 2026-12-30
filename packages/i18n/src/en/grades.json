@@ -212,6 +212,7 @@
     "language": "Main language",
     "religion": "Religion",
     "heading": "Subjects each week",
+    "groups": "Subject groups",
     "missing": "Not in your subject list: {{list}}.",
     "streams": "Add the three stream subjects as groups, 10 periods each.",
     "free_one": "{{count}} period is left for the school to decide.",

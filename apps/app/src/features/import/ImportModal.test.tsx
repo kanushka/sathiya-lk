@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { subjectsFingerprint } from '@sathiya/core';
+import { STANDARD_SUBJECTS, subjectsFingerprint } from '@sathiya/core';
 import { ctx, entries } from '@sathiya/core/fixtures';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -8,12 +8,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import writeXlsxFile from 'write-excel-file/browser';
 import { ApiError, call } from '../../lib/callable';
 import { renderWithSchool } from '../../test/renderWithSchool';
+import { fetchDefaultSubjects } from '../subjects/api';
 import { SubjectsPage } from '../subjects/SubjectsPage';
 import { TeachersPage } from '../teachers/TeachersPage';
 import { ImportModal } from './ImportModal';
 import { downloadBlob, templateCsv } from './template';
 
 vi.mock('../../lib/callable', async (orig) => ({ ...(await orig<typeof import('../../lib/callable')>()), call: vi.fn() }));
+vi.mock('../subjects/api', async (orig) => ({ ...(await orig<typeof import('../subjects/api')>()), fetchDefaultSubjects: vi.fn() }));
 vi.mock('./template', async (orig) => ({ ...(await orig<typeof import('./template')>()), downloadBlob: vi.fn() }));
 
 const flags = vi.hoisted(() => ({ readOnly: false }));
@@ -151,6 +153,36 @@ describe('ImportModal preview', () => {
     await choose(user, dialog, csv(templateCsv('subjects'), 'subjects.csv'));
     expect(await within(dialog).findByText('The file has no rows to import.')).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Import' })).toBeDisabled();
+  });
+
+  it('lists only the default subjects for the school grades in the template', async () => {
+    const user = userEvent.setup();
+    vi.mocked(fetchDefaultSubjects).mockResolvedValue(STANDARD_SUBJECTS);
+    renderWithSchool(<ImportModal onClose={vi.fn()} />, { ctx: { ...ctx, school: { ...ctx.school, grades: [1, 2, 3, 4, 5] }, subjects: [] } });
+    await user.click(screen.getByRole('button', { name: 'CSV: Subjects' }));
+    await vi.waitFor(() => expect(downloadBlob).toHaveBeenCalledWith(expect.any(Blob), 'sathiya-subjects.csv'));
+    const text = await vi.mocked(downloadBlob).mock.calls[0]![0].text();
+    expect(text).toContain('Mother Tongue');
+    expect(text).not.toContain('Physics');
+  });
+
+  it.each([[[]], [undefined]])('lists every default subject when the school grades are %j', async (grades) => {
+    const user = userEvent.setup();
+    vi.mocked(fetchDefaultSubjects).mockResolvedValue(STANDARD_SUBJECTS);
+    renderWithSchool(<ImportModal onClose={vi.fn()} />, { ctx: { ...ctx, school: { ...ctx.school, grades: grades as number[] }, subjects: [] } });
+    await user.click(screen.getByRole('button', { name: 'CSV: Subjects' }));
+    await vi.waitFor(() => expect(downloadBlob).toHaveBeenCalledWith(expect.any(Blob), 'sathiya-subjects.csv'));
+    const text = await vi.mocked(downloadBlob).mock.calls[0]![0].text();
+    expect(text).toContain('Mother Tongue');
+    expect(text).toContain('Physics');
+  });
+
+  it.each([[[]], [undefined]])('downloads the Excel template when the school grades are %j', async (grades) => {
+    const user = userEvent.setup();
+    vi.mocked(fetchDefaultSubjects).mockResolvedValue(STANDARD_SUBJECTS);
+    renderWithSchool(<ImportModal onClose={vi.fn()} />, { ctx: { ...ctx, school: { ...ctx.school, grades: grades as number[] }, subjects: [] } });
+    await user.click(screen.getByRole('button', { name: /Excel/ }));
+    await vi.waitFor(() => expect(downloadBlob).toHaveBeenCalledWith(expect.any(Blob), 'sathiya-import-template.xlsx'));
   });
 
   it('downloads a CSV template', async () => {

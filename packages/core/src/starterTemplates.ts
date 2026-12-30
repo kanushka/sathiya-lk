@@ -101,7 +101,8 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
 
 export function starterTemplates(schoolGrades: number[]): Omit<PeriodTemplate, 'id'>[] {
   const taught = STARTER_TEMPLATES.filter((t) => t.grades.some((g) => schoolGrades.includes(g)));
-  const fallback = taught.find((t) => t.name === SECONDARY) ?? taught[0];
+  // Teacher views and pins use the default template as their grid, so a primary school takes its longest day.
+  const fallback = taught.find((t) => t.name === SECONDARY) ?? taught.at(-1);
   return taught.map((t) => ({ ...t, isDefault: t === fallback }));
 }
 

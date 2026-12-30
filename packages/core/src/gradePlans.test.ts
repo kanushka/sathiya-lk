@@ -70,6 +70,27 @@ it('matches a known alias and a Sinhala-only name', () => {
   expect(matchSuggestion(q(6, '2027')!, own).plan).toEqual(expect.arrayContaining([
     { kind: 'subject', subjectId: 'm', perWeek: 5 }, { kind: 'subject', subjectId: 's', perWeek: 5 }]));
 });
+it('matches an English name that is the short name of the default', () => {
+  const own = (nameEn: string) => [{ id: 'x', nameEn, short: 'X1', color: '#fff' }];
+  for (const [nameEn, perWeek] of [[' ict ', 2], ['HPE', 2], ['Geo', 1], ['Sci', 5], ['eng', 5], ['Civics', 1]] as const) {
+    expect(matchSuggestion(q(6, '2029')!, own(nameEn)).plan, nameEn).toEqual([{ kind: 'subject', subjectId: 'x', perWeek }]);
+  }
+});
+it('prefers the full name to the short name', () => {
+  const own = [{ id: 'short', nameEn: 'Sci', short: 'S1', color: '#fff' }, { id: 'full', nameEn: 'Science', short: 'S2', color: '#fff' }];
+  expect(matchSuggestion([{ kind: 'subject', name: 'Science', perWeek: 5 }], own).plan).toEqual([{ kind: 'subject', subjectId: 'full', perWeek: 5 }]);
+});
+it('uses one school subject once alone and once in each group', () => {
+  const own = [{ id: 'x', nameEn: 'Art', nameSi: STANDARD_SUBJECTS.find((s) => s.nameEn === 'Dancing')!.nameSi, short: 'X1', color: '#fff' }];
+  const group = (key: string) => ({ kind: 'group' as const, key, nameEn: key, nameSi: key, options: ['Dancing', 'Art'], perWeek: 3 });
+  const r = matchSuggestion([{ kind: 'subject', name: 'Art', perWeek: 2 }, { kind: 'subject', name: 'Dancing', perWeek: 1 }, group('a'), group('b')], own);
+  expect(r.plan).toEqual([
+    { kind: 'subject', subjectId: 'x', perWeek: 2 },
+    { kind: 'group', key: 'a', nameEn: 'a', nameSi: 'a', optionSubjectIds: ['x'], perWeek: 3 },
+    { kind: 'group', key: 'b', nameEn: 'b', nameSi: 'b', optionSubjectIds: ['x'], perWeek: 3 },
+  ]);
+  expect(r.missing.map((m) => m.nameEn)).toEqual(['Dancing']);
+});
 it('does not match on a generated short name', () => {
   expect(matchSuggestion(q(6, '2027')!, [{ id: 'x', nameEn: 'Social Cultural Studies', short: 'SCS', color: '#fff' }]).plan).toEqual([]);
 });
@@ -84,6 +105,7 @@ it('suggests free periods for senior grades', () => {
 });
 it('knows only listed short names', () => {
   expect(knownSubjectShort('  maths ')).toBe('Math');
+  expect(knownSubjectShort('Civics')).toBe('Civ');
   expect(knownSubjectShort('Home Science')).toBeUndefined();
   expect(knownSubjectShort('')).toBeUndefined();
 });

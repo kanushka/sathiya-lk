@@ -5,6 +5,7 @@ import {
   readSheets,
   standardList,
   subjectsFingerprint,
+  subjectsForGrades,
   teacherCode,
   teacherDisplayName,
   validateImport,
@@ -103,7 +104,10 @@ export function ImportModal({ onClose }: { onClose: () => void }) {
     teachers: t('teacherCount', { count: tc }),
   });
 
-  const prefill = async () => missingDefaults(subjects, await fetchDefaultSubjects().catch(() => standardList(undefined)));
+  const prefill = async () => {
+    const list = await fetchDefaultSubjects().catch(() => standardList(undefined));
+    return missingDefaults(subjects, school.grades?.length ? subjectsForGrades(list, school.grades) : list);
+  };
 
   async function download(kind: 'xlsx' | ImportKind) {
     try {
@@ -112,7 +116,7 @@ export function ImportModal({ onClose }: { onClose: () => void }) {
           ...templateCopy(i18n),
           subjects: await prefill(),
           staffPrefix: school.staffPrefix,
-          grades: [...school.grades].sort((a, b) => a - b),
+          grades: [...(school.grades ?? [])].sort((a, b) => a - b),
           sheetNames: templateSheetNames(i18n),
         });
         downloadBlob(blob, 'sathiya-import-template.xlsx');

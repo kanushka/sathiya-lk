@@ -14,6 +14,7 @@ describe('suggestSubjectShort', () => {
     ['Health & Physical Education', 'HPE'],
     ['Agriculture', 'Agri'],
     ['Drama', 'Dra'],
+    ['Civics', 'Civ'],
     ['Art', 'Art'],
     ['Pali', 'Pali'],
     ['Home Science', 'HS'],

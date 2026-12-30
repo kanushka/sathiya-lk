@@ -35,9 +35,26 @@ describe('SuggestPlanModal', () => {
     expect(aesthetic).toHaveTextContent('Eastern Music, Western Music, Dancing, Drama & Theatre, Art');
   });
 
-  it('swaps the languages and resets the religion when the main language changes', async () => {
-    const { user, onUse, onClose } = open();
+  it('names the group list and leaves out an empty subject list', () => {
+    open({ subjects: all.filter((s) => s.nameEn === 'Art') });
+    expect(within(screen.getByRole('list', { name: 'Subject groups' })).getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.queryByRole('list', { name: 'Subjects each week' })).not.toBeInTheDocument();
+  });
+
+  it('makes both selects 44 px on phones', () => {
+    open();
+    for (const name of [/^Main language/, /^Religion/]) expect(screen.getByRole('combobox', { name }).parentElement).toHaveClass('max-md:[&>button]:h-11');
+  });
+
+  it('keeps a picked religion when the main language changes', async () => {
+    const { user } = open();
     await pickOption(user, screen.getByRole('combobox', { name: /^Religion/ }), 'Islam');
+    await pickOption(user, screen.getByRole('combobox', { name: /^Main language/ }), 'Tamil');
+    expect(screen.getByRole('combobox', { name: /^Religion/ })).toHaveTextContent('Islam');
+  });
+
+  it('swaps the languages and the default religion when the main language changes', async () => {
+    const { user, onUse, onClose } = open();
     await pickOption(user, screen.getByRole('combobox', { name: /^Main language/ }), 'Tamil');
     expect(screen.getByRole('combobox', { name: /^Religion/ })).toHaveTextContent('Saivaneri');
     await user.click(use());

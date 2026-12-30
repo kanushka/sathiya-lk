@@ -19,8 +19,8 @@ test('period templates', async ({ page, lang, tutorial }) => {
   await tut.say({ en: 'Open "Period templates" in the menu.', si: 'මෙනුවේ "කාලච්ඡේද ආකෘති" විවෘත කරන්න.' }, 1800);
   await tut.click(page.getByRole('link', { name: tut.t('shell', 'nav.templates'), exact: true }));
   await tut.say({
-    en: 'Your school starts with a default template. Every class uses it unless you choose another one.',
-    si: 'ඔබේ පාසල පෙරනිමි ආකෘතියකින් ආරම්භ වේ. වෙනත් එකක් තෝරා නොගන්නේ නම් සෑම පන්තියක්ම එය භාවිත කරයි.',
+    en: 'Your school starts with a default template. A new class uses the template of its grade\'s latest class, or the one for its grade, or the default.',
+    si: 'ඔබේ පාසල පෙරනිමි ආකෘතියකින් ආරම්භ වේ. නව පන්තියක් එහි ශ්‍රේණියේ අවසන් පන්තියේ ආකෘතිය හෝ ශ්‍රේණියට අදාළ ආකෘතිය භාවිත කරයි. ඒ දෙකම නැත්නම් පෙරනිමිය භාවිත කරයි.',
   });
   await tut.click(page.getByRole('button', { name: /^Grades 6–13/ }), 1200);
   await expect(page.getByRole('textbox', { name: t('editor.templateName') })).toBeVisible();

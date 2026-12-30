@@ -26,7 +26,7 @@ describe('starterTemplates', () => {
     expect(starterTemplates([13])[0]!.grades).toEqual([6, 7, 8, 9, 10, 11, 12, 13]);
   });
 
-  it.each([[[1, 2, 3, 4, 5], 'Grades 1–2'], [[4, 5, 6], 'Grades 6–13'], [[6, 7], 'Grades 6–13'], [[5], 'Grade 5']])('%j has one default', (grades, name) => {
+  it.each([[[1, 2, 3, 4, 5], 'Grade 5'], [[1, 2, 3, 4], 'Grades 3–4'], [[4, 5, 6], 'Grades 6–13'], [[6, 7], 'Grades 6–13'], [[5], 'Grade 5']])('%j has one default', (grades, name) => {
     expect(starterTemplates(grades).filter((t) => t.isDefault).map((t) => t.name)).toEqual([name]);
   });
 });

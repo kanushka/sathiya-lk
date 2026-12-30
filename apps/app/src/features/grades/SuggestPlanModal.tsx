@@ -28,6 +28,7 @@ import { Select } from '../../ui/Select';
 import { fitColor, planFit, planMinutes, planTotal, type PlanCapacity } from './planModel';
 
 const LANGUAGES: readonly MainLanguage[] = ['Sinhala', 'Tamil'];
+const defaultsFor = (language: MainLanguage) => suggestDefaults([language === 'Tamil' ? 'ta' : 'si']);
 
 export interface SuggestPlanModalProps {
   grade: Grade;
@@ -59,6 +60,12 @@ export function SuggestPlanModal({ grade, yearLabel, medium, subjects, capacity,
   const options = <V extends string>(names: readonly V[]) =>
     names.map((value) => ({ value, label: pickName(STANDARD_SUBJECTS.find((s) => s.nameEn === value)!, lang) }));
 
+  const changeLanguage = (language: MainLanguage) =>
+    setChoice((c) => {
+      const next = defaultsFor(language);
+      return c.religion === defaultsFor(c.language).religion ? next : { ...next, religion: c.religion };
+    });
+
   async function use() {
     if (saving) return;
     setSaving(true);
@@ -88,10 +95,10 @@ export function SuggestPlanModal({ grade, yearLabel, medium, subjects, capacity,
       {asksLanguage(n) && (
         <div className="mb-5 grid grid-cols-2 gap-4">
           <Field label={t('suggest.language')} className="min-w-0">
-            <Select value={choice.language} disabled={saving} onChange={(v) => setChoice(suggestDefaults([v === 'Tamil' ? 'ta' : 'si']))} options={options(LANGUAGES)} />
+            <Select className="max-md:[&>button]:h-11" value={choice.language} disabled={saving} onChange={changeLanguage} options={options(LANGUAGES)} />
           </Field>
           <Field label={t('suggest.religion')} className="min-w-0">
-            <Select value={choice.religion} disabled={saving} onChange={(religion) => setChoice((c) => ({ ...c, religion }))} options={options(SUGGEST_RELIGIONS)} />
+            <Select className="max-md:[&>button]:h-11" value={choice.religion} disabled={saving} onChange={(religion) => setChoice((c) => ({ ...c, religion }))} options={options(SUGGEST_RELIGIONS)} />
           </Field>
         </div>
       )}
@@ -114,17 +121,19 @@ export function SuggestPlanModal({ grade, yearLabel, medium, subjects, capacity,
           )}
         </p>
       </div>
-      <ul aria-label={t('suggest.heading')} className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-        {singles.map((p) => (
-          <li key={p.subjectId} className="max-w-full">
-            <Chip className="h-7! max-w-full bg-surface-3! px-2.5!">
-              {subjectName(p.subjectId)} <b className="ml-1 text-ink-muted">{amount(p)}</b>
-            </Chip>
-          </li>
-        ))}
-      </ul>
+      {singles.length > 0 && (
+        <ul aria-label={t('suggest.heading')} className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+          {singles.map((p) => (
+            <li key={p.subjectId} className="max-w-full">
+              <Chip className="h-7! max-w-full bg-surface-3! px-2.5!">
+                {subjectName(p.subjectId)} <b className="ml-1 text-ink-muted">{amount(p)}</b>
+              </Chip>
+            </li>
+          ))}
+        </ul>
+      )}
       {groups.length > 0 && (
-        <ul className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
+        <ul aria-label={t('suggest.groups')} className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
           {groups.map((g) => (
             <li key={g.key} className="rounded-lg bg-warning-soft/40 px-3 py-2.5 text-[13px] leading-normal text-ink-soft">
               <strong className="text-sm text-ink">{pickName(g, lang)}</strong>{' '}

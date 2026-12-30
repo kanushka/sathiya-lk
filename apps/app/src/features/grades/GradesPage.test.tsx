@@ -98,6 +98,15 @@ describe('grades page', () => {
     expect(screen.getByTestId('plan-total')).toHaveTextContent('30 / 40');
   });
 
+  it('a grade without classes prefers the template made for that grade', async () => {
+    const user = userEvent.setup();
+    const primary = ctx.templates.find((x) => x.id === ctx.classes.find((c) => c.gradeId === G.g1)!.templateId)!;
+    const templates = ctx.templates.map((x) => (x.id === primary.id ? { ...x, grades: [1] } : x));
+    renderWithSchool(<GradesPage />, { ctx: { ...ctx, templates, classes: ctx.classes.filter((c) => c.gradeId !== G.g1) }, entries });
+    await user.click(screen.getByRole('button', { name: /^Grade 1\b/ }));
+    expect(screen.getByTestId('plan-total')).toHaveTextContent('30 / 30');
+  });
+
   it('group option remove and add', async () => {
     const user = await openGrade6();
     await user.click(screen.getByRole('button', { name: 'Remove Music from Aesthetic' }));
@@ -580,6 +589,15 @@ describe('suggesting subjects for a new class', () => {
     created();
     expect(await screen.findByRole('dialog', { name: 'Suggested subjects for Grade 6' })).toBeInTheDocument();
     expect(screen.getByText('From the Ministry timetable for 2027. You can change anything after.')).toBeInTheDocument();
+  });
+
+  it('uses the selected year, not the first one', async () => {
+    const user = userEvent.setup();
+    const years = [{ id: 'y1', label: '2027', status: 'published' as const }, { id: 'y2', label: '2028', status: 'draft' as const }];
+    renderWithSchool(<GradesPage />, { ctx: base, years, yearId: 'y2' });
+    await user.click(screen.getByRole('button', { name: /^Grade 6\b/ }));
+    await user.click(screen.getByRole('button', { name: /^\+ Add class/ }));
+    expect(await screen.findByText('From the Ministry timetable for 2028. You can change anything after.')).toBeInTheDocument();
   });
 
   it('measures the plan against the template of the new class', async () => {

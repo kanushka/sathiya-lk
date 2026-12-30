@@ -120,7 +120,7 @@ async function platformSubjects(): Promise<SubjectInput[] | undefined> {
   return list.flatMap((item: unknown) => {
     const { nameEn, nameSi, short, color } = (item ?? {}) as Record<string, unknown>;
     if (!text(nameEn) || !text(short) || !text(color)) return [];
-    return [{ nameEn, ...(text(nameSi) ? { nameSi } : {}), short, color }];
+    return [{ nameEn: nameEn.trim(), ...(text(nameSi) ? { nameSi: nameSi.trim() } : {}), short: short.trim(), color }];
   });
 }
 

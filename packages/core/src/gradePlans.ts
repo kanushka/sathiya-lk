@@ -131,24 +131,29 @@ function schoolSubject(d: DefaultSubject, subjects: Subject[]): Subject | undefi
   return (
     subjects.find((s) => norm(s.nameEn) === norm(d.nameEn)) ??
     subjects.find((s) => norm(s.nameSi) === norm(d.nameSi)) ??
-    subjects.find((s) => knownSubjectShort(s.nameEn) === d.short)
+    subjects.find((s) => knownSubjectShort(s.nameEn) === d.short) ??
+    subjects.find((s) => norm(s.nameEn) === norm(d.short))
   );
 }
 
 export function matchSuggestion(items: SuggestedItem[], subjects: Subject[]): { plan: PlanItem[]; missing: Bilingual[] } {
   const plan: PlanItem[] = [];
   const missing: Bilingual[] = [];
+  const single = new Set<string>();
   const idOf = (name: string) => schoolSubject(DEFAULTS.get(name)!, subjects)?.id;
   for (const item of items) {
     if (item.kind === 'subject') {
       const subjectId = idOf(item.name);
-      if (subjectId === undefined) {
+      if (subjectId === undefined || single.has(subjectId)) {
         const { nameEn, nameSi } = DEFAULTS.get(item.name)!;
         missing.push({ nameEn, nameSi });
-      } else plan.push({ kind: 'subject', subjectId, perWeek: item.perWeek, ...(item.unit && { unit: item.unit }) });
+      } else {
+        single.add(subjectId);
+        plan.push({ kind: 'subject', subjectId, perWeek: item.perWeek, ...(item.unit && { unit: item.unit }) });
+      }
     } else {
       const { key, nameEn, nameSi, perWeek } = item;
-      const optionSubjectIds = item.options.flatMap((name) => idOf(name) ?? []);
+      const optionSubjectIds = [...new Set(item.options.flatMap((name) => idOf(name) ?? []))];
       if (optionSubjectIds.length === 0) missing.push({ nameEn, nameSi });
       else plan.push({ kind: 'group', key, nameEn, nameSi, optionSubjectIds, perWeek });
     }
