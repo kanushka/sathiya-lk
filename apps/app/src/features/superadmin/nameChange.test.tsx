@@ -13,15 +13,15 @@ import { UsageSourceProvider, type UsageSource } from './source';
 
 const make = (id: string, over: Partial<School>): School => ({ ...ctx.school, id, activeYearId: undefined, censusNo: undefined, ...over });
 const renamed = make('r', {
-  nameEn: 'Batapola Sri Kalyanathissa K.V.',
+  nameEn: 'Siripura Sri Sumanapala K.V.',
   nameSi: undefined,
   status: 'active',
   censusNo: '01234',
   review: { moeMatched: true },
   nameChange: {
-    nameEn: 'G/ Sri Kalyanathissa K.V.',
-    nameSi: 'ගා/ ශ්‍රී කල්‍යාණතිස්ස ක.වි.',
-    moeName: 'Batapola Sri Kalyanathissa K.V.',
+    nameEn: 'G/ Sri Sumanapala K.V.',
+    nameSi: 'ගා/ ශ්‍රී සුමනපාල ක.වි.',
+    moeName: 'Siripura Sri Sumanapala K.V.',
     status: 'pending',
     requestedAt: Date.UTC(2026, 10, 20),
     requestedBy: 'u1',
@@ -48,10 +48,10 @@ describe('name change review', () => {
     const s = section();
     expect(within(s).getByText('Waiting for approval')).toBeInTheDocument();
     const row = (label: string) => within(s).getByText(label).parentElement!;
-    expect(row('MOE list name')).toHaveTextContent('Batapola Sri Kalyanathissa K.V.');
-    expect(row('Current name')).toHaveTextContent('Batapola Sri Kalyanathissa K.V.');
-    expect(row('Requested name')).toHaveTextContent('G/ Sri Kalyanathissa K.V.');
-    expect(row('Requested name')).toHaveTextContent('ගා/ ශ්‍රී කල්‍යාණතිස්ස ක.වි.');
+    expect(row('MOE list name')).toHaveTextContent('Siripura Sri Sumanapala K.V.');
+    expect(row('Current name')).toHaveTextContent('Siripura Sri Sumanapala K.V.');
+    expect(row('Requested name')).toHaveTextContent('G/ Sri Sumanapala K.V.');
+    expect(row('Requested name')).toHaveTextContent('ගා/ ශ්‍රී සුමනපාල ක.වි.');
   });
 
   it('approves as requested', async () => {

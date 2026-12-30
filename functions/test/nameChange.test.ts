@@ -23,7 +23,7 @@ async function superClient(): Promise<Client> {
 
 async function listedSchool(): Promise<{ admin: Client; sid: string }> {
   const r = await adminWithSchool();
-  await adminDb.doc(paths.school(r.sid)).update({ nameEn: 'Batapola Sri Kalyanathissa K.V.', censusNo: '10001', review: { moeMatched: true } });
+  await adminDb.doc(paths.school(r.sid)).update({ nameEn: 'Siripura Sri Sumanapala K.V.', censusNo: '10001', review: { moeMatched: true } });
   return r;
 }
 
@@ -44,31 +44,31 @@ afterEach(() => vi.unstubAllEnvs());
 describe('requestNameChange', () => {
   it('records a pending request, keeps the current name and directory entry, and mails supers all three names', async () => {
     const { admin, sid } = await listedSchool();
-    await adminDb.doc(paths.directory(sid)).update({ nameEn: 'Batapola Sri Kalyanathissa K.V.' });
+    await adminDb.doc(paths.directory(sid)).update({ nameEn: 'Siripura Sri Sumanapala K.V.' });
     const before = Date.now();
-    await requestAsSuperNotified(admin, { schoolId: sid, nameEn: '  G/ Sri Kalyanathissa K.V. ', nameSi: 'ගා/ ශ්‍රී කල්‍යාණතිස්ස ක.වි.' });
+    await requestAsSuperNotified(admin, { schoolId: sid, nameEn: '  G/ Sri Sumanapala K.V. ', nameSi: 'ගා/ ශ්‍රී සුමනපාල ක.වි.' });
 
     const school = await schoolDoc(sid);
-    expect(school.nameEn).toBe('Batapola Sri Kalyanathissa K.V.');
+    expect(school.nameEn).toBe('Siripura Sri Sumanapala K.V.');
     expect(school.nameChange).toMatchObject({
-      nameEn: 'G/ Sri Kalyanathissa K.V.',
-      nameSi: 'ගා/ ශ්‍රී කල්‍යාණතිස්ස ක.වි.',
+      nameEn: 'G/ Sri Sumanapala K.V.',
+      nameSi: 'ගා/ ශ්‍රී සුමනපාල ක.වි.',
       moeName: 'Kilinochchi Madhya Maha Vidyalayam',
       status: 'pending',
       requestedBy: admin.uid,
     });
     expect(school.nameChange.requestedAt).toBeGreaterThanOrEqual(before);
-    expect((await adminDb.doc(paths.directory(sid)).get()).get('nameEn')).toBe('Batapola Sri Kalyanathissa K.V.');
+    expect((await adminDb.doc(paths.directory(sid)).get()).get('nameEn')).toBe('Siripura Sri Sumanapala K.V.');
 
     const sent = await mails('sup-a@example.test', sid);
     expect(sent).toHaveLength(1);
     expect(sent[0]!.to).toEqual(['sup-a@example.test', 'sup-b@example.test']);
-    expect(sent[0]!.message.subject).toContain('Name change to review: Batapola Sri Kalyanathissa K.V.');
+    expect(sent[0]!.message.subject).toContain('Name change to review: Siripura Sri Sumanapala K.V.');
     const text = sent[0]!.message.text;
     expect(text).toContain('MOE list name: Kilinochchi Madhya Maha Vidyalayam');
-    expect(text).toContain('Current name: Batapola Sri Kalyanathissa K.V.');
-    expect(text).toContain('Requested name: G/ Sri Kalyanathissa K.V.');
-    expect(text).toContain('Requested Sinhala name: ගා/ ශ්‍රී කල්‍යාණතිස්ස ක.වි.');
+    expect(text).toContain('Current name: Siripura Sri Sumanapala K.V.');
+    expect(text).toContain('Requested name: G/ Sri Sumanapala K.V.');
+    expect(text).toContain('Requested Sinhala name: ගා/ ශ්‍රී සුමනපාල ක.වි.');
     expect(sent[0]!.message.html).toContain(`href="${APP_URL}/super/schools/${sid}"`);
   });
 
@@ -118,13 +118,13 @@ describe('requestNameChange', () => {
 describe('decideNameChange', () => {
   async function requested(nameSi?: string) {
     const r = await listedSchool();
-    await r.admin.call('requestNameChange', { schoolId: r.sid, nameEn: 'G/ Sri Kalyanathissa K.V.', ...(nameSi !== undefined && { nameSi }) });
+    await r.admin.call('requestNameChange', { schoolId: r.sid, nameEn: 'G/ Sri Sumanapala K.V.', ...(nameSi !== undefined && { nameSi }) });
     return r;
   }
 
   it('approves: renames the school, its directory entry and published timetables, clears the request, mails the admins', async () => {
-    const { admin, sid } = await requested('ගා/ ශ්‍රී කල්‍යාණතිස්ස ක.වි.');
-    const old = { nameEn: 'Batapola Sri Kalyanathissa K.V.' };
+    const { admin, sid } = await requested('ගා/ ශ්‍රී සුමනපාල ක.වි.');
+    const old = { nameEn: 'Siripura Sri Sumanapala K.V.' };
     await adminDb.doc(`${paths.publishedClasses(sid, 'y1')}/c1`).set({ classId: 'c1', schoolName: old });
     await adminDb.doc(`${paths.publishedTeachers(sid, 'y1')}/t1`).set({ teacherId: 't1', schoolName: old });
     await adminDb.doc(`${paths.years(sid)}/y1`).set({ label: '2026', status: 'published' });
@@ -132,16 +132,16 @@ describe('decideNameChange', () => {
     await expect(sup.call('decideNameChange', { schoolId: sid, requestedAt: await at(sid), approve: true })).resolves.toEqual({ ok: true });
 
     const school = await schoolDoc(sid);
-    expect(school).toMatchObject({ nameEn: 'G/ Sri Kalyanathissa K.V.', nameSi: 'ගා/ ශ්‍රී කල්‍යාණතිස්ස ක.වි.' });
+    expect(school).toMatchObject({ nameEn: 'G/ Sri Sumanapala K.V.', nameSi: 'ගා/ ශ්‍රී සුමනපාල ක.වි.' });
     expect(school.nameChange).toBeUndefined();
-    expect((await adminDb.doc(paths.directory(sid)).get()).data()).toMatchObject({ nameEn: 'G/ Sri Kalyanathissa K.V.', nameSi: 'ගා/ ශ්‍රී කල්‍යාණතිස්ස ක.වි.' });
-    const want = { nameEn: 'G/ Sri Kalyanathissa K.V.', nameSi: 'ගා/ ශ්‍රී කල්‍යාණතිස්ස ක.වි.' };
+    expect((await adminDb.doc(paths.directory(sid)).get()).data()).toMatchObject({ nameEn: 'G/ Sri Sumanapala K.V.', nameSi: 'ගා/ ශ්‍රී සුමනපාල ක.වි.' });
+    const want = { nameEn: 'G/ Sri Sumanapala K.V.', nameSi: 'ගා/ ශ්‍රී සුමනපාල ක.වි.' };
     const published = (p: string) => async () => (await adminDb.doc(p).get()).get('schoolName');
     await expect.poll(published(`${paths.publishedClasses(sid, 'y1')}/c1`), { timeout: 10_000 }).toEqual(want);
     await expect.poll(published(`${paths.publishedTeachers(sid, 'y1')}/t1`), { timeout: 10_000 }).toEqual(want);
 
     const sent = (await mails(admin.auth.currentUser!.email!, sid)).find((m) => m.message.subject.includes('name change is approved'));
-    expect(sent?.message.text).toContain('G/ Sri Kalyanathissa K.V.');
+    expect(sent?.message.text).toContain('G/ Sri Sumanapala K.V.');
   });
 
   it('approving a request without a Sinhala name removes the old Sinhala name', async () => {
@@ -160,8 +160,8 @@ describe('decideNameChange', () => {
     const sup = await superClient();
     await sup.call('decideNameChange', { schoolId: sid, requestedAt: await at(sid), approve: false, reason: '  Use the name on the MOE letter  ' });
     const school = await schoolDoc(sid);
-    expect(school.nameEn).toBe('Batapola Sri Kalyanathissa K.V.');
-    expect(school.nameChange).toMatchObject({ nameEn: 'G/ Sri Kalyanathissa K.V.', status: 'rejected', reason: 'Use the name on the MOE letter', decidedBy: sup.uid });
+    expect(school.nameEn).toBe('Siripura Sri Sumanapala K.V.');
+    expect(school.nameChange).toMatchObject({ nameEn: 'G/ Sri Sumanapala K.V.', status: 'rejected', reason: 'Use the name on the MOE letter', decidedBy: sup.uid });
     const sent = (await mails(admin.auth.currentUser!.email!, sid)).find((m) => m.message.subject.includes('name change was not approved'));
     expect(sent?.message.text).toContain('Use the name on the MOE letter');
   });
@@ -181,7 +181,7 @@ describe('decideNameChange', () => {
     await admin.call('requestNameChange', { schoolId: sid, nameEn: 'Something Else' });
     const sup = await superClient();
     await expectFnError(sup.call('decideNameChange', { schoolId: sid, requestedAt: seen, approve: true }), 'failed-precondition', 'stale');
-    expect(await schoolDoc(sid)).toMatchObject({ nameEn: 'Batapola Sri Kalyanathissa K.V.', nameChange: { nameEn: 'Something Else', status: 'pending' } });
+    expect(await schoolDoc(sid)).toMatchObject({ nameEn: 'Siripura Sri Sumanapala K.V.', nameChange: { nameEn: 'Something Else', status: 'pending' } });
   });
 
   it('works only on a pending request, and only for a super admin', async () => {
