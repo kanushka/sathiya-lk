@@ -13,7 +13,7 @@ import {
 } from 'write-excel-file/utility';
 import type { PageMargins, PrintLayout } from './printLayout';
 
-type FileContent = File | Blob | ArrayBuffer;
+type FileContent = File | Blob | ArrayBuffer | string;
 
 const columnLetter = (n: number) => getCellAddress(0, n - 1).replace(/\d+$/, '');
 
