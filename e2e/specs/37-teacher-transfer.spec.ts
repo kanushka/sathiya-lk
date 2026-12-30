@@ -4,13 +4,14 @@ import { expect, test } from '@playwright/test';
 import { paths, type TeacherSnapshot } from '@sathiya/core';
 import { C, entry, S, T, teachers } from '@sathiya/core/fixtures';
 import { admin, SID } from '../../scripts/seed';
-import { clearRateLimits, freshSchoolAdmin, loginAdmin, shot } from '../helpers';
+import { clearRateLimits, clearSubjects, freshSchoolAdmin, loginAdmin, shot } from '../helpers';
 
 const STAFF = [T.wickramasinghe, T.perera, T.kumara, T.rizan];
 
 async function transferSchool() {
   const { db } = admin();
   const school = await freshSchoolAdmin('transfer', { staffPrefix: 'SCC' });
+  await clearSubjects(school.sid);
   const batch = db.batch();
   for (const col of [paths.subjects, paths.templates, paths.grades, paths.classes]) {
     for (const doc of (await db.collection(col(SID)).get()).docs) {

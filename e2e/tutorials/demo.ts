@@ -3,11 +3,11 @@
 import { paths, type Entry } from '@sathiya/core';
 import { ctx, entries } from '@sathiya/core/fixtures';
 import { expect, type Locator, type Page } from '@playwright/test';
-import { callAs, idToken } from '../helpers';
+import { callAs, clearSubjects, idToken } from '../helpers';
 import { admin, TERMS_VERSION, YEAR_ID } from '../../scripts/seed';
 import type { Tutorial } from './kit';
 
-// fresh: just registered. subjects: + subject list. classes: + grades, classes and templates. full: + teachers and a draft timetable.
+// fresh: just registered, with the default subjects. subjects: the fixture subjects instead. classes: + grades, classes and templates. full: + teachers and a draft timetable.
 // clean: a small school (grades 6-7, four classes) that auto-fill can solve completely, with an empty draft year.
 export type Stage = 'fresh' | 'subjects' | 'classes' | 'full' | 'clean';
 
@@ -28,6 +28,7 @@ export async function demoSchool(flow: string, lang: string, census: string, sta
     acceptedTermsVersion: TERMS_VERSION,
   });
   if (stage === 'fresh') return { email, sid };
+  await clearSubjects(sid);
   if (stage === 'clean') {
     await writeClean(db, sid);
     return { email, sid };

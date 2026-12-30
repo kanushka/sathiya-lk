@@ -79,7 +79,7 @@ const list: Guide[] = [
           },
           {
             title: 'Your school is ready',
-            body: 'You land on the admin dashboard. Next, add your classes, subjects and teachers.',
+            body: 'You land on the admin dashboard. Next, check your subjects, then add your classes and teachers.',
             image: 'admin-dashboard',
           },
         ],
@@ -115,7 +115,7 @@ const list: Guide[] = [
           },
           {
             title: 'ඔබේ පාසල සූදානම්',
-            body: 'ඔබ පරිපාලක පුවරුවට පැමිණේ. ඊළඟට පන්ති, විෂයයන් සහ ගුරුවරුන් එක් කරන්න.',
+            body: 'ඔබ පරිපාලක පුවරුවට පැමිණේ. ඊළඟට විෂයයන් පරීක්ෂා කර, පන්ති සහ ගුරුවරුන් එක් කරන්න.',
             image: 'admin-dashboard',
           },
         ],
@@ -131,8 +131,8 @@ const list: Guide[] = [
         title: 'Add your subjects',
         summary: 'Set up one subject list for the whole school, in Sinhala and English.',
         steps: [
-          { title: 'Open Subjects', body: 'Sign in as the school admin and open "Subjects" in the menu.', image: 'empty' },
-          { title: 'Load the standard list', body: 'Click "Load standard Sri Lankan list". The usual subjects are added with Sinhala and English names. Change any name or short name right in the list. The short name is what fits in a timetable cell.', image: 'standard-list' },
+          { title: 'Open Subjects', body: 'Sign in as the school admin and open "Subjects" in the menu.', image: 'standard-list' },
+          { title: 'Check the list', body: 'The usual subjects for your grades are already there, with Sinhala and English names. Change any name or short name right in the list. The short name is what fits in a timetable cell. To load every standard subject, click "Load standard Sri Lankan list".' },
           { title: 'Add a missing subject', body: 'Click "+ Add subject", type the name in English and Sinhala, and click "Add subject". The short name and colour are filled in for you.', image: 'add-subject' },
           { title: 'Next', body: 'Each grade picks its subjects from this list in Grade settings.' },
         ],
@@ -141,8 +141,8 @@ const list: Guide[] = [
         title: 'විෂයයන් එක් කරන්න',
         summary: 'සිංහලෙන් සහ ඉංග්‍රීසියෙන්, මුළු පාසලටම එක් විෂය ලැයිස්තුවක් සකසන්න.',
         steps: [
-          { title: 'විෂයයන් විවෘත කරන්න', body: 'පාසල් පරිපාලක ලෙස පිවිස මෙනුවේ "විෂයයන්" විවෘත කරන්න.', image: 'empty' },
-          { title: 'සම්මත ලැයිස්තුව පූරණය කරන්න', body: '"ශ්‍රී ලංකාවේ සම්මත ලැයිස්තුව පූරණය කරන්න" ක්ලික් කරන්න. සුපුරුදු විෂයයන් සිංහල සහ ඉංග්‍රීසි නම් සමඟ එක් වේ. ඕනෑම නමක් හෝ කෙටි නමක් ලැයිස්තුවේම වෙනස් කළ හැක. කාලසටහන් කොටුවක දිස්වන්නේ කෙටි නමයි.', image: 'standard-list' },
+          { title: 'විෂයයන් විවෘත කරන්න', body: 'පාසල් පරිපාලක ලෙස පිවිස මෙනුවේ "විෂයයන්" විවෘත කරන්න.', image: 'standard-list' },
+          { title: 'ලැයිස්තුව පරීක්ෂා කරන්න', body: 'ඔබේ ශ්‍රේණිවල සුපුරුදු විෂයයන් සිංහල සහ ඉංග්‍රීසි නම් සමඟ දැනටමත් එහි ඇත. ඕනෑම නමක් හෝ කෙටි නමක් ලැයිස්තුවේම වෙනස් කළ හැක. කාලසටහන් කොටුවක දිස්වන්නේ කෙටි නමයි. සියලු සම්මත විෂයයන් පූරණය කිරීමට "ශ්‍රී ලංකාවේ සම්මත ලැයිස්තුව පූරණය කරන්න" ක්ලික් කරන්න.' },
           { title: 'අඩු විෂයක් එක් කරන්න', body: '"+ විෂයක් එක් කරන්න" ක්ලික් කර, නම ඉංග්‍රීසියෙන් සහ සිංහලෙන් ලියා "විෂය එක් කරන්න" ක්ලික් කරන්න. කෙටි නම සහ වර්ණය ස්වයංක්‍රීයව පිරේ.', image: 'add-subject' },
           { title: 'ඊළඟට', body: 'සෑම ශ්‍රේණියක්ම ශ්‍රේණි සැකසුම්වලදී මෙම ලැයිස්තුවෙන් විෂයයන් තෝරා ගනී.' },
         ],

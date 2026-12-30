@@ -22,7 +22,7 @@ test('period templates', async ({ page, lang, tutorial }) => {
     en: 'Your school starts with a default template. Every class uses it unless you choose another one.',
     si: 'ඔබේ පාසල පෙරනිමි ආකෘතියකින් ආරම්භ වේ. වෙනත් එකක් තෝරා නොගන්නේ නම් සෑම පන්තියක්ම එය භාවිත කරයි.',
   });
-  await tut.click(page.getByRole('button', { name: /^School default/ }), 1200);
+  await tut.click(page.getByRole('button', { name: /^Grades 6–13/ }), 1200);
   await expect(page.getByRole('textbox', { name: t('editor.templateName') })).toBeVisible();
   await tut.say({
     en: 'Each row is a period or an interval. Change the start and end times to match your school bell.',
