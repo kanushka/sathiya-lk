@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 
-import type { DayIndex, PinSpec } from '@sathiya/core';
+import type { DayIndex } from '@sathiya/core';
 import { useEffect, useRef, type MutableRefObject } from 'react';
 
 export type PinOrigin = { day: DayIndex; period: number } | { key: string } | null;
 
-export function usePinExit(target: PinSpec | null, stop: () => void): MutableRefObject<PinOrigin> {
+export function usePinExit(target: object | null, stop: () => void): MutableRefObject<PinOrigin> {
   const origin = useRef<PinOrigin>(null);
   const wasOn = useRef(false);
 

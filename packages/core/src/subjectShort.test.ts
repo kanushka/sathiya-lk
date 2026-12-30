@@ -14,6 +14,7 @@ describe('suggestSubjectShort', () => {
     ['Health & Physical Education', 'HPE'],
     ['Agriculture', 'Agri'],
     ['Drama', 'Dra'],
+    ['Civics', 'Civ'],
     ['Art', 'Art'],
     ['Pali', 'Pali'],
     ['Home Science', 'HS'],
@@ -51,6 +52,11 @@ describe('shortTaken', () => {
 });
 
 describe('STANDARD_SUBJECTS', () => {
+  it('has 92 subjects with shorts of at most 4 characters', () => {
+    expect(STANDARD_SUBJECTS).toHaveLength(92);
+    for (const s of STANDARD_SUBJECTS) expect(s.short.length).toBeLessThanOrEqual(4);
+  });
+
   it('has unique names and short names that fit a cell', () => {
     const names = STANDARD_SUBJECTS.map((s) => s.nameEn.toLowerCase());
     const shorts = STANDARD_SUBJECTS.map((s) => s.short.toLowerCase());

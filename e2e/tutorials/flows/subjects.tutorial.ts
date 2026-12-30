@@ -21,14 +21,12 @@ test('subjects', async ({ page, lang, tutorial }) => {
     si: 'පාසල් පරිපාලක ලෙස පිවිස මෙනුවේ "විෂයයන්" විවෘත කරන්න.',
   });
   await tut.click(page.getByRole('link', { name: tut.t('shell', 'nav.subjects'), exact: true }));
-  await expect(page.getByText(t('page.empty'))).toBeVisible();
-  await tut.still('empty');
+  await expect(page.getByRole('textbox', { name: t('page.fields.english', { name: lang === 'si' ? 'ගණිතය' : 'Mathematics' }), exact: true })).toBeVisible();
 
   await tut.say({
-    en: 'The quickest start: load the standard Sri Lankan subject list. Names come in both Sinhala and English.',
-    si: 'ඉක්මන්ම ආරම්භය: ශ්‍රී ලංකාවේ සම්මත විෂය ලැයිස්තුව පූරණය කරන්න. නම් සිංහලෙන් සහ ඉංග්‍රීසියෙන් ලැබේ.',
+    en: 'The usual subjects for your grades are already here, with Sinhala and English names.',
+    si: 'ඔබේ ශ්‍රේණිවල සුපුරුදු විෂයයන් සිංහල සහ ඉංග්‍රීසි නම් සමඟ දැනටමත් මෙහි ඇත.',
   });
-  await tut.click(page.getByRole('button', { name: t('page.loadStandard') }).first(), 1500);
   await tut.say({
     en: 'You can change any name or short name right in the list. The short name is what fits in a timetable cell.',
     si: 'ඕනෑම නමක් හෝ කෙටි නමක් ලැයිස්තුවේම වෙනස් කළ හැක. කාලසටහන් කොටුවක දිස්වන්නේ කෙටි නමයි.',
@@ -45,8 +43,8 @@ test('subjects', async ({ page, lang, tutorial }) => {
     en: 'Type the name in English and Sinhala. The short name and colour are filled in for you.',
     si: 'නම ඉංග්‍රීසියෙන් සහ සිංහලෙන් ලියන්න. කෙටි නම සහ වර්ණය ස්වයංක්‍රීයව පිරේ.',
   }, 1800);
-  await tut.type(dialog.getByLabel(t('modal.nameEn')), 'Agriculture');
-  await tut.type(dialog.getByLabel(t('modal.nameSi')), 'කෘෂිකර්මය', 1200);
+  await tut.type(dialog.getByLabel(t('modal.nameEn')), 'Chess');
+  await tut.type(dialog.getByLabel(t('modal.nameSi')), 'චෙස්', 1200);
   await tut.still('add-subject');
   await tut.click(dialog.getByRole('button', { name: t('modal.save') }));
   await expect(dialog).toBeHidden();

@@ -4,13 +4,14 @@ import { expect, test } from '@playwright/test';
 import { paths, type TeacherSnapshot } from '@sathiya/core';
 import { C, entry, S, T, teachers } from '@sathiya/core/fixtures';
 import { admin, SID } from '../../scripts/seed';
-import { clearRateLimits, freshSchoolAdmin, loginAdmin, shot } from '../helpers';
+import { clearRateLimits, clearSubjects, freshSchoolAdmin, loginAdmin, shot } from '../helpers';
 
 const STAFF = [T.wickramasinghe, T.perera, T.kumara, T.rizan];
 
 async function transferSchool() {
   const { db } = admin();
   const school = await freshSchoolAdmin('transfer', { staffPrefix: 'SCC' });
+  await clearSubjects(school.sid);
   const batch = db.batch();
   for (const col of [paths.subjects, paths.templates, paths.grades, paths.classes]) {
     for (const doc of (await db.collection(col(SID)).get()).docs) {
@@ -49,7 +50,8 @@ test('admin adds a replacement, transfers a teacher, closes a gap and publishes'
   await expect(row('H. Jayasuriya')).toContainText('SCC005');
   await expect(page.getByRole('button', { name: 'Move staff IDs up' })).toHaveCount(0);
 
-  await row('N. Perera').getByRole('button', { name: 'Transferred' }).click();
+  await row('N. Perera').getByRole('button', { name: /^More actions for / }).click();
+  await page.getByRole('menuitem', { name: 'Transferred' }).click();
   const dialog = page.getByRole('dialog', { name: 'Mrs. N. Perera is leaving' });
   await expect(dialog.getByText('Who takes the 2 lessons and class 6B?')).toBeVisible();
   await shot(page, 'teacher-transfer');
@@ -71,7 +73,8 @@ test('admin adds a replacement, transfers a teacher, closes a gap and publishes'
   await expect(row('H. Jayasuriya')).toContainText('6B');
   expect(await school.staffIds()).toEqual({ 'S. Wickramasinghe': 'SCC001', 'S. Kumara': 'SCC002', 'A. Rizan': 'SCC003', 'H. Jayasuriya': 'SCC004' });
 
-  await row('S. Wickramasinghe').getByRole('button', { name: 'Transferred' }).click();
+  await row('S. Wickramasinghe').getByRole('button', { name: /^More actions for / }).click();
+  await page.getByRole('menuitem', { name: 'Transferred' }).click();
   const second = page.getByRole('dialog', { name: 'Mrs. S. Wickramasinghe is leaving' });
   await second.getByText('Move staff IDs up').click();
   await second.getByRole('button', { name: 'Remove teacher' }).click();

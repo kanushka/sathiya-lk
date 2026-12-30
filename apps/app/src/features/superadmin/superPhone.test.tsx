@@ -173,7 +173,7 @@ describe('phone lists', () => {
     const active = screen.getByRole('region', { name: /Active/ });
     expect(within(active).getByRole('button', { name: 'Open: Siripura Central College' })).toBeInTheDocument();
     expect(await within(active).findByText('Kandy · 1 teacher · 2 classes')).toBeInTheDocument();
-    expect(within(screen.getByRole('region', { name: /Disabled/ })).getByText('Hill View')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: /Suspended/ })).getByText('Hill View')).toBeInTheDocument();
   });
 
   it('keeps disable and release under ⋯ on the school page', async () => {
@@ -184,11 +184,11 @@ describe('phone lists', () => {
       </UsageSourceProvider>,
       opts,
     );
-    expect(screen.queryByRole('button', { name: 'Disable' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Suspend' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'More actions' }));
-    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Disable', 'Release census number']);
-    await user.click(screen.getByRole('menuitem', { name: 'Disable' }));
-    expect(screen.getByRole('dialog', { name: /Disable/ })).toBeInTheDocument();
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Suspend', 'Release census number']);
+    await user.click(screen.getByRole('menuitem', { name: 'Suspend' }));
+    expect(screen.getByRole('dialog', { name: /Suspend/ })).toBeInTheDocument();
   });
 
   it('keeps an open confirmation when the screen crosses the phone width', async () => {
@@ -200,12 +200,12 @@ describe('phone lists', () => {
       opts,
     );
     await user.click(screen.getByRole('button', { name: 'More actions' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Disable' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Suspend' }));
     resize(1024);
-    expect(screen.getByRole('dialog', { name: /Disable/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Disable' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /Suspend/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Suspend' })).toBeInTheDocument();
     resize(375);
-    expect(screen.getByRole('dialog', { name: /Disable/ })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /Suspend/ })).toBeInTheDocument();
   });
 
   it('opens a report as a sheet and closes it from the row', async () => {

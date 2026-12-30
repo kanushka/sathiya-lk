@@ -23,6 +23,7 @@ import { Badge } from '../../ui/Badge';
 import { useReadOnly } from '../../ui/AdminLayout';
 import { Button } from '../../ui/Button';
 import { Combobox } from '../../ui/Combobox';
+import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
 import { busyLabel } from './conflictLabel';
 import { classNames, limitWarning } from './labels';
@@ -39,6 +40,7 @@ export interface TeacherSlotPickerProps {
   editing: Entry;
   onSave(d: EntryDraft): Promise<boolean>;
   onClear(id: string): Promise<boolean>;
+  onMove?(): void;
   onGroup(args: { classId: string; period: number; subjectId: string; item: GroupItem }): void;
 }
 
@@ -58,7 +60,7 @@ function planItemFor(ctx: SchoolContext, o: ClassOption, subjectId: string): Pla
   );
 }
 
-function TeacherSlotPickerBody({ onClose, teacherId, day, period, entries, editing, onSave, onClear, onGroup }: TeacherSlotPickerProps) {
+function TeacherSlotPickerBody({ onClose, teacherId, day, period, entries, editing, onSave, onClear, onMove, onGroup }: TeacherSlotPickerProps) {
   const { t } = useTranslation('timetable');
   const { t: tc } = useTranslation('common');
   const { lang } = useLang();
@@ -163,9 +165,17 @@ function TeacherSlotPickerBody({ onClose, teacherId, day, period, entries, editi
       width={520}
       busy={busy !== null}
       footer={
-        <Button variant="danger" className="mr-auto" loading={busy === 'clear'} loadingLabel={t('busy.deleting', { ns: 'common' })} disabled={busy === 'assign'} onClick={clear}>
-          {t('picker.clear')}
-        </Button>
+        <>
+          <Button variant="danger" className="mr-auto" loading={busy === 'clear'} loadingLabel={t('busy.deleting', { ns: 'common' })} disabled={busy === 'assign'} onClick={clear}>
+            {t('picker.clear')}
+          </Button>
+          {onMove && (
+            <Button disabled={busy !== null} onClick={onMove}>
+              <Icon name="arrowRight" size={16} strokeWidth={2} />
+              {t('move.button')}
+            </Button>
+          )}
+        </>
       }
     >
       <p className="mb-3 text-sm text-ink-soft">

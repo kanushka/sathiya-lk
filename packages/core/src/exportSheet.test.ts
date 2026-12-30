@@ -66,7 +66,7 @@ describe('timetableSheets', () => {
     expect(rows[2]![0]!.text).toBe('Timetable 2026 · Class teacher Mrs. N. Perera');
     expect(rows[3]).toEqual([]);
     expect(texts(rows[4])).toEqual(['Period', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']);
-    expect(rows).toHaveLength(5 + 9 + 4 + 15);
+    expect(rows).toHaveLength(5 + 9 + 4 + 15 + 2);
     expect(rows[5]![0]!.text).toBe('1\n07:45–08:30');
     expect(rows[9]![0]).toEqual({ text: 'Interval · 10:30 – 10:50', kind: 'band', span: 6 });
     expect(rows[9]!.slice(1)).toEqual([null, null, null, null, null]);
@@ -89,11 +89,32 @@ describe('timetableSheets', () => {
     expect(list.slice(0, 3)).toEqual([[], [], []]);
     expect(list[3]).toEqual([{ text: 'Subject', kind: 'head', span: 3 }, null, null, { text: 'Teacher', kind: 'head', span: 3 }, null, null]);
     expect(list[4]).toEqual([{ text: 'Mathematics', kind: 'lesson', span: 3 }, null, null, { text: 'Mrs. N. Perera', kind: 'lesson', span: 3 }, null, null]);
-    const pairs = list.slice(4).map((r) => [r[0]!.text, r[3]!.text]);
+    const pairs = list.slice(4).filter((r) => r[0]!.kind === 'lesson').map((r) => [r[0]!.text, r[3]!.text]);
     expect(pairs.map(([s]) => s)).toContain('Buddhism');
     expect(pairs.map(([s]) => s)).toContain('Islam');
     expect(pairs.map(([s]) => s)).not.toContain('Religion');
     expect(new Set(pairs.map((p) => p.join('|'))).size).toBe(pairs.length);
+  });
+
+  it('lists the subjects of each group under the group name shown in the timetable', () => {
+    const rows = timetableSheets(pick([C.c6b]), en)[0]!.rows;
+    const at = rows.findIndex((r) => r[0]?.kind === 'band' && r[0].text === 'Religion');
+    expect(rows[at]).toEqual([{ text: 'Religion', kind: 'band', span: 6 }, null, null, null, null, null]);
+    expect(rows.slice(at + 1, at + 4).map((r) => r[0]!.text).sort()).toEqual(['Buddhism', 'Catholicism', 'Islam']);
+    expect(rows.slice(18).map((r) => r[0]!.text)).toEqual(expect.arrayContaining(['Music', 'Dancing', 'Art']));
+    const firstBand = rows.findIndex((r, i) => i > 14 && r[0]?.kind === 'band');
+    expect(rows.slice(18, firstBand).map((r) => r[0]!.text)).not.toContain('Buddhism');
+  });
+
+  it('starts the subject list on a new page with the headings repeated', () => {
+    const [sheet] = timetableSheets(pick([C.c6b]), { ...en, orientation: 'portrait' });
+    expect(sheet!.print).toEqual({ titleRows: 3, titleCols: 0, orientation: 'portrait', pageStarts: [17] });
+    expect(timetableSheets(pick([C.c6b]), en)[0]!.print!.orientation).toBe('landscape');
+  });
+
+  it('keeps a teacher timetable on one page', () => {
+    const sheet = timetableSheets({ classes: [], teachers: snaps.teachers.slice(0, 1) }, en)[0]!;
+    expect(sheet.print).toEqual({ titleRows: 3, titleCols: 0, orientation: 'landscape', pageStarts: [] });
   });
 
   it('adds no subject list to a teacher sheet', () => {

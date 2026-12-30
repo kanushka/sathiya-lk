@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 import { paths, type DayIndex, type Entry } from '@sathiya/core';
 import { C, entry, G, S, T, TPL } from '@sathiya/core/fixtures';
 import { admin, SID } from '../../scripts/seed';
-import { clearRateLimits, freshSchoolAdmin, loginAdmin, pick, shot } from '../helpers';
+import { clearRateLimits, clearSubjects, freshSchoolAdmin, loginAdmin, pick, shot } from '../helpers';
 
 const c1b = 'c-1b';
 const DAYS: DayIndex[] = [0, 1, 2, 3, 4];
@@ -12,6 +12,7 @@ const DAYS: DayIndex[] = [0, 1, 2, 3, 4];
 async function primarySchool() {
   const { db } = admin();
   const school = await freshSchoolAdmin('swap');
+  await clearSubjects(school.sid);
   const batch = db.batch();
   for (const col of [paths.teachers, paths.subjects, paths.templates, paths.grades]) {
     for (const doc of (await db.collection(col(SID)).get()).docs) batch.set(db.doc(`${col(school.sid)}/${doc.id}`), doc.data());

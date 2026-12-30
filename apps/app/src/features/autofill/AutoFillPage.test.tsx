@@ -49,7 +49,7 @@ beforeEach(() => {
   ro.value = false;
   sessionStorage.clear();
   workers = [];
-  api = { saveEntry: vi.fn(), deleteEntry: vi.fn(), applyAutoFill: vi.fn(async () => ({ written: 2, deleted: entries6B.length })) };
+  api = { saveEntry: vi.fn(), deleteEntry: vi.fn(), moveEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn(async () => ({ written: 2, deleted: entries6B.length })) };
 });
 
 const factory = () => {
@@ -179,7 +179,7 @@ describe('AutoFillPage flow', () => {
     expect(screen.getByRole('button', { name: 'Generate timetable' })).toBeDisabled();
     await pickOption(user, screen.getByRole('combobox', { name: 'Grades to start over' }), 'Grade 6');
     const n = startOverDeletes(ctx, entries6B, [G.g6]).length;
-    expect(screen.getByText(`${n} hand-placed slots in these grades will be replaced.`)).toBeInTheDocument();
+    expect(screen.getByText(`${n} hand-placed lessons in these grades will be replaced.`)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Generate timetable' }));
     const req = workers[0]!.posted[0]!;
     expect(req.mode).toEqual({ kind: 'startOver', gradeIds: [G.g6] });

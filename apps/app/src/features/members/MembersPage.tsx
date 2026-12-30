@@ -15,6 +15,7 @@ import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { CopyLink } from '../../ui/CopyLink';
 import { EmptyState } from '../../ui/EmptyState';
+import { LoadingState } from '../../ui/LoadingState';
 import { ListInitials, ListRow, ListSection } from '../../ui/GroupedList';
 import { IconButton } from '../../ui/IconButton';
 import { PageHeader } from '../../ui/PageHeader';
@@ -143,7 +144,9 @@ export function MembersPage() {
 
       {isPhone && !readOnly && pending && <PendingNote id="invite-locked" />}
 
-      {rows.length === 0 ? (
+      {members.loading ? (
+        <LoadingState />
+      ) : rows.length === 0 ? (
         <EmptyState icon="members" title={t('list.empty')} />
       ) : isPhone ? (
         <>

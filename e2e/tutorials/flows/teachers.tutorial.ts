@@ -56,8 +56,9 @@ test('teachers', async ({ page, lang, tutorial }) => {
   });
   await tut.still('list');
 
-  await tut.say({ en: 'To change details, click "Edit" on the row.', si: 'විස්තර වෙනස් කිරීමට, පේළියේ "සංස්කරණය" ක්ලික් කරන්න.' }, 1800);
-  await tut.click(page.getByRole('button', { name: t('page.edit') }).first());
+  await tut.say({ en: 'To change details, open the ⋯ menu on the row and click "Edit".', si: 'විස්තර වෙනස් කිරීමට, පේළියේ ⋯ මෙනුව විවෘත කර "සංස්කරණය" ක්ලික් කරන්න.' }, 1800);
+  await tut.click(page.locator('tbody [aria-haspopup="menu"]').first(), 800);
+  await tut.click(page.getByRole('menuitem', { name: t('page.edit') }));
   const edit = page.getByRole('dialog', { name: t('modal.titleEdit') });
   await tut.click(edit.getByRole('group', { name: t('modal.grades') }).getByRole('button', { name: '9', exact: true }), 800);
   await tut.click(edit.getByRole('button', { name: t('modal.save') }));

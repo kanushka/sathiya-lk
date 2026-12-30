@@ -32,6 +32,12 @@ function setup() {
 }
 
 describe('templates page', () => {
+  it('does not say there are no templates while they load', () => {
+    renderWithSchool(<TemplatesPage />, { ctx: { ...ctx, templates: [] }, entries: [], loading: true });
+    expect(screen.queryByText('No templates yet')).not.toBeInTheDocument();
+    expect(screen.getByText('Loading…')).toBeInTheDocument();
+  });
+
   it('a row reads handle, type, minutes, then remove', () => {
     setup();
     const row = screen.getAllByTestId('template-row')[0]!;
@@ -111,7 +117,7 @@ describe('templates page', () => {
     await user.click(screen.getByRole('button', { name: 'Remove row 8' }));
     await user.click(screen.getByRole('button', { name: 'Save template' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/1 timetable entry will be orphaned/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/1 lesson will be orphaned/i)).toBeInTheDocument();
     expect(vi.mocked(api.saveTemplateWithRemap).mock.calls.map((c) => c[3])).toEqual([true]);
     await user.click(within(dialog).getByRole('button', { name: 'Save anyway' }));
     expect(vi.mocked(api.saveTemplateWithRemap).mock.calls.map((c) => c[3])).toEqual([true, undefined]);

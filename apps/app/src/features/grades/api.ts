@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 import { paths, type ClassTeacherChange, type Grade, type PlanItem, type SchoolClass, type SetClassTeachersRes, type SetClassTemplateRes } from '@sathiya/core';
-import { addDoc, collection, deleteField, doc, updateDoc, writeBatch } from 'firebase/firestore';
+import { addDoc, collection, deleteField, doc, runTransaction, updateDoc, writeBatch } from 'firebase/firestore';
 import { call } from '../../lib/callable';
 import { db } from '../../lib/firebase';
 
@@ -41,6 +41,16 @@ export async function addGrade(schoolId: string, number: number): Promise<void> 
 
 export async function saveGradePlan(schoolId: string, gradeId: string, plan: PlanItem[]): Promise<void> {
   await updateDoc(doc(db, paths.grades(schoolId), gradeId), { plan: cleanPlan(plan) });
+}
+
+export function applySuggestedPlan(schoolId: string, gradeId: string, plan: PlanItem[]): Promise<boolean> {
+  return runTransaction(db, async (tx) => {
+    const ref = doc(db, paths.grades(schoolId), gradeId);
+    const stored = (await tx.get(ref)).data() as Partial<Grade> | undefined;
+    if (!stored || (stored.plan ?? []).length > 0) return false;
+    tx.update(ref, { plan: cleanPlan(plan) });
+    return true;
+  });
 }
 
 export async function copyGradePlan(schoolId: string, plan: PlanItem[], gradeIds: string[]): Promise<void> {

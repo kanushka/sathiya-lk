@@ -13,6 +13,7 @@ const call = (c: Awaited<ReturnType<typeof seededSchool>>['admin'], sid: string,
 describe('saveTemplate', () => {
   it('moves entries when an activity row is inserted', async () => {
     const { admin, sid } = await seededSchool();
+    await adminDb.doc(`${paths.templates(sid)}/${TPL.default}`).update({ grades: [6, 7] });
     await putEntries(sid, [entry('e1', 0, 1, [C.c6a], [[S.maths, T.bandara]]), entry('e2', 1, 3, [C.c6b], [[S.maths, T.perera]]), entry('e1a', 0, 1, [C.c1a], [[S.english, T.wijesekara]])]);
     const first = defaultTemplate.rows[0]!;
     const rows: TemplateRow[] = [{ type: 'activity', start: '07:15', end: first.start, nameEn: 'Assembly' }, ...defaultTemplate.rows];
@@ -23,6 +24,7 @@ describe('saveTemplate', () => {
     expect(byId).toEqual({ e1: 2, e2: 4, e1a: 1 });
     const stored = (await adminDb.doc(`${paths.templates(sid)}/${TPL.default}`).get()).data();
     expect(stored?.rows).toEqual(early);
+    expect(stored?.grades).toEqual([6, 7]);
   });
 
   it('refuses when a used period becomes an activity', async () => {

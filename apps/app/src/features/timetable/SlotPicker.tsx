@@ -21,9 +21,11 @@ import { useReadOnly } from '../../ui/AdminLayout';
 import { Button } from '../../ui/Button';
 import { Combobox } from '../../ui/Combobox';
 import { inputClass } from '../../ui/Field';
+import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
-import { limitWarning, planItemColor, teacherReason, teachesAtAll } from './labels';
+import { limitWarning, planItemColor, secondTeacherWarning, teacherReason, teachesAtAll } from './labels';
 import { initials, pickNeed, usePickItems, type GroupItem, type PickItem } from './pickerData';
+import { SavingNote } from './SavingNote';
 import { matchesQuery } from '../../lib/search';
 
 export type { GroupItem };
@@ -38,6 +40,7 @@ export interface SlotPickerProps {
   editing?: Entry;
   onSave(d: EntryDraft): Promise<boolean>;
   onClear(id: string): Promise<boolean>;
+  onMove?(): void;
   onGroup(item: GroupItem): void;
   onCombine(subjectId: string): void;
 }
@@ -48,7 +51,7 @@ export function SlotPicker(props: SlotPickerProps) {
   return <SlotPickerBody {...props} />;
 }
 
-function SlotPickerBody({ onClose, classId, day, period, entries, editing, onSave, onClear, onGroup, onCombine }: SlotPickerProps) {
+function SlotPickerBody({ onClose, classId, day, period, entries, editing, onSave, onClear, onMove, onGroup, onCombine }: SlotPickerProps) {
   const { t } = useTranslation('timetable');
   const { t: tc } = useTranslation('common');
   const { lang } = useLang();
@@ -99,6 +102,9 @@ function SlotPickerBody({ onClose, classId, day, period, entries, editing, onSav
   const preferredTag = subject && (
     <Badge tone="success">{t('picker.teaches', { class: cls.name, subject: pickName(subject, lang) })}</Badge>
   );
+  const second = subjectId
+    ? secondTeacherWarning(t, { ctx, entries, classIds: [classId], subjectId, ...(editing ? { excludeEntryId: editing.id } : {}) }, lang)
+    : null;
   const currentTeacher = editing?.lessons[0]?.teacherId ?? null;
   const currentSubject = editing?.lessons[0]?.subjectId ?? null;
   const isCurrent = (teacherId: string) => teacherId === currentTeacher && subjectId === currentSubject;
@@ -180,6 +186,13 @@ function SlotPickerBody({ onClose, classId, day, period, entries, editing, onSav
                 {t('picker.clear')}
               </Button>
             )}
+            <SavingNote on={busy === 'assign'} />
+            {editing && onMove && (
+              <Button disabled={busy !== null} onClick={onMove}>
+                <Icon name="arrowRight" size={16} strokeWidth={2} />
+                {t('move.button')}
+              </Button>
+            )}
             {subjectId && (
               <Button disabled={busy !== null} onClick={() => onCombine(subjectId)}>
                 {t('picker.combine')}
@@ -225,6 +238,7 @@ function SlotPickerBody({ onClose, classId, day, period, entries, editing, onSav
             placeholder={t('picker.teacherSearch')}
             className={inputClass}
           />
+          {second && <p className="mb-0 mt-2 text-xs font-semibold text-warning">{second}</p>}
           {query.trim() && available.length + unavailable.length === 0 && !pinned && (
             <p className="mx-0.5 mt-3 text-[13px] text-ink-muted">
               {t('picker.noTeacherMatch', { subject: subject ? pickName(subject, lang) : subjectId, q: query.trim() })}

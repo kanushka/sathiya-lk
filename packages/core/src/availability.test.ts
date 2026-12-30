@@ -40,6 +40,13 @@ describe('teacherDayLoad', () => {
     expect(teacherDayLoad('mh-t-1a', 0, own)).toBe(9);
   });
 
+  it('ignores own-class slots when specialists share the class, but not in subject-teacher grades', () => {
+    const own = [entry('m-1', 0, 1, ['mh-c-1a'], [[mahasen.S.maths, 'mh-t-1a']])];
+    const staffed = (mode: 'classTeacherPlusSpecialists' | 'subjectTeachers') => ({ ...mahasen.ctx, grades: mahasen.ctx.grades.map((g) => ({ ...g, staffing: { mode, specialistSubjectIds: [] } })) });
+    expect(teacherDayLoad('mh-t-1a', 0, own, staffed('classTeacherPlusSpecialists'))).toBe(0);
+    expect(teacherDayLoad('mh-t-1a', 0, own, staffed('subjectTeachers'))).toBe(1);
+  });
+
   it('still counts slots in other classes for a classTeacherAll class teacher', () => {
     const other = [entry('m-x', 0, 1, ['mh-c-1b'], [[mahasen.S.maths, 'mh-t-1a']])];
     expect(teacherDayLoad('mh-t-1a', 0, other, mahasen.ctx)).toBe(1);

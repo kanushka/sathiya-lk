@@ -72,6 +72,18 @@ describe('teacher short code', () => {
     expect(api.createTeacher).not.toHaveBeenCalled();
   });
 
+  it('does not call the new teacher a duplicate when they reach the list before the save ends', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.createTeacher).mockReturnValue(new Promise(() => undefined));
+    const { rerenderWithSchool } = open();
+    const staffId = screen.getByLabelText<HTMLInputElement>(/^Staff ID/).value;
+    await user.type(screen.getByLabelText('Name in English'), 'Nimal Silva');
+    await save(user);
+    expect(api.createTeacher).toHaveBeenCalled();
+    rerenderWithSchool({ ctx: withTeachers([{ ...nimal, staffId }]) });
+    expect(screen.queryByText(/already/i)).not.toBeInTheDocument();
+  });
+
   it('does not block editing an old teacher whose derived code already clashes', async () => {
     const user = userEvent.setup();
     vi.mocked(api.updateTeacher).mockResolvedValue(undefined);

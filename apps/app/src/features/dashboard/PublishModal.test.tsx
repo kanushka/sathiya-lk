@@ -22,7 +22,7 @@ describe('PublishModal', () => {
   it('lists a count per kind and offers Publish anyway', () => {
     show({ incomplete: 5, clashes: 1, overLimit: 1, overTarget: 2, orphaned: 1, groupNoTeacher: 0, total: 10 });
     expect(screen.getByText('10 problems need attention:')).toBeInTheDocument();
-    for (const line of ['5 classes not complete', '1 clash', '1 teacher over the daily limit', '2 subjects over their plan', '1 entry outside the period template']) {
+    for (const line of ['5 classes not complete', '1 clash', '1 teacher over the daily limit', '2 subjects over their plan', '1 lesson outside the period template']) {
       expect(screen.getByText(line)).toBeInTheDocument();
     }
     expect(screen.queryByText(/without a teacher/)).not.toBeInTheDocument();

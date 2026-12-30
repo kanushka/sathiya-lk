@@ -38,8 +38,8 @@
       "overLimit_other": "{{count}} teachers over the daily limit",
       "overTarget_one": "{{count}} subject over its plan",
       "overTarget_other": "{{count}} subjects over their plan",
-      "orphaned_one": "{{count}} entry outside the period template",
-      "orphaned_other": "{{count}} entries outside the period template",
+      "orphaned_one": "{{count}} lesson outside the period template",
+      "orphaned_other": "{{count}} lessons outside the period template",
       "groupNoTeacher_one": "{{count}} option without a teacher",
       "groupNoTeacher_other": "{{count}} options without a teacher"
     },
@@ -69,6 +69,13 @@
     "someTeachersHint": "Pick the teachers you need",
     "zonal": "For zonal office",
     "zonalHint": "Teacher list, all teacher timetables and one sheet per grade",
+    "language": "Language",
+    "layout": "Print layout",
+    "portrait": "A4 portrait",
+    "landscape": "A4 landscape",
+    "colours": "Colours",
+    "colour": "Colour",
+    "plain": "Plain",
     "teachersLabel": "Teachers",
     "teachersPlaceholder": "Choose teachers",
     "teachersSearch": "Search teachers",
@@ -86,7 +93,7 @@
   "stats": {
     "complete": "Classes complete",
     "completeSub": "all subjects placed",
-    "empty": "Empty slots",
+    "empty": "Empty periods",
     "emptySub": "across all classes",
     "clashes": "Clashes",
     "clashesSub": "double-bookings",
@@ -117,7 +124,7 @@
     },
     "orphaned": {
       "title": "{{class}} {{dayName}} P{{period}} is outside the period template",
-      "detail": "Move or remove this entry"
+      "detail": "Move or remove this lesson"
     }
   },
   "subjects": {

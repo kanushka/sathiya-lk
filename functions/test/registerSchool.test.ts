@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 import { callables, firstYearLabel, paths, type PeriodTemplate } from '@sathiya/core';
-import { defaultTemplate } from '@sathiya/core/fixtures';
 import { httpsCallable } from 'firebase/functions';
 import { describe, expect, it } from 'vitest';
 import type { RegisterSchoolReq as RegisterSchoolInput } from '@sathiya/core';
@@ -61,8 +60,7 @@ describe('registerSchool', () => {
     const tpls = await adminDb.collection(paths.templates(schoolId)).get();
     expect(tpls.size).toBe(1);
     const tpl = tpls.docs[0]!.data() as PeriodTemplate;
-    expect(tpl).toMatchObject({ isDefault: true, mode: 'same', name: 'School default' });
-    expect(tpl.rows).toEqual(defaultTemplate.rows);
+    expect(tpl).toMatchObject({ isDefault: true, mode: 'same', name: 'Grades 6–13', grades: [6, 7, 8, 9, 10, 11, 12, 13] });
     expect(tpl.rows.filter((r) => r.type === 'period')).toHaveLength(8);
     expect(tpl.rows.filter((r) => r.type === 'interval')).toHaveLength(1);
 
@@ -72,15 +70,76 @@ describe('registerSchool', () => {
     expect(school.activeYearId).toBe(years.docs[0]!.id);
   });
 
-  it('seeds the primary templates for the grades a school teaches', async () => {
+  it('seeds only the templates for the grades a school teaches, the last primary one as default', async () => {
     const c = await signUp();
     const { schoolId } = await c.call('registerSchool', schoolReq({ grades: [1, 2, 3, 4, 5] }));
     const tpls = (await adminDb.collection(paths.templates(schoolId)).get()).docs.map((d) => d.data() as PeriodTemplate);
-    expect(tpls.map((t) => t.name).sort()).toEqual(['Grade 5', 'Grades 1–2', 'Grades 3–4', 'School default']);
-    expect(tpls.filter((t) => t.isDefault).map((t) => t.name)).toEqual(['School default']);
+    expect(tpls.map((t) => t.name).sort()).toEqual(['Grade 5', 'Grades 1–2', 'Grades 3–4']);
+    expect(tpls.filter((t) => t.isDefault).map((t) => t.name)).toEqual(['Grade 5']);
     const g12 = tpls.find((t) => t.name === 'Grades 1–2')!;
     expect(g12.rows[0]).toEqual({ type: 'activity', start: '07:30', end: '07:45', nameEn: 'Morning assembly', nameSi: 'උදෑසන රැස්වීම' });
-    expect(g12.rows.at(-1)).toEqual({ type: 'period', start: '11:35', end: '11:45' });
+    expect(g12.rows.at(-1)).toEqual({ type: 'period', start: '11:25', end: '11:45' });
+  });
+
+  const subjectsOf = async (sid: string) => (await adminDb.collection(paths.subjects(sid)).get()).docs.map((d) => d.data());
+
+  it('adds the default subjects for the school grades', async () => {
+    const c = await signUp();
+    const { schoolId } = await c.call('registerSchool', schoolReq({ grades: [1, 2, 3, 4, 5] }));
+    const subjects = await subjectsOf(schoolId);
+    expect(subjects).toHaveLength(13);
+    expect(subjects).toContainEqual({ nameEn: 'Mother Tongue', nameSi: 'මව්බස', short: 'MT', color: '#F2E2E7' });
+  });
+
+  it('counts the primary fitness time as Health & Physical Education', async () => {
+    const c = await signUp();
+    const { schoolId } = await c.call('registerSchool', schoolReq({ grades: [3, 4, 5] }));
+    const hpe = (await adminDb.collection(paths.subjects(schoolId)).where('short', '==', 'HPE').get()).docs[0]!;
+    const tpls = (await adminDb.collection(paths.templates(schoolId)).get()).docs.map((d) => d.data() as PeriodTemplate);
+    expect(tpls).toHaveLength(2);
+    for (const t of tpls) expect(t.rows.filter((r) => r.subjectId).map((r) => [r.nameEn, r.subjectId])).toEqual([['Physical fitness', hpe.id]]);
+  });
+
+  it('uses the platform list when it has subjects', async () => {
+    const ref = adminDb.doc(paths.platform.defaultSubjects);
+    await ref.set({ subjects: [{ nameEn: 'Chess', nameSi: 'චෙස්', short: 'Chs', color: '#E9E9E9' }], updatedAt: 1 });
+    try {
+      const c = await signUp();
+      const { schoolId } = await c.call('registerSchool', schoolReq());
+      expect((await subjectsOf(schoolId)).map((s) => s.nameEn)).toEqual(['Chess']);
+    } finally {
+      await ref.delete();
+    }
+  });
+
+  it('skips malformed platform entries and stores only the subject fields, trimmed', async () => {
+    const ref = adminDb.doc(paths.platform.defaultSubjects);
+    const chess = { nameEn: 'Chess', nameSi: '', short: 'Chs', color: '#E9E9E9' };
+    await ref.set({ subjects: [null, 'Art', { nameEn: 'No short', color: '#E9E9E9' }, { nameEn: 7, short: 'N', color: '#E9E9E9' }, { ...chess, extra: 'x' }, { nameEn: ' Yoga ', nameSi: ' යෝග ', short: ' Yog ', color: '#E9E9E9' }], updatedAt: 1 });
+    try {
+      const c = await signUp();
+      const { schoolId } = await c.call('registerSchool', schoolReq());
+      const subjects = await subjectsOf(schoolId);
+      expect(subjects).toHaveLength(2);
+      expect(subjects).toEqual(expect.arrayContaining([
+        { nameEn: 'Chess', short: 'Chs', color: '#E9E9E9' },
+        { nameEn: 'Yoga', nameSi: 'යෝග', short: 'Yog', color: '#E9E9E9' },
+      ]));
+    } finally {
+      await ref.delete();
+    }
+  });
+
+  it.each([{ subjects: 'Chess' }, { subjects: [{}] }, {}])('falls back to the built-in list for the platform document %j', async (data) => {
+    const ref = adminDb.doc(paths.platform.defaultSubjects);
+    await ref.set(data);
+    try {
+      const c = await signUp();
+      const { schoolId } = await c.call('registerSchool', schoolReq({ grades: [1, 2, 3, 4, 5] }));
+      expect(await subjectsOf(schoolId)).toHaveLength(13);
+    } finally {
+      await ref.delete();
+    }
   });
 
   it('keeps an existing super flag', async () => {

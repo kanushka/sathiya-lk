@@ -31,7 +31,7 @@ import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
 import { GroupTeachersStep } from './GroupTeachersStep';
 import { placeThenPin } from './placeThenPin';
-import { limitWarning, planItemColor, teacherReason, teachesAtAll } from './labels';
+import { limitWarning, planItemColor, secondTeacherWarning, teacherReason, teachesAtAll } from './labels';
 import { initials, pickNeed, usePickItems, type GroupItem, type PickItem } from './pickerData';
 import { PHONE_QUERY, useMediaQuery } from '../../ui/PhoneNotice';
 import { focusStep } from './focusStep';
@@ -143,7 +143,11 @@ function AssignPickerBody({ classId, slot, subjectId: initialSubject, groupKey, 
       }
       out.sort((a, b) => Number(b.selectable) - Number(a.selectable));
     }
-    const marked = out.map((c) => ({ ...c, preferred: c.teacher.id === preferredId }));
+    const marked = out.map((c) => {
+      // "Use for other slots" skips the footer, so its warning sits on the row.
+      const second = c.canPinElsewhere ? secondTeacherWarning(t, { ctx, entries, classIds: [classId], subjectId, teacherId: c.teacher.id }, lang) : null;
+      return { ...c, ...(second ? { note: `${c.note} · ${second}`, warn: true } : {}), preferred: c.teacher.id === preferredId };
+    });
     return [...marked.filter((c) => c.preferred), ...marked.filter((c) => !c.preferred && c.selectable), ...marked.filter((c) => !c.preferred && !c.selectable)];
   }, [subjectId, grade, entries, classId, ctx, slot, t, tc, lang, cls]);
 
@@ -196,7 +200,7 @@ function AssignPickerBody({ classId, slot, subjectId: initialSubject, groupKey, 
     setSubjectActive(0);
   }
 
-  async function confirm(teacherId: string | null = selected) {
+  async function confirm(teacherId: string | null = selected, pinAfter = false) {
     if (!subjectId || !teacherId || busy) return;
     if (!slot) {
       onPin(singleSpec(classId, subjectId, teacherId));
@@ -207,13 +211,13 @@ function AssignPickerBody({ classId, slot, subjectId: initialSubject, groupKey, 
     const ok = await onSave(specDraft(singleSpec(classId, subjectId, teacherId), slot.day, slot.period));
     setBusy(false);
     if (!ok) return;
-    onPin(singleSpec(classId, subjectId, teacherId));
+    if (pinAfter) onPin(singleSpec(classId, subjectId, teacherId));
     onClose();
   }
 
-  function confirmGroup(spec: PinSpec, placeNow: boolean) {
+  function confirmGroup(spec: PinSpec, placeNow: boolean, pinAfter: boolean) {
     const done = (s: PinSpec) => {
-      onPin(s);
+      if (pinAfter) onPin(s);
       onClose();
     };
     return placeThenPin({ spec, at: placeNow ? slot : null, save: onSave, done });
@@ -261,16 +265,30 @@ function AssignPickerBody({ classId, slot, subjectId: initialSubject, groupKey, 
     return teacher ? teacherDisplayName(teacher, lang) : '';
   };
 
+  const second = subjectId && selected ? secondTeacherWarning(t, { ctx, entries, classIds: [classId], subjectId, teacherId: selected }, lang) : null;
+
   const footer = subjectId ? (
     <>
+      {second && (
+        <p role="status" className="m-0 basis-full text-xs font-semibold text-warning">
+          {second}
+        </p>
+      )}
       {slot && (
         <Button className="mr-auto" disabled={busy} onClick={() => onCombine(subjectId)}>
           {t('picker.combine')}
         </Button>
       )}
-      <Button variant="primary" loading={busy} disabled={!selected} onClick={() => void confirm()}>
-        {slot ? t('picker.assign') : t('assign.start')}
-      </Button>
+      <div className="flex gap-3">
+        {slot && (
+          <Button disabled={busy || !selected} onClick={() => void confirm(selected, true)}>
+            {t('assign.assignAndPin')}
+          </Button>
+        )}
+        <Button variant="primary" loading={busy} disabled={!selected} onClick={() => void confirm()}>
+          {slot ? t('picker.assign') : t('assign.start')}
+        </Button>
+      </div>
     </>
   ) : undefined;
 
@@ -343,7 +361,7 @@ function AssignPickerBody({ classId, slot, subjectId: initialSubject, groupKey, 
       onClose={onClose}
       title={subjectId ? t('picker.titleTeacher') : t('picker.titleSubject')}
       subtitle={subtitle}
-      width={520}
+      width={560}
       busy={busy}
       footer={footer}
     >

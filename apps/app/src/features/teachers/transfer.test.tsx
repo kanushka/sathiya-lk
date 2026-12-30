@@ -9,6 +9,7 @@ import { ApiError } from '../../lib/callable';
 import { installMatchMedia } from '../../test/matchMedia';
 import { pickOption } from '../../test/pickOption';
 import { renderWithSchool, type RenderWithSchoolOptions } from '../../test/renderWithSchool';
+import { rowAction } from '../../test/rowAction';
 import * as api from './api';
 import { TeachersPage } from './TeachersPage';
 
@@ -44,7 +45,7 @@ const row = (name: string) => screen.getByText(name).closest('tr')!;
 async function open(options: Partial<RenderWithSchoolOptions> = {}, name = 'Mrs. N. Perera') {
   const user = userEvent.setup();
   renderWithSchool(<TeachersPage />, { ctx, ...options });
-  await user.click(within(row(name)).getByRole('button', { name: 'Transferred' }));
+  await rowAction(user, row(name), 'Transferred');
   const dialog = screen.getByRole('dialog', { name: `${name} is leaving` });
   await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Remove teacher' })).toBeEnabled());
   return { user, dialog, remove: () => user.click(within(dialog).getByRole('button', { name: 'Remove teacher' })) };
@@ -192,7 +193,7 @@ describe('Transferred dialog', () => {
     const user = userEvent.setup();
     vi.mocked(api.checkTransfer).mockRejectedValue(new ApiError('school-disabled', 'x'));
     renderWithSchool(<TeachersPage />, { ctx });
-    await user.click(within(row('Mrs. N. Perera')).getByRole('button', { name: 'Transferred' }));
+    await rowAction(user, row('Mrs. N. Perera'), 'Transferred');
     expect(await screen.findByText("This school is suspended, so changes can't be saved.")).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Remove teacher' })).toBeDisabled();
   });
@@ -209,7 +210,7 @@ describe('Transferred dialog', () => {
   it('is reached from a blocked delete', async () => {
     const user = userEvent.setup();
     renderWithSchool(<TeachersPage />, { ctx });
-    await user.click(within(row('Mrs. N. Perera')).getByRole('button', { name: 'Delete' }));
+    await rowAction(user, row('Mrs. N. Perera'), 'Delete');
     const blocked = screen.getByRole('dialog', { name: 'Delete Mrs. N. Perera?' });
     expect(within(blocked).getByText('If this teacher is leaving the school, use Transferred.')).toBeInTheDocument();
     await user.click(within(blocked).getByRole('button', { name: 'Transferred' }));
@@ -261,6 +262,6 @@ describe('Move staff IDs up on the Teachers page', () => {
     flags.readOnly = true;
     renderWithSchool(<TeachersPage />, { ctx: numbered('SCC003') });
     expect(screen.queryByRole('button', { name: 'Move staff IDs up' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Transferred' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^More actions for / })).not.toBeInTheDocument();
   });
 });

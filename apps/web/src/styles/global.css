@@ -895,34 +895,41 @@ h2:lang(si) {
   color: var(--teal);
 }
 
-[data-fs='6'] .fs-row {
-  gap: 8px;
-  align-items: flex-end;
+.fs-week {
+  display: grid;
+  grid-template-columns: repeat(5, 22px);
+  gap: 3px;
 }
 
-[data-fs='6'] .fs-tag {
-  display: block;
-  width: fit-content;
-  margin-top: 2px;
+.fs-week i {
+  height: 14px;
+  border-radius: 3px;
 }
 
-.fs-duty {
-  display: flex;
+.fs-mint { background: #9fd3cf; }
+.fs-sky { background: #e6eefb; }
+.fs-plum { background: #f4e8f7; }
+.fs-sand { background: var(--warning-soft); }
+.fs-kept { background: var(--teal); }
+
+.fs-moves {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
   align-items: center;
-  gap: 4px;
-  min-width: 56px;
-  height: 26px;
-  padding: 0 3px;
-  border: 1px dashed var(--line-2);
-  border-radius: 6px;
+  gap: 8px 5px;
 }
 
-.fs-lesson {
-  background: #e6eefb;
+.fs-lessons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 2px;
 }
 
-.fs-gone {
-  opacity: 0;
+.fs-lessons i {
+  width: 6px;
+  height: 14px;
+  border-radius: 2px;
+  background: #7fa6dd;
 }
 
 .fs-tag {
@@ -931,6 +938,8 @@ h2:lang(si) {
   border-radius: 4px;
   font-size: 10px;
   font-weight: 700;
+  justify-self: start;
+  white-space: nowrap;
 }
 
 .fs-leave {
@@ -938,18 +947,18 @@ h2:lang(si) {
   color: #8a2a1e;
 }
 
-.fs-relief {
+.fs-transfer {
   background: var(--saffron);
   color: var(--navy);
 }
 
 .fs-run .fs-hit { animation: fs-hit 1.4s 0.3s both; }
 .fs-run .fs-busy { animation: fs-busy 2.6s both; }
-.fs-run .fs-free { animation: fs-free 2.6s both; }
-.fs-run [data-fs='1'] .fs-ok { animation: fs-late 2.6s both; }
+.fs-run .fs-slot .fs-free { animation: fs-free 2.6s both; }
+.fs-run [data-fs='2'] .fs-ok { animation: fs-late 2.6s both; }
 .fs-run .fs-num > span { animation: fs-num 2.1s 0.1s steps(6, end) both; }
 .fs-run .fs-segs span { animation: fs-fill 0.25s var(--d) both; }
-.fs-run [data-fs='2'] .fs-ok { animation: fs-pop 0.35s 2.2s both; }
+.fs-run [data-fs='3'] .fs-ok { animation: fs-pop 0.35s 2.2s both; }
 .fs-run .fs-base { animation: fs-out 1.4s both; }
 .fs-run .fs-opt { animation: fs-drop 0.45s var(--d) cubic-bezier(0.2, 0.9, 0.25, 1.2) both; }
 .fs-run .fs-now { animation: fs-now 1.8s 0.2s steps(3, jump-none) both; }
@@ -957,18 +966,17 @@ h2:lang(si) {
 .fs-run .fs-a { animation: fs-a 3s var(--d) both; }
 .fs-run .fs-b { animation: fs-b 3s var(--d) both; }
 .fs-run .fs-leave { animation: fs-pop 0.35s 0.3s both; }
-.fs-run .fs-gone { animation: fs-handover 1.4s 0.5s both; }
-.fs-run .fs-taken { animation: fs-arrive 0.5s 1.4s cubic-bezier(0.2, 0.9, 0.25, 1.2) both; }
-.fs-run .fs-relief { animation: fs-pop 0.35s 2s both; }
+.fs-run .fs-week i:not(.fs-kept) { animation: fs-place 0.3s var(--d) both; }
+.fs-run [data-fs='0'] .fs-ok { animation: fs-pop 0.35s 1.9s both; }
+.fs-run .fs-transfer { animation: fs-pop 0.35s 1s both; }
+.fs-run .fs-lessons i { animation: fs-give 0.4s var(--d) cubic-bezier(0.2, 0.9, 0.25, 1.2) both; }
 
-@keyframes fs-handover {
-  0%, 25% { opacity: 1; transform: none; }
-  45% { opacity: 1; transform: none; background: #fbe3e0; color: #8a2a1e; }
-  100% { opacity: 0; transform: translateX(60px); }
+@keyframes fs-place {
+  from { background: #eef0f4; transform: scale(0.8); }
 }
 
-@keyframes fs-arrive {
-  from { opacity: 0; transform: translateX(-40px); }
+@keyframes fs-give {
+  from { opacity: 0; transform: translateX(-14px); }
 }
 
 @keyframes fs-hit {

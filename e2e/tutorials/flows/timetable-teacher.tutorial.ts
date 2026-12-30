@@ -44,14 +44,14 @@ test('timetable by teacher', async ({ page, lang, tutorial }) => {
   });
   await tut.still('choose-class');
   await tut.click(classes.getByRole('option', { name: /^6C/ }), 600);
-  await tut.click(classes.getByRole('button', { name: t('picker.assign') }));
+  await tut.click(classes.getByRole('button', { name: t('assign.assignAndPin') }));
   await expect(classes).toBeHidden();
 
   const pin = page.getByRole('region', { name: t('pin.mode') });
   await expect(pin).toBeVisible();
   await tut.say({
-    en: "Now 6C's week is laid over hers, so you can pin more Science lessons where both are free. Click \"Done\" when finished.",
-    si: 'දැන් 6C පන්තියේ සතිය ඇගේ සතිය මත පෙන්වයි, එබැවින් දෙදෙනාම නිදහස් තැන්වල තවත් විද්‍යාව පාඩම් ඇමිණිය හැක. අවසන් වූ විට "අවසන්" ක්ලික් කරන්න.',
+    en: "\"Assign and pin more\" keeps the lesson ready. Now 6C's week is laid over hers, so you can pin more Science lessons where both are free. Click \"Done\" when finished.",
+    si: '"පවරා තවත් අමුණන්න" තේරූ විට, 6C පන්තියේ සතිය ඇගේ සතිය මත පෙන්වයි, එබැවින් දෙදෙනාම නිදහස් තැන්වල තවත් විද්‍යාව පාඩම් ඇමිණිය හැක. අවසන් වූ විට "අවසන්" ක්ලික් කරන්න.',
   });
   await tut.still('pin');
   await tut.click(pin.getByRole('button', { name: t('pin.done') }), 1200);

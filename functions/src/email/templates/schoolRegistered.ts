@@ -24,7 +24,7 @@ export function schoolRegistered({ adminName, school, loginUrl, webUrl, pending 
       title: `Welcome, ${adminName}`,
       paras: [[{ b: name }, ' is registered on Sathiya. Three steps to your first timetable:']],
       steps: [
-        'Add your subjects, period times and classes.',
+        'Check your subjects and period times, then add your classes.',
         'Add your teachers. Each one gets a login slip.',
         'Build the timetable, then publish it.',
       ],
@@ -37,12 +37,12 @@ export function schoolRegistered({ adminName, school, loginUrl, webUrl, pending 
       title: `සාදරයෙන් පිළිගනිමු, ${adminName}`,
       paras: [`${si} Sathiya හි ලියාපදිංචි කර ඇත. ආරම්භ කිරීමට:`],
       steps: [
-        'විෂයන්, කාලච්ඡේද වේලාවන් සහ පන්ති එක් කරන්න.',
+        'විෂයන් සහ කාලච්ඡේද වේලාවන් පරීක්ෂා කර, පන්ති එක් කරන්න.',
         'ගුරුවරුන් එක් කරන්න. සෑම ගුරුවරයෙකුටම පිවිසුම් පත්‍රිකාවක් ලැබේ.',
         'කාලසටහන සාදා එය ප්‍රකාශයට පත් කරන්න.',
       ],
       ...(pending && {
-        note: 'ඔබේ පාසල Sathiya විසින් සමාලෝචනය කරමින් පවතී. දැන් සැකසීම සහ කාලසටහන කෙටුම්පත් කිරීම කළ හැක; ප්‍රකාශයට පත් කිරීම, පරිපාලක ආරාධනා සහ මුද්‍රණය අනුමත කිරීමෙන් පසු ලැබේ.',
+        note: 'ඔබේ පාසල Sathiya විසින් සමාලෝචනය කරමින් පවතී. දැන් සැකසීම සහ කාලසටහන කෙටුම්පත් කිරීම කළ හැක. ප්‍රකාශයට පත් කිරීම, පරිපාලක ආරාධනා සහ මුද්‍රණය අනුමත කිරීමෙන් පසු ලැබේ.',
       }),
     },
     footer: siteFooter(webUrl),

@@ -23,6 +23,7 @@ import { Badge } from '../../ui/Badge';
 import { useReadOnly } from '../../ui/AdminLayout';
 import { Button } from '../../ui/Button';
 import { ToggleChip } from '../../ui/Chip';
+import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
 import { Select, type SelectOption } from '../../ui/Select';
 import { limitWarning, teacherReason, teachesAtAll } from './labels';
@@ -38,6 +39,7 @@ export interface BlockEditorProps {
   entries: Entry[];
   onSave(d: EntryDraft): Promise<boolean>;
   onRemove(id: string): Promise<boolean>;
+  onMove?(entry: Entry): void;
   preset?: { subjectId: string; teacherId: string };
   replacesEntryId?: string;
 }
@@ -47,7 +49,7 @@ export function BlockEditor(props: BlockEditorProps) {
   return <BlockEditorBody {...props} />;
 }
 
-function BlockEditorBody({ onClose, baseClassId, day, period, mode, entry, entries: allEntries, onSave: save, onRemove: remove, preset, replacesEntryId }: BlockEditorProps) {
+function BlockEditorBody({ onClose, baseClassId, day, period, mode, entry, entries: allEntries, onSave: save, onRemove: remove, onMove, preset, replacesEntryId }: BlockEditorProps) {
   const { t } = useTranslation('timetable');
   const { t: tc } = useTranslation('common');
   const { lang } = useLang();
@@ -162,6 +164,12 @@ function BlockEditorBody({ onClose, baseClassId, day, period, mode, entry, entri
           {entry && !readOnly && (
             <Button variant="danger" className="mr-auto" loading={busy === 'remove'} loadingLabel={t('busy.deleting', { ns: 'common' })} disabled={busy === 'save'} onClick={onRemove}>
               {t('block.remove')}
+            </Button>
+          )}
+          {entry && !readOnly && onMove && (
+            <Button disabled={busy !== null} onClick={() => onMove(entry)}>
+              <Icon name="arrowRight" size={16} strokeWidth={2} />
+              {t('move.button')}
             </Button>
           )}
           {!readOnly && (

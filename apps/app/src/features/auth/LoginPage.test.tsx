@@ -82,7 +82,7 @@ describe('single sign-in page', () => {
   it('puts Google first with the Recommended tag, email and password below', () => {
     renderAuth(<LoginPage />);
     const google = card().getByRole('button', { name: /Continue with Google/ });
-    expect(card().getByText('Recommended — quickest')).toBeInTheDocument();
+    expect(card().getByText('Quickest, recommended')).toBeInTheDocument();
     const email = card().getByLabelText('Email');
     expect(google.compareDocumentPosition(email) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -130,7 +130,7 @@ describe('sign in', () => {
     });
     await user.type(card().getByLabelText('Email'), 'principal@siripura.lk');
     await user.type(card().getByLabelText('Password'), 'secret12');
-    await user.click(card().getByRole('button', { name: 'Log in' }));
+    await user.click(card().getByRole('button', { name: 'Sign in' }));
     await waitFor(() => expect(api.signInWithPassword).toHaveBeenCalledWith('principal@siripura.lk', 'secret12'));
     expect(await screen.findByTestId('where')).toHaveTextContent('/s/siripura/admin');
     expect(order).toEqual(['claim', 'refresh']);
@@ -182,7 +182,7 @@ describe('sign in', () => {
     renderAuth(<LoginPage />);
     await user.type(card().getByLabelText('Email'), 'a@b.lk');
     await user.type(card().getByLabelText('Password'), 'nope');
-    await user.click(card().getByRole('button', { name: 'Log in' }));
+    await user.click(card().getByRole('button', { name: 'Sign in' }));
     expect(await card().findByRole('alert')).toHaveTextContent('Wrong email or password');
     expect(api.claimInvites).not.toHaveBeenCalled();
   });
@@ -263,7 +263,7 @@ describe('create account', () => {
     await user.type(screen.getByLabelText('Password'), 'secret12');
     await user.click(screen.getByRole('checkbox'));
     await user.click(screen.getByRole('button', { name: 'Create account' }));
-    expect(await screen.findByText('That email already has an account. Log in instead.')).toBeInTheDocument();
+    expect(await screen.findByText('That email already has an account. Sign in instead.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
   });
@@ -273,7 +273,7 @@ describe('login form basics', () => {
   it('keeps Log in enabled and asks for missing details on submit', async () => {
     const user = userEvent.setup();
     renderAuth(<LoginPage />);
-    const submit = card().getByRole('button', { name: 'Log in' });
+    const submit = card().getByRole('button', { name: 'Sign in' });
     expect(submit).toBeEnabled();
     await user.click(submit);
     expect(card().getByText('Enter your email and password.')).toBeInTheDocument();

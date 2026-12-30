@@ -14,6 +14,7 @@ export { lookupCensus } from './lookupCensus';
 export { saveEntry } from './saveEntry';
 export { saveReliefDay } from './saveReliefDay';
 export { reliefMail } from './reliefMail';
+export { moveEntries } from './moveEntries';
 export { deleteEntry } from './deleteEntry';
 export { applyAutoFill } from './applyAutoFill';
 export { deleteSetupItem } from './deleteSetupItem';

@@ -3,13 +3,12 @@
 import { paths, type Entry } from '@sathiya/core';
 import { ctx, entries } from '@sathiya/core/fixtures';
 import { expect, type Locator, type Page } from '@playwright/test';
-import { callAs, idToken } from '../helpers';
+import { callAs, clearSubjects, idToken } from '../helpers';
 import { admin, TERMS_VERSION, YEAR_ID } from '../../scripts/seed';
 import type { Tutorial } from './kit';
 
-// fresh: just registered. subjects: + subject list. classes: + grades, classes and templates. full: + teachers and a draft timetable.
-// clean: a small school (grades 6-7, four classes) that auto-fill can solve completely, with an empty draft year.
-export type Stage = 'fresh' | 'subjects' | 'classes' | 'full' | 'clean';
+// Every stage after fresh replaces the default subjects, because the fixture grades and lessons point at fixture subject ids.
+export type Stage = 'fresh' | 'classes' | 'full' | 'clean';
 
 // Every class except this one keeps its fixture lessons, so the timetable video can fill it from empty.
 export const EMPTY_CLASS = 'c-6c';
@@ -28,6 +27,7 @@ export async function demoSchool(flow: string, lang: string, census: string, sta
     acceptedTermsVersion: TERMS_VERSION,
   });
   if (stage === 'fresh') return { email, sid };
+  await clearSubjects(sid);
   if (stage === 'clean') {
     await writeClean(db, sid);
     return { email, sid };
@@ -38,13 +38,11 @@ export async function demoSchool(flow: string, lang: string, census: string, sta
     for (const item of items) batch.set(db.doc(`${col}/${item.id}`), map(strip(item)));
   };
   put(paths.subjects(sid), ctx.subjects);
-  if (stage !== 'subjects') {
-    for (const doc of (await db.collection(paths.templates(sid)).get()).docs) batch.delete(doc.ref);
-    put(paths.templates(sid), ctx.templates);
-    put(paths.grades(sid), ctx.grades);
-    put(paths.classes(sid), ctx.classes, stage === 'full' ? undefined : ({ classTeacherId: _t, ...c }) => c);
-    batch.update(db.doc(paths.school(sid)), { grades: ctx.school.grades });
-  }
+  for (const doc of (await db.collection(paths.templates(sid)).get()).docs) batch.delete(doc.ref);
+  put(paths.templates(sid), ctx.templates);
+  put(paths.grades(sid), ctx.grades);
+  put(paths.classes(sid), ctx.classes, stage === 'full' ? undefined : ({ classTeacherId: _t, ...c }) => c);
+  batch.update(db.doc(paths.school(sid)), { grades: ctx.school.grades });
   if (stage === 'full') {
     put(paths.teachers(sid), ctx.teachers, (t) => ({ ...t, staffId: String(t.staffId).replace(/^SCC/, 'SDC') }));
     batch.set(db.doc(`${paths.years(sid)}/${YEAR_ID}`), { label: '2027', status: 'draft' });

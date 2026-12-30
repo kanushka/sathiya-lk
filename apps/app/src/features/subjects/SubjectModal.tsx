@@ -4,6 +4,7 @@ import { nameTaken, shortTaken, suggestSubjectShort, type Subject } from '@sathi
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSchool } from '../../app/SchoolProvider';
+import { useHeldWhile } from '../../lib/useHeldWhile';
 import { Button } from '../../ui/Button';
 import { Field, inputClass } from '../../ui/Field';
 import { Modal } from '../../ui/Modal';
@@ -22,7 +23,9 @@ export interface SubjectModalProps {
 
 export function SubjectModal({ subject, onClose }: SubjectModalProps) {
   const { t } = useTranslation('subjects');
-  const { school, subjects: all } = useSchool();
+  const { school, subjects: live } = useSchool();
+  const [saving, setSaving] = useState(false);
+  const all = useHeldWhile(live, saving);
   const subjects = subject ? all.filter((s) => s.id !== subject.id) : all;
   const existingShorts = subjects.map((s) => s.short);
   const existingNames = subjects.flatMap((s) => [s.nameEn, s.nameSi]);
@@ -33,7 +36,6 @@ export function SubjectModal({ subject, onClose }: SubjectModalProps) {
   const [shortTouched, setShortTouched] = useState(!!subject);
   const [color, setColor] = useState(subject?.color ?? DEFAULT_SUBJECT_COLOR);
   const [submitted, setSubmitted] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
 
   const missing = !nameEn.trim() && !nameSi.trim();

@@ -12,6 +12,7 @@ import { Button, buttonClass } from '../../ui/Button';
 import { cx } from '../../ui/cx';
 import { EmptyState } from '../../ui/EmptyState';
 import { Icon } from '../../ui/Icon';
+import { LoadingState } from '../../ui/LoadingState';
 import { PHONE_QUERY, useMediaQuery } from '../../ui/PhoneNotice';
 import { Select } from '../../ui/Select';
 import { colomboNow, greetingKey } from '../teacher/colomboNow';
@@ -38,7 +39,7 @@ export function DashboardPage() {
   const { t: tc } = useTranslation('common');
   const lang = i18n.language === 'si' ? 'si' : 'en';
   const school = useSchool();
-  const { years, yearId, setYearId, entries } = useYear();
+  const { years, yearId, setYearId, entries, loading: yearLoading } = useYear();
   const readOnly = useReadOnly();
   const isPhone = useMediaQuery(PHONE_QUERY);
   const pending = useSchoolPending();
@@ -217,7 +218,9 @@ export function DashboardPage() {
       </div>
       )}
 
-      {!year ? (
+      {school.loading || yearLoading ? (
+        <LoadingState />
+      ) : !year ? (
         <EmptyState icon="calendar" title={t('page.noYear')} body={t('page.noYearBody')} action={firstYear || undefined} />
       ) : (
         <>

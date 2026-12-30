@@ -18,7 +18,7 @@ test('teacher view: pin a primary class by its own period times', async ({ page 
   await expect(oneA).toContainText('1A P5 · 10:40–11:05');
   await oneA.click();
   await expect(picker.getByText('Free: Mon 1A P5 · 10:40–11:05 (this row is P5 · 10:50–11:30).')).toBeVisible();
-  await picker.getByRole('button', { name: 'Assign' }).click();
+  await picker.getByRole('button', { name: 'Assign and pin more' }).click();
   await expect(picker).toBeHidden();
 
   const bar = page.getByRole('region', { name: 'Pin mode' });

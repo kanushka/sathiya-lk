@@ -58,7 +58,7 @@ test('admin edits a class timetable on a phone', async ({ page }) => {
   await sheet.getByRole('option', { name: /^Buddhism/ }).tap();
   const teacher = page.getByRole('dialog', { name: 'Choose a teacher' });
   await teacher.getByRole('option', { name: /^Ven\. Ananda Thero/ }).tap();
-  await teacher.getByRole('button', { name: 'Assign' }).tap();
+  await teacher.getByRole('button', { name: 'Assign and pin more' }).tap();
   await expect(teacher).toBeHidden();
 
   const bar = page.getByRole('region', { name: 'Pin mode' });

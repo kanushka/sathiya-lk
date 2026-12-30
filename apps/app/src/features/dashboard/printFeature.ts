@@ -11,7 +11,7 @@ import {
   replaceElement,
   sanitizeTextContent,
 } from 'write-excel-file/utility';
-import type { PrintLayout } from './printLayout';
+import type { PageMargins, PrintLayout } from './printLayout';
 
 type FileContent = File | Blob | ArrayBuffer;
 
@@ -30,7 +30,14 @@ function pageBreaks(layout: PrintLayout): string {
   return markup('rowBreaks', layout.rowBreaks, 16383) + markup('colBreaks', layout.columnBreaks, 1048575);
 }
 
-export function printTitlesFeature(sheets: TimetableSheet[], layouts: (PrintLayout | undefined)[]): Feature<FileContent> {
+const marginsMarkup = (m: PageMargins) => `<pageMargins ${Object.entries(m).map(([side, inches]) => `${side}="${inches}"`).join(' ')}/>`;
+
+function footerMarkup(text: string): string {
+  const code = `&L${text.replace(/&/g, '&&')}&R&P / &N`;
+  return `<headerFooter><oddFooter>${sanitizeTextContent(code)}</oddFooter></headerFooter>`;
+}
+
+export function printFeature(sheets: TimetableSheet[], layouts: (PrintLayout | undefined)[], footer?: string): Feature<FileContent> {
   return {
     files: {
       transform: {
@@ -51,8 +58,11 @@ export function printTitlesFeature(sheets: TimetableSheet[], layouts: (PrintLayo
         'xl/worksheets/sheet{id}.xml': {
           transform(xml, _options, { sheetIndex }) {
             const layout = layouts[sheetIndex];
-            const breaks = layout ? pageBreaks(layout) : '';
-            return breaks ? insertElementMarkupAccordingToOrderOfSiblings(xml, breaks, getOrderOfSiblings('xl/worksheets/sheet{id}.xml', 'worksheet')!, 'worksheet') : xml;
+            const insert = (into: string, markup: string) =>
+              markup ? insertElementMarkupAccordingToOrderOfSiblings(into, markup, getOrderOfSiblings('xl/worksheets/sheet{id}.xml', 'worksheet')!, 'worksheet') : into;
+            const margins = layout?.margins && findElement(xml, 'pageMargins');
+            const sized = margins ? replaceElement(xml, margins, marginsMarkup(layout.margins!)) : xml;
+            return insert(insert(sized, footer ? footerMarkup(footer) : ''), layout ? pageBreaks(layout) : '');
           },
         },
       },

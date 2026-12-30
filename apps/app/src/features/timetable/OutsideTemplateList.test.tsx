@@ -31,7 +31,7 @@ describe('OutsideTemplateList', () => {
     const onDelete = vi.fn().mockResolvedValue(true);
     renderWithSchool(<OutsideTemplateList entries={[orphan]} onDelete={onDelete} />, { ctx });
     await userEvent.click(screen.getByRole('button', { name: 'Delete Fri P8 Science' }));
-    const dialog = screen.getByRole('dialog', { name: 'Delete this entry?' });
+    const dialog = screen.getByRole('dialog', { name: 'Delete this lesson?' });
     expect(dialog).toHaveTextContent('Fri P8 · 6C · Science');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(onDelete).not.toHaveBeenCalled();

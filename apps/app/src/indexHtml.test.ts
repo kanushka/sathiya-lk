@@ -18,3 +18,11 @@ describe('safe areas', () => {
     expect(css).toMatch(/body\s*{[^}]*padding-right:\s*env\(safe-area-inset-right\)/);
   });
 });
+
+describe('browser translation', () => {
+  // Translators swap text nodes for <font> tags, and React then throws NotFoundError when it updates them.
+  it('is turned off for the whole page', () => {
+    expect(html).toMatch(/<html [^>]*translate="no"/);
+    expect(html).toContain('<meta name="google" content="notranslate" />');
+  });
+});

@@ -31,7 +31,7 @@ test('teacher view: build a religion block through the assign popup', async ({ p
   await group.getByRole('listbox', { name: 'Islam teachers' }).getByRole('option', { name: /Rizan/ }).click();
   await expect(group.getByText('All 3 teachers and 6C are free on Tue 6C P2.')).toBeVisible();
   await shot(page, 'teacher-assign-group');
-  await group.getByRole('button', { name: 'Assign' }).click();
+  await group.getByRole('button', { name: 'Assign and pin more' }).click();
   await expect(group).toBeHidden();
 
   const bar = page.getByRole('region', { name: 'Pin mode' });

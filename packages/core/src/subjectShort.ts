@@ -12,10 +12,15 @@ const normalize = (name: string) => name.toLowerCase().replace(/&/g, ' and ').re
 const KNOWN = new Map<string, string>([
   ...STANDARD_SUBJECTS.map((s): [string, string] => [normalize(s.nameEn), s.short]),
   ['maths', 'Math'],
+  ['civics', 'Civ'],
   ['music', 'Mus'],
   ['dance', 'Dnc'],
   ['drama', 'Dra'],
 ]);
+
+export function knownSubjectShort(name: string): string | undefined {
+  return KNOWN.get(normalize(name));
+}
 
 const latinWords = (name: string) =>
   name

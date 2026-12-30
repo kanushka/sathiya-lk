@@ -242,7 +242,7 @@ describe('TimetableGrid', () => {
     it('keeps the desktop grid unchanged', () => {
       restore = installMatchMedia(1280);
       setup();
-      expect(grid().style.gridTemplateColumns).toBe('92px repeat(5, minmax(110px, 1fr))');
+      expect(grid().style.gridTemplateColumns).toBe('92px repeat(5, minmax(107px, 1fr))');
       expect(grid()).toHaveClass('min-w-[660px]');
       expect(p1()).not.toHaveClass('sticky');
     });
@@ -278,7 +278,7 @@ describe('TimetableGrid', () => {
       setup();
       resizeTo(1280);
       expect(p1()).not.toHaveClass('sticky');
-      expect(grid().style.gridTemplateColumns).toBe('92px repeat(5, minmax(110px, 1fr))');
+      expect(grid().style.gridTemplateColumns).toBe('92px repeat(5, minmax(107px, 1fr))');
     });
   });
 });

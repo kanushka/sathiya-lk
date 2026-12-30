@@ -11,11 +11,11 @@ import { blockerText, busyLabel } from './conflictLabel';
 import type { GridOverlay } from './TimetableGrid';
 
 const pinCell = 'box-border border-[1.5px] border-dashed items-center px-2.5 text-center';
-const pinFree = `${pinCell} border-fill-success bg-success-soft/50 text-success`;
-const pinWarn = `${pinCell} border-fill-warning-strong bg-warning-soft text-warning`;
+export const freeCell = `${pinCell} border-fill-success bg-success-soft/50 text-success`;
+export const warnCell = `${pinCell} border-fill-warning-strong bg-warning-soft text-warning`;
 const pinOver = `${pinCell} border-fill-over bg-danger-soft text-danger`;
 const pinSuggested = 'items-center border-[1.5px] border-solid border-fill-success bg-success-soft px-2.5 text-center text-success';
-const pinBusy = 'border-line bg-[repeating-linear-gradient(135deg,theme(colors.surface.3)_0_6px,theme(colors.line.DEFAULT)_6px_12px)] px-2.5 text-ink-muted';
+export const busyCell = 'border-line bg-[repeating-linear-gradient(135deg,theme(colors.surface.3)_0_6px,theme(colors.line.DEFAULT)_6px_12px)] px-2.5 text-ink-muted';
 const pinNone = 'border-line bg-surface-2 px-2.5 text-ink-muted';
 
 function PinGlyph({ sub, note }: { sub: string; note?: string | undefined }) {
@@ -77,7 +77,7 @@ export function pinOverlayCell(a: PinOverlayInput): GridOverlay | null {
     return {
       label: t('pin.cellBusy', { ...where, reason: all }),
       title: all,
-      className: pinBusy,
+      className: busyCell,
       content: (
         <span className="flex flex-col gap-0.5">
           <span className="text-[13px] font-bold">{t('pin.busy')}</span>
@@ -124,16 +124,16 @@ export function pinOverlayCell(a: PinOverlayInput): GridOverlay | null {
     };
   }
   if (c.limit) {
-    return { label: `${label}, ${t('pin.noteLimit', { load: c.load, max: c.max })}`, className: pinWarn, content: <PinGlyph sub={t('pin.limit', { load: c.load, max: c.max })} note={classNote} /> };
+    return { label: `${label}, ${t('pin.noteLimit', { load: c.load, max: c.max })}`, className: warnCell, content: <PinGlyph sub={t('pin.limit', { load: c.load, max: c.max })} note={classNote} /> };
   }
   if (c.subjectThatDay) {
     const note = t('pin.subjectDay', { subject: names.subject, day: tc(`days.short.${day}`) });
-    return { label: `${label}, ${note}`, className: pinWarn, content: <PinGlyph sub={note} note={classNote} /> };
+    return { label: `${label}, ${note}`, className: warnCell, content: <PinGlyph sub={note} note={classNote} /> };
   }
-  return { label, className: pinFree, content: <PinGlyph sub={group ? t('pin.freeGroup') : t('pin.free')} note={classNote} /> };
+  return { label, className: freeCell, content: <PinGlyph sub={group ? t('pin.freeGroup') : t('pin.free')} note={classNote} /> };
 }
 
-function Swatch({ className, children }: { className: string; children: string }) {
+export function Swatch({ className, children }: { className: string; children: string }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-xs text-ink-soft">
       <i aria-hidden="true" className={cx('inline-block h-3.5 w-3.5 rounded-sm', className)} />

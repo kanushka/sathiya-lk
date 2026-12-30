@@ -31,7 +31,7 @@ describe('dashboard page', () => {
     setup();
     const stat = (label: string) => screen.getByText(label).closest('div')!;
     expect(within(stat('Classes complete')).getByText('0 / 5')).toBeInTheDocument();
-    expect(within(stat('Empty slots')).getByText('145')).toBeInTheDocument();
+    expect(within(stat('Empty periods')).getByText('145')).toBeInTheDocument();
     expect(within(stat('Clashes')).getByText('0')).toBeInTheDocument();
     expect(within(stat('Over daily limit')).getByText('0')).toBeInTheDocument();
   });
@@ -198,6 +198,12 @@ describe('dashboard on a phone', () => {
 });
 
 describe('no year yet', () => {
+  it('does not say there are no years while they load', () => {
+    renderWithSchool(<DashboardPage />, { ctx, entries: [], years: [], loading: true });
+    expect(screen.queryByText('No timetable year yet')).not.toBeInTheDocument();
+    expect(screen.getByText('Loading…')).toBeInTheDocument();
+  });
+
   it('shows one primary New year button and a plain title', () => {
     renderWithSchool(<DashboardPage />, { ctx, entries: [], years: [] });
     const buttons = screen.getAllByRole('button', { name: 'New year' });

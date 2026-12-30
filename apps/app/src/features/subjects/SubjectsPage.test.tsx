@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { call } from '../../lib/callable';
 import { installMatchMedia } from '../../test/matchMedia';
 import { renderWithSchool } from '../../test/renderWithSchool';
+import { rowAction } from '../../test/rowAction';
 import * as api from './api';
 import { SubjectsPage } from './SubjectsPage';
 
@@ -75,6 +76,24 @@ describe('subjects page', () => {
     const saving = await within(dialog).findByRole('button', { name: 'Saving…' });
     expect(saving).toHaveAttribute('aria-busy', 'true');
     expect(saving).toBeDisabled();
+    resolve();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('does not call the new subject taken when it reaches the list before the save ends', async () => {
+    let resolve!: () => void;
+    vi.mocked(api.addSubject).mockReturnValue(new Promise<void>((r) => { resolve = r; }));
+    const user = userEvent.setup();
+    const { rerenderWithSchool } = render();
+    await user.click(screen.getByRole('button', { name: '+ Add subject' }));
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Name in English'), 'Agriculture');
+    await user.click(within(dialog).getByRole('button', { name: 'Add subject' }));
+    const added = { id: 's-new', nameEn: 'Agriculture', nameSi: '', short: 'Agri', color: '#E2EEE0' };
+    rerenderWithSchool({ ctx: { ...ctx, subjects: [...ctx.subjects, added] } });
+    expect(screen.getAllByDisplayValue('Agriculture')).toHaveLength(2);
+    expect(within(dialog).queryAllByRole('alert')).toEqual([]);
+    expect(within(dialog).queryByText(/already/i)).not.toBeInTheDocument();
     resolve();
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
@@ -155,15 +174,30 @@ describe('subjects page', () => {
     ]);
   });
 
+  it('edits a subject, including its colour, from the row menu', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.updateSubject).mockResolvedValue(undefined);
+    render();
+    const maths = ctx.subjects.find((s) => s.nameEn === 'Mathematics')!;
+    await rowAction(user, screen.getByLabelText('English name of Mathematics').closest('tr')!, 'Edit');
+    const dialog = screen.getByRole('dialog', { name: 'Edit subject' });
+    expect(within(dialog).getByLabelText('Name in English')).toHaveValue('Mathematics');
+    const swatch = within(within(dialog).getByRole('group', { name: 'Colour' })).getAllByRole('button', { pressed: false })[0]!;
+    await user.click(swatch);
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(api.updateSubject).toHaveBeenCalledWith('siripura', maths.id, expect.objectContaining({ nameEn: 'Mathematics', short: maths.short })));
+    expect(vi.mocked(api.updateSubject).mock.calls[0]![2].color).not.toBe(maths.color);
+  });
+
   it('refuses to delete a subject that is in use and shows the count', async () => {
     const user = userEvent.setup();
     vi.mocked(call).mockResolvedValue({ deleted: false, usedIn: 12 });
     render();
     const row = screen.getByLabelText('English name of Mathematics').closest('tr')!;
-    await user.click(within(row).getByRole('button', { name: 'Delete' }));
+    await rowAction(user, row, 'Delete');
     const dialog = screen.getByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Used in 12 slots');
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Used in 12 periods');
     expect(within(dialog).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
   });
 
@@ -172,7 +206,7 @@ describe('subjects page', () => {
     vi.mocked(call).mockResolvedValue({ deleted: false, usedIn: 2, uses: { gradePlans: 1, activities: 1 } });
     render();
     const row = screen.getByLabelText('English name of Mathematics').closest('tr')!;
-    await user.click(within(row).getByRole('button', { name: 'Delete' }));
+    await rowAction(user, row, 'Delete');
     const dialog = screen.getByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('Still in use. Clear these first:');
@@ -186,7 +220,7 @@ describe('subjects page', () => {
     render();
     const cell = screen.getByRole('button', { name: 'Show classes for Science' });
     expect(cell).toHaveTextContent('6A6B6C');
-    expect(cell).toHaveTextContent(/3 classes · (\d+ slots?|Not placed yet)/);
+    expect(cell).toHaveTextContent(/3 classes · (\d+ periods?|Not placed yet)/);
     await user.click(cell);
     const dialog = screen.getByRole('dialog', { name: 'Science' });
     expect(dialog).toHaveTextContent('3 classes in 1 grade.');
@@ -230,7 +264,7 @@ describe('subjects page', () => {
   it('read-only hides write controls and makes inline inputs readOnly', () => {
     flags.readOnly = true;
     render();
-    for (const name of ['+ Add subject', 'Load standard Sri Lankan list', 'Delete']) {
+    for (const name of ['+ Add subject', 'Load standard Sri Lankan list', /^More actions for /]) {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
     }
     expect(screen.getByLabelText('English name of Mathematics')).toHaveAttribute('readonly');
@@ -272,7 +306,7 @@ describe('subjects page on a phone', () => {
     expect(unused.compareDocumentPosition(used) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(unused).getByRole('button', { name: 'Delete Pali' })).toBeInTheDocument();
     expect(within(used).queryByRole('button', { name: /^Delete/ })).not.toBeInTheDocument();
-    expect(within(used).getAllByText(/\d+ slots?$/).length).toBeGreaterThan(0);
+    expect(within(used).getAllByText(/\d+ periods?$/).length).toBeGreaterThan(0);
   });
 
   it('keeps Load standard list and Import as buttons below the title row', () => {

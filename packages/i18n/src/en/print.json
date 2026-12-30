@@ -12,8 +12,9 @@
     "group": "Group",
     "groupWith": "Group · with {{classes}}",
     "joined": "⧉ {{classes}}",
-    "groupNote": "{{groups}} run as groups — students go to their chosen option.",
+    "groupNote": "{{groups}} run as groups. Students go to their chosen option.",
     "printed": "Printed {{date}}",
+    "exported": "Exported {{date}}",
     "madeWith": "Made with Sathiya (සතිය) · sathiya.kanushka.com",
     "cellTime": "{{subject}} · {{time}}",
     "slotLabel": "{{day}}, period {{n}}",
@@ -46,6 +47,7 @@
   },
   "zonal": {
     "day": "Day",
+    "time": "Time",
     "free": "-",
     "teacherListSheet": "Teachers",
     "teacherSheet": "Teacher timetables",

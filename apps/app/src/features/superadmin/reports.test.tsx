@@ -93,16 +93,16 @@ describe('ReportsPage', () => {
     const { setStatus } = renderPage();
     await userEvent.click(within(rows()[0]!).getByRole('button', { name: 'Suspend school' }));
     expect(setStatus).not.toHaveBeenCalled();
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Disable school' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Suspend school' }));
     await waitFor(() => expect(setStatus).toHaveBeenCalledWith({ schoolId: 'a', status: 'disabled' }));
-    expect(await screen.findByText('Siripura Central College disabled')).toBeInTheDocument();
+    expect(await screen.findByText('Siripura Central College suspended')).toBeInTheDocument();
   });
 
   it('offers no suspend for an already disabled school', () => {
     renderPage();
     const row = rows()[3]!;
     expect(within(row).getByText('Hill View')).toBeInTheDocument();
-    expect(within(row).getByText('Disabled')).toBeInTheDocument();
+    expect(within(row).getByText('Suspended')).toBeInTheDocument();
     expect(within(row).queryByRole('button', { name: 'Suspend school' })).toBeNull();
   });
 });

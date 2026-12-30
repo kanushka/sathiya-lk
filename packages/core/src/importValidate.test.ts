@@ -75,14 +75,6 @@ describe('validateImport subject errors', () => {
     expect(errs(p)).toEqual([]);
     expect(p.subjects[0]).toMatchObject({ nameEn: '', nameSi: 'දහම් පාසල', short: 'දහම්' });
   });
-  it('nameTaken for en and si (case/space-insensitive)', () => {
-    const p = run([sub(2, { nameEn: 'MATHEMATICS', nameSi: 'ගණිතය', short: 'X1' })], []);
-    expect(errs(p)).toEqual([
-      { sheet: 'subjects', row: 2, column: 'nameEn', code: 'nameTaken' },
-      { sheet: 'subjects', row: 2, column: 'nameSi', code: 'nameTaken' },
-    ]);
-    expect(p.errors[0]?.params).toEqual({ value: 'MATHEMATICS' });
-  });
   it('nameDuplicate within file', () => {
     expect(errs(run([sub(2, { nameEn: 'Art', short: 'A1' }), sub(3, { nameEn: 'art', short: 'A2' })], []))).toEqual([
       { sheet: 'subjects', row: 3, column: 'nameEn', code: 'nameDuplicate' },
@@ -102,6 +94,108 @@ describe('validateImport subject errors', () => {
   it('blank short avoids existing and earlier shorts', () => {
     const p = run([sub(2, { nameEn: 'Maths' }), sub(3, { nameEn: 'Maths 2' })], []);
     expect(p.subjects.map((s) => s.short)).toEqual(['Math2', 'Mat']);
+  });
+});
+
+describe('validateImport subjects the school already has', () => {
+  const math = (s: string) => ({ name: 'A', grades: '6', subjects: s });
+  const two = { ...ctx, subjects: [...ctx.subjects, { id: 's2', nameEn: 'Science', nameSi: 'විද්‍යාව', short: 'Sci' }] };
+
+  it('skips the row and resolves its names and short to the existing subject', () => {
+    const p = run([sub(2, { nameEn: ' mathematics ', nameSi: 'ගණිත විෂය', short: 'Mx' })], [tch(2, math('Mx')), tch(3, math('ගණිත විෂය'))]);
+    expect(p.errors).toEqual([]);
+    expect(p.subjects).toEqual([]);
+    expect(p.skippedSubjects).toBe(1);
+    expect(p.teachers.map((t) => t.subjectRefs)).toEqual([[{ existingId: 's1' }], [{ existingId: 's1' }]]);
+  });
+  it('matches the Sinhala name alone and counts only skipped rows', () => {
+    const p = run([sub(2, { nameSi: 'ගණිතය' }), sub(3, { nameEn: 'Drama' })], [tch(2, math('Drama'))]);
+    expect(p.errors).toEqual([]);
+    expect(p.skippedSubjects).toBe(1);
+    expect(p.subjects.map((s) => s.nameEn)).toEqual(['Drama']);
+    expect(p.teachers[0]?.subjectRefs).toEqual([{ newIndex: 0 }]);
+  });
+  it('refuses a row whose two names are two different subjects', () => {
+    const p = run([sub(2, { nameEn: 'Mathematics', nameSi: 'විද්‍යාව' })], [], two);
+    expect(errs(p)).toEqual([{ sheet: 'subjects', row: 2, column: 'nameSi', code: 'nameTaken' }]);
+    expect(p.errors[0]?.params).toEqual({ value: 'විද්‍යාව' });
+    expect(p.skippedSubjects).toBe(0);
+  });
+  it('two rows for the same existing subject are nameDuplicate, even by different names', () => {
+    expect(errs(run([sub(2, { nameEn: 'Mathematics' }), sub(3, { nameEn: 'mathematics' })], []))).toEqual([
+      { sheet: 'subjects', row: 3, column: 'nameEn', code: 'nameDuplicate' },
+    ]);
+    expect(errs(run([sub(2, { nameEn: 'Mathematics' }), sub(3, { nameSi: 'ගණිතය' })], []))).toEqual([
+      { sheet: 'subjects', row: 3, column: 'nameSi', code: 'nameDuplicate' },
+    ]);
+  });
+  it('lets a new subject use a short name that only a skipped row asked for', () => {
+    for (const subjects of [
+      [sub(2, { nameEn: 'Mathematics', short: 'Chs' }), sub(3, { nameEn: 'Chess', short: 'Chs' })],
+      [sub(2, { nameEn: 'Chess', short: 'Chs' }), sub(3, { nameEn: 'Mathematics', short: 'Chs' })],
+    ]) {
+      const p = run(subjects, [tch(2, math('Chs'))]);
+      expect(p.errors).toEqual([]);
+      expect(p.subjects.map((s) => s.short)).toEqual(['Chs']);
+      expect(p.teachers[0]?.subjectRefs).toEqual([{ newIndex: 0 }]);
+    }
+  });
+  it('a skipped row decides what its short means, but an existing name still wins', () => {
+    const p = run([sub(2, { nameEn: 'Mathematics', short: 'Sci' })], [tch(2, math('Sci')), tch(3, math('Science'))], two);
+    expect(p.errors).toEqual([]);
+    expect(p.teachers.map((t) => t.subjectRefs)).toEqual([[{ existingId: 's1' }], [{ existingId: 's2' }]]);
+    const q = run([sub(2, { nameEn: 'Mathematics', short: 'Science' })], [tch(2, math('Science'))], two);
+    expect(q.teachers[0]?.subjectRefs).toEqual([{ existingId: 's2' }]);
+  });
+  describe('an exact name in a skipped row beats every short', () => {
+    const art = { id: 'art', nameEn: '', nameSi: 'චිත්‍ර', short: 'චිත්‍ර' };
+    const drawing = { id: 'drw', nameEn: 'Drawing', short: 'Drw' };
+    const c = { ...ctx, subjects: [art, drawing] };
+    const artRow = sub(2, { nameEn: 'Art', nameSi: 'චිත්‍ර' });
+
+    it('a short typed for a new subject', () => {
+      const p = run([artRow, sub(3, { nameEn: 'Art and Craft', short: 'Art' })], [tch(2, math('Art'))], c);
+      expect(p.errors).toEqual([]);
+      expect(p.teachers[0]?.subjectRefs).toEqual([{ existingId: 'art' }]);
+    });
+    it('a short generated for a new subject, which also avoids the name', () => {
+      const p = run([artRow, sub(3, { nameEn: 'Artistry' })], [tch(2, math('Art'))], c);
+      expect(p.errors).toEqual([]);
+      expect(p.subjects.map((s) => s.short)).toEqual(['Arti']);
+      expect(p.teachers[0]?.subjectRefs).toEqual([{ existingId: 'art' }]);
+    });
+    it('a short typed in another skipped row', () => {
+      const p = run([artRow, sub(3, { nameEn: 'Drawing', short: 'Art' })], [tch(2, math('Art'))], c);
+      expect(p.errors).toEqual([]);
+      expect(p.teachers[0]?.subjectRefs).toEqual([{ existingId: 'art' }]);
+    });
+  });
+  it('a generated short avoids the short of a skipped row', () => {
+    const p = run([sub(2, { nameEn: 'Drama' }), sub(3, { nameEn: 'Mathematics', short: 'Dra' })], [tch(2, math('Dra'))]);
+    expect(p.errors).toEqual([]);
+    expect(p.subjects.map((s) => s.short)).toEqual(['Dram']);
+    expect(p.teachers[0]?.subjectRefs).toEqual([{ existingId: 's1' }]);
+  });
+  it('does not guess when two skipped rows share a short name', () => {
+    const rows = [sub(2, { nameEn: 'Mathematics', short: 'X' }), sub(3, { nameEn: 'Science', short: 'X' })];
+    expect(run(rows, [tch(2, math('Math, Sci'))], two).errors).toEqual([]);
+    const unknown = [{ sheet: 'teachers', row: 2, column: 'subjects', code: 'unknownSubject' }];
+    expect(errs(run(rows, [tch(2, math('X'))], two))).toEqual(unknown);
+    const sci = [sub(2, { nameEn: 'Mathematics', short: 'Sci' }), sub(3, { nameEn: 'Science', short: 'Sci' })];
+    expect(errs(run(sci, [tch(2, math('Sci'))], two))).toEqual(unknown);
+  });
+  it('ignores other problems in a skipped row', () => {
+    const p = run(
+      [{ ...sub(2, { nameEn: 'Mathematics', nameSi: 'y'.repeat(201), short: '2026-01-05 00:00' }), cellTypes: { short: 'date' } }],
+      [],
+    );
+    expect(p.errors).toEqual([]);
+    expect(p.skippedSubjects).toBe(1);
+  });
+  it('still reports a cell the server would refuse', () => {
+    const p = run([sub(2, { nameEn: 'Mathematics', short: 'x'.repeat(IMPORT_CELL_MAX + 1) })], []);
+    expect(errs(p)).toEqual([{ sheet: 'subjects', row: 2, column: 'short', code: 'tooLong' }]);
+    expect(p.errors[0]?.params).toEqual({ max: IMPORT_CELL_MAX });
   });
 });
 
@@ -256,13 +350,23 @@ describe('validateImport teacher errors', () => {
     for (const m of ['0', '11', 'x', '2.5']) expect(only({ ...okTeacher, maxPerDay: m })).toEqual([e('maxPerDay', 'maxPerDay')]);
     expect(one({ ...okTeacher, maxPerDay: '10' }).teachers[0]?.teacher.maxPerDay).toBe(10);
   });
+  it('blank daily limit is 10 for a primary teacher and 7 for others', () => {
+    expect(one({ name: 'A', grades: '5', isPrimary: 'yes' }, { ...ctx, schoolGrades: [5, 6] }).teachers[0]?.teacher.maxPerDay).toBe(10);
+    expect(one({ name: 'A', grades: '6' }).teachers[0]?.teacher.maxPerDay).toBe(7);
+    expect(one({ ...okTeacher, maxPerDay: '6' }).teachers[0]?.teacher.maxPerDay).toBe(6);
+  });
+  it('checks min per week against the blank daily limit', () => {
+    expect(one({ ...okTeacher, minPerWeek: '50' }).teachers[0]?.teacher.minPerWeek).toBe(50);
+    expect(only({ ...okTeacher, minPerWeek: '51' })).toEqual([e('minPerWeek', 'minPerWeek')]);
+    expect(only({ name: 'A', grades: '6', minPerWeek: '36' })).toEqual([e('minPerWeek', 'minPerWeek')]);
+  });
   it('reads optional min per week column', () => {
     expect(one(okTeacher).teachers[0]?.teacher).not.toHaveProperty('minPerWeek');
     expect(one({ ...okTeacher, minPerWeek: '' }).teachers[0]?.teacher).not.toHaveProperty('minPerWeek');
     expect(one({ ...okTeacher, minPerWeek: '20' }).teachers[0]?.teacher.minPerWeek).toBe(20);
     expect(one({ ...okTeacher, minPerWeek: '0' }).teachers[0]?.teacher.minPerWeek).toBe(0);
     expect(one({ ...okTeacher, maxPerDay: '2', minPerWeek: '10' }).teachers[0]?.teacher.minPerWeek).toBe(10);
-    for (const m of ['x', '2.5', '-1', '36']) expect(only({ ...okTeacher, minPerWeek: m })).toEqual([e('minPerWeek', 'minPerWeek')]);
+    for (const m of ['x', '2.5', '-1']) expect(only({ ...okTeacher, minPerWeek: m })).toEqual([e('minPerWeek', 'minPerWeek')]);
     expect(only({ ...okTeacher, maxPerDay: '2', minPerWeek: '11' })).toEqual([e('minPerWeek', 'minPerWeek')]);
   });
   it('primaryValue and accepted spellings', () => {

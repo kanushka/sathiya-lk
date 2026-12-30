@@ -12,9 +12,9 @@ test('super admin suspends a squatting school and releases its census number for
   await loginAdmin(page, SUPER.email, SUPER.password, /\/super$/);
   await page.goto(`/super/schools/${squatter.sid}`);
   await expect(page.getByRole('heading', { name: 'Squatter School' })).toBeVisible();
-  await page.getByRole('button', { name: 'Disable' }).click();
-  await page.getByRole('dialog', { name: 'Disable Squatter School?' }).getByRole('button', { name: 'Disable school' }).click();
-  await expect(page.getByText('Squatter School disabled')).toBeVisible();
+  await page.getByRole('button', { name: 'Suspend' }).click();
+  await page.getByRole('dialog', { name: 'Suspend Squatter School?' }).getByRole('button', { name: 'Suspend school' }).click();
+  await expect(page.getByText('Squatter School suspended')).toBeVisible();
 
   await page.getByRole('button', { name: 'Release census number' }).click();
   const confirm = page.getByRole('dialog', { name: `Release census number ${censusNo}?` });

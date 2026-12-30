@@ -15,9 +15,9 @@ test('a suspended school locks out its admin and teachers until re-enabled', asy
   try {
     await loginAdmin(page, SUPER.email, SUPER.password, /\/super$/);
     const row = page.getByRole('row', { name: new RegExp(`^${school.nameEn}`) });
-    await row.getByRole('button', { name: 'Disable' }).click();
-    await page.getByRole('dialog', { name: `Disable ${school.nameEn}?` }).getByRole('button', { name: 'Disable school' }).click();
-    await expect(row).toContainText('Disabled');
+    await row.getByRole('button', { name: 'Suspend' }).click();
+    await page.getByRole('dialog', { name: `Suspend ${school.nameEn}?` }).getByRole('button', { name: 'Suspend school' }).click();
+    await expect(row).toContainText('Suspended');
 
     await page.goto(`/s/${SID}`);
     await expect(page.getByRole('heading', suspendedHeading)).toHaveCount(0);

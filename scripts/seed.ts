@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { directoryFields, MAX_SCHOOLS, paths, teacherDisplayName, type Claims, type Entry, type Member } from '@sathiya/core';
-import { ctx, defaultTemplate, entries, school, subjects, T } from '@sathiya/core/fixtures';
+import { directoryFields, MAX_SCHOOLS, paths, STANDARD_SUBJECTS, teacherDisplayName, type Claims, type Entry, type Member } from '@sathiya/core';
+import { ctx, defaultTemplate, entries, school, T } from '@sathiya/core/fixtures';
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
@@ -108,7 +108,7 @@ async function writeSchool(db: Firestore): Promise<void> {
   batch.set(db.doc(`${paths.templates(PENDING_SCHOOL.sid)}/default`), { name: defaultTemplate.name, isDefault: true, mode: 'same', rows: defaultTemplate.rows });
   batch.set(db.doc(paths.platform.config), { currentTermsVersion: TERMS_VERSION });
   batch.set(db.doc(paths.platform.defaultSubjects), {
-    subjects: subjects.map(({ nameEn, nameSi, short, color }) => ({ nameEn, nameSi: nameSi ?? nameEn, short, color })),
+    subjects: STANDARD_SUBJECTS,
     updatedAt: Date.now(),
   });
   await batch.commit();

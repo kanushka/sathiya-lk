@@ -23,11 +23,11 @@ test('super admin suspends a reported school and closes the report', async ({ pa
   await expect(row).toContainText('Active');
   await expect(page.getByRole('row', { name: /^Siripura Central College/ })).toBeVisible();
   await shot(page, 'super-schools');
-  await row.getByRole('button', { name: 'Disable' }).click();
-  await page.getByRole('dialog', { name: 'Disable Fakeville School?' }).getByRole('button', { name: 'Disable school' }).click();
-  await expect(page.getByText('Fakeville School disabled')).toBeVisible();
-  await expect(row).toContainText('Disabled');
-  await expect(row.getByRole('button', { name: 'Enable' })).toBeVisible();
+  await row.getByRole('button', { name: 'Suspend' }).click();
+  await page.getByRole('dialog', { name: 'Suspend Fakeville School?' }).getByRole('button', { name: 'Suspend school' }).click();
+  await expect(page.getByText('Fakeville School suspended')).toBeVisible();
+  await expect(row).toContainText('Suspended');
+  await expect(row.getByRole('button', { name: 'Reactivate' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Reports' }).click();
   await expect(page).toHaveURL(/\/super\/reports$/);

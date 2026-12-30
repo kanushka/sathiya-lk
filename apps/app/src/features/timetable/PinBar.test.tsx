@@ -82,7 +82,7 @@ describe('PinBar', () => {
 
   it('offers suggesting the remaining slots, then pinning the suggestions', async () => {
     const p = setup();
-    await userEvent.click(screen.getByRole('button', { name: 'Suggest 2 slots' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Suggest 2 periods' }));
     expect(p.onSuggest).toHaveBeenCalled();
   });
 
@@ -103,7 +103,7 @@ describe('PinBar', () => {
   it('shows minute progress and suggest without a slot count', () => {
     setup({ progress: { placed: 40, needed: 190, left: 150, over: 0, full: [], unit: 'minutes' } });
     expect(screen.getByText('40 min of 3h 10m placed · 2h 30m to go')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Suggest slots for 2h 30m' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Suggest periods for 2h 30m' })).toBeInTheDocument();
     expect(screen.getByRole('meter')).toHaveAttribute('aria-valuetext', '40 min/3h 10m');
   });
 });

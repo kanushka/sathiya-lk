@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
 
-import { chooseSnapshots, uniqueSheetNames, type SheetCell, type SheetCellKind, type TimetableSheet } from './exportSheet';
+import { chooseSnapshots, uniqueSheetNames, type SheetCell, type Orientation, type SheetCellKind, type TimetableSheet } from './exportSheet';
 import { activityName, pickName } from './names';
 import type { ClassSnapshot, SnapshotCell, TeacherSnapshot } from './publish';
 import { staffNumber, teacherCode } from './staff';
@@ -12,6 +12,7 @@ export interface ZonalText {
   days: readonly [string, string, string, string, string];
   day: string;
   period: string;
+  time: string;
   free: string;
   interval: string;
   teacherListSheet: string;
@@ -37,9 +38,13 @@ export interface ZonalInput {
 export interface ZonalOptions {
   lang: Lang;
   text: ZonalText;
+  orientation?: Orientation;
 }
 
 type Row = (SheetCell | null)[];
+
+const PORTRAIT_DAYS = 3;
+const days = ({ orientation = 'landscape' }: ZonalOptions, landscapeDays: 1 | 2) => ({ orientation, daysPerPage: orientation === 'portrait' ? PORTRAIT_DAYS : landscapeDays }) as const;
 
 const DAYS: DayIndex[] = [0, 1, 2, 3, 4];
 const byNumber = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });
@@ -50,7 +55,7 @@ export function joinedClassText(names: readonly string[]): string {
   return shared ? [names[0]!, ...names.slice(1).map((n) => n.slice(grade.length).trim())].join('/') : names.join('/');
 }
 
-const spanning = (text: string, kind: SheetCellKind, width: number): Row => [{ text, kind, span: width }, ...Array<null>(width - 1).fill(null)];
+const spanning = (text: string, kind: SheetCellKind, width: number): Row => [{ text, kind, ...(width > 1 ? { span: width } : {}) }, ...Array<null>(Math.max(0, width - 1)).fill(null)];
 
 function rowLabel(row: TemplateRow, lang: Lang, text: ZonalText): string {
   return activityName(row, lang) || (row.type === 'interval' ? text.interval : '');
@@ -69,11 +74,27 @@ function cellsBySlot(cells: SnapshotCell[]): Map<string, SnapshotCell[]> {
   return out;
 }
 
+const rowTime = (row: TemplateRow) => `${row.start}–${row.end}`;
+
+/** The time most classes use in a row. Lesson times win over breaks, because the period number sits next to it. */
+function commonTime(rows: (TemplateRow | undefined)[]): string {
+  const present = rows.filter((r) => r !== undefined);
+  const periods = present.filter((r) => r.type === 'period');
+  const counts = new Map<string, number>();
+  for (const r of periods.length ? periods : present) counts.set(rowTime(r), (counts.get(rowTime(r)) ?? 0) + 1);
+  return [...counts].reduce((best, next) => (next[1] > best[1] ? next : best), ['', 0])[0];
+}
+
 function slotCell(cells: SnapshotCell[] | undefined, text: ZonalText, lessonText: (c: SnapshotCell) => string): SheetCell {
   return cells?.length ? { text: cells.map(lessonText).join('\n'), kind: 'lesson' } : { text: text.free, kind: 'free' };
 }
 
-function body(dayRows: (d: DayIndex) => TemplateRow[][], opts: ZonalOptions, columnCell: (col: number, d: DayIndex, rows: TemplateRow[], i: number) => SheetCell): Row[] {
+function body(
+  dayRows: (d: DayIndex) => TemplateRow[][],
+  opts: ZonalOptions,
+  columnCell: (col: number, d: DayIndex, rows: TemplateRow[], i: number) => SheetCell,
+  { times = false }: { times?: boolean } = {},
+): Row[] {
   const { lang, text } = opts;
   const out: Row[] = [];
   for (const d of DAYS) {
@@ -84,19 +105,27 @@ function body(dayRows: (d: DayIndex) => TemplateRow[][], opts: ZonalOptions, col
       const here = columns.map((rows) => rows[i]);
       const first = here[0];
       if (first && first.type !== 'period' && here.every((r) => r && r.type === first.type && r.start === first.start && r.end === first.end && rowLabel(r, lang, text) === rowLabel(first, lang, text))) {
-        out.push([dayCell, ...spanning(rowLabel(first, lang, text), 'band', 1 + columns.length)]);
+        const label = rowLabel(first, lang, text);
+        out.push(
+          times
+            ? [dayCell, { text: '', kind: 'band' }, { text: rowTime(first), kind: 'band' }, ...spanning(label, 'band', columns.length)]
+            : [dayCell, ...spanning(label, 'band', 1 + columns.length)],
+        );
         continue;
       }
       const labelCol = columns.findIndex((rows) => rows[i]?.type === 'period');
       const period: SheetCell = { text: labelCol < 0 ? '' : String(periodNumber(columns[labelCol]!, i)), kind: 'period' };
+      const time = times ? commonTime(here) : '';
+      const withOwnTime = (cell: SheetCell, row: TemplateRow): SheetCell => (times && rowTime(row) !== time ? { ...cell, text: `${cell.text}\n${rowTime(row)}` } : cell);
       out.push([
         dayCell,
         period,
+        ...(times ? [{ text: time, kind: 'period' } satisfies SheetCell] : []),
         ...columns.map((rows, col): SheetCell => {
           const row = rows[i];
           if (!row) return { text: '', kind: 'none' };
-          if (row.type !== 'period') return { text: rowLabel(row, lang, text), kind: 'activity' };
-          return columnCell(col, d, rows, i);
+          if (row.type !== 'period') return withOwnTime({ text: rowLabel(row, lang, text), kind: 'activity' }, row);
+          return withOwnTime(columnCell(col, d, rows, i), row);
         }),
       ]);
     }
@@ -116,7 +145,7 @@ function teacherListSheet(teachers: Teacher[], ctx: SchoolContext, year: string,
       ...teachers.map((t) => [staffNumber(prefix, t.staffId), teacherName(t, lang), codeOf(t, prefix)].map((v): SheetCell => ({ text: v, kind: 'lesson' }))),
     ],
     columns: [10, 36, 12],
-    print: { titleRows: 4, titleCols: 0, orientation: 'portrait' },
+    print: { titleRows: 4, titleCols: 0, orientation: 'portrait', pageStarts: [] },
   };
 }
 
@@ -193,7 +222,7 @@ function teacherTimetableSheet(teachers: Teacher[], input: ZonalInput, title: st
       ),
     ],
     columns: [14, 8, ...teachers.map(() => 16)],
-    print: { titleRows: 4, titleCols: 2, orientation: 'landscape', daysPerPage: 1, columnGroups: [primary, teachers.length - primary].filter((n) => n > 0) },
+    print: { titleRows: 4, titleCols: 2, ...days(opts, 1), columnGroups: [primary, teachers.length - primary].filter((n) => n > 0) },
   };
 }
 
@@ -229,16 +258,17 @@ function gradeSheet(classes: ClassSnapshot[], input: ZonalInput, title: string, 
 
   return {
     rows: [
-      spanning(title, 'title', 2 + classes.length),
-      [text.day, text.period, ...classes.map(headText)].map((t): SheetCell => ({ text: t, kind: 'head' })),
+      spanning(title, 'title', 3 + classes.length),
+      [text.day, text.period, text.time, ...classes.map(headText)].map((t): SheetCell => ({ text: t, kind: 'head' })),
       ...body(
         (d) => classes.map((c) => c.rows[d] ?? []),
         opts,
         (col, d, rows, i) => slotCell(slots[col]!.get(`${d}-${periodNumber(rows, i)}`), text, lesson(classes[col]!)),
+        { times: true },
       ),
     ],
-    columns: [14, 8, ...classes.map(() => 20)],
-    print: { titleRows: 2, titleCols: 2, orientation: 'landscape', daysPerPage: 2 },
+    columns: [12, 8, 13, ...classes.map(() => 20)],
+    print: { titleRows: 2, titleCols: 3, ...days(opts, 2) },
   };
 }
 

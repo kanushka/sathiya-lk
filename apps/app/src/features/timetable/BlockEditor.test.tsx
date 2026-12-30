@@ -27,7 +27,7 @@ function setup(props: Partial<Props> = {}, opts: { ctx?: SchoolContext; entries?
   const api: TimetableApi = {
     saveEntry: vi.fn().mockResolvedValue({ entryId: 'new' }),
     deleteEntry: vi.fn().mockResolvedValue({ ok: true }),
-    applyAutoFill: vi.fn(),
+    moveEntries: vi.fn().mockResolvedValue({ ok: true }), applyAutoFill: vi.fn(),
   };
   const onClose = vi.fn();
   renderWithSchool(
@@ -147,7 +147,7 @@ describe('BlockEditor', () => {
   it('removes an existing block', async () => {
     const existing = entries6B.find((e) => e.id === 'e-religion-2-2')!;
     const { api, onClose } = setup({ period: 2, entry: existing });
-    await userEvent.click(screen.getByRole('button', { name: 'Remove block' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove group lesson' }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(api.deleteEntry).toHaveBeenCalledWith({ schoolId: ctx.school.id, yearId: 'y-2026', entryId: 'e-religion-2-2' });
   });
@@ -157,7 +157,7 @@ describe('BlockEditor', () => {
     const existing = entries6B.find((e) => e.id === 'e-religion-2-2')!;
     setup({ period: 2, entry: existing });
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Remove block' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Remove group lesson' })).not.toBeInTheDocument();
     expect(teacherCombo(/^Buddhism/)).toBeDisabled();
   });
 
