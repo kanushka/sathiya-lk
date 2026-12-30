@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kanushka Gayan
-import { DAY_INDEXES, paths, remapEntries, validateTemplate, type DayIndex, type Entry, type PeriodTemplate, type SaveTemplateRes, type TemplatePatch, type TemplateRow } from '@sathiya/core';
+import { DAY_INDEXES, newClashes, paths, remapEntries, validateTemplate, type DayIndex, type Entry, type PeriodTemplate, type SaveTemplateRes, type TemplatePatch, type TemplateRow } from '@sathiya/core';
 import { FieldValue } from 'firebase-admin/firestore';
 import { onCall } from 'firebase-functions/v2/https';
 import { db } from './lib/admin';
 import { callOpts } from './lib/callOptions';
 import { docId, fail, invalid, obj, optDocId, optStr, requireSchoolAdmin, str } from './lib/guards';
+import { loadContext } from './lib/loadContext';
 import { latestYearId } from './lib/yearEntries';
 import { runTx } from './lib/tx';
 import { assertNotApplying } from './lib/yearBusy';
@@ -79,10 +80,20 @@ export const saveTemplate = onCall(callOpts, async (req): Promise<SaveTemplateRe
 
     const entries = entrySnap ? entrySnap.docs.map((d) => ({ ...(d.data() as Omit<Entry, 'id'>), id: d.id })) : [];
     const { moves, blocked, orphaned } = remapEntries(before, after, entries, classes.docs.map((c) => c.id));
-    const res: SaveTemplateRes = { moved: moves.length, blocked: blocked.length, orphaned: orphaned.length };
+    let clashes = 0;
+    if (blocked.length === 0 && entries.length > 0) {
+      const ctx = await loadContext(sid, tx);
+      const periodOf = new Map(moves.map((m) => [m.entryId, m.period]));
+      clashes = newClashes(
+        { ctx, entries },
+        { ctx: { ...ctx, templates: ctx.templates.map((t) => (t.id === templateId ? after : t)) }, entries: entries.map((e) => ({ ...e, period: periodOf.get(e.id) ?? e.period })) },
+      ).length;
+    }
+    const res: SaveTemplateRes = { moved: moves.length, blocked: blocked.length, orphaned: orphaned.length, clashes };
     if (dryRun) return res;
     if (year) assertNotApplying(year);
     if (blocked.length > 0) fail('failed-precondition', 'template-in-use', 'Used periods cannot become activities or intervals', { count: blocked.length });
+    if (clashes > 0) fail('failed-precondition', 'clash', 'The new times would double-book a teacher or class', { count: clashes });
     if (moves.length + 1 > BATCH_LIMIT) fail('failed-precondition', 'template-too-many-moves', 'Too many timetable entries would move in one save', { count: moves.length });
 
     for (const m of moves) tx.update(db.doc(`${paths.entries(sid, yid!)}/${m.entryId}`), { period: m.period });

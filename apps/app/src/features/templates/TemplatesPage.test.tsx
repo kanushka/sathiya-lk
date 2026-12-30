@@ -18,7 +18,7 @@ vi.mock('./api');
 vi.mock('../../lib/callable', async (orig) => ({ ...(await orig<typeof import('../../lib/callable')>()), call: vi.fn() }));
 vi.mock('../../ui/AdminLayout', async (orig) => ({ ...(await orig<typeof import('../../ui/AdminLayout')>()), useReadOnly: () => flags.readOnly }));
 
-const res = (over: Partial<SaveTemplateRes> = {}): SaveTemplateRes => ({ moved: 0, blocked: 0, orphaned: 0, ...over });
+const res = (over: Partial<SaveTemplateRes> = {}): SaveTemplateRes => ({ moved: 0, blocked: 0, orphaned: 0, clashes: 0, ...over });
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -131,6 +131,24 @@ describe('templates page', () => {
     await user.click(screen.getByRole('button', { name: 'Save template' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/2 lessons sit in periods/i);
     expect(api.saveTemplateWithRemap).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses when the new times would create clashes', async () => {
+    const user = setup();
+    vi.mocked(api.saveTemplateWithRemap).mockResolvedValueOnce(res({ clashes: 2, orphaned: 1 }));
+    await user.click(screen.getByRole('button', { name: 'Remove row 1' }));
+    await user.click(screen.getByRole('button', { name: 'Save template' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('2 clashes would be created by the new times. Move the lessons first.');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(api.saveTemplateWithRemap).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows clashes made after the dry run', async () => {
+    const user = setup();
+    vi.mocked(api.saveTemplateWithRemap).mockResolvedValueOnce(res()).mockRejectedValueOnce(new ApiError('clash', 'x', { count: 1 }));
+    await user.click(screen.getByRole('button', { name: 'Remove row 1' }));
+    await user.click(screen.getByRole('button', { name: 'Save template' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/1 clash would be created/);
   });
 
   it('ignores a dry run that finishes after another template was selected', async () => {

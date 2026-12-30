@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Kanushka Gayan
 
 import { describe, expect, it } from 'vitest';
-import { entryWindow, findConflicts, withTeacherIds } from './clash';
-import { C, ctx, entries, entries6B, entry, S, T } from './fixtures';
+import { entryWindow, findConflicts, newClashes, withTeacherIds } from './clash';
+import { C, ctx, defaultTemplate, entries, entries6B, entry, S, T, TPL } from './fixtures';
 import type { EntryDraft } from './types';
 
 const draft = (d: Partial<EntryDraft> & Pick<EntryDraft, 'day' | 'period' | 'classIds' | 'lessons'>): EntryDraft => ({ ...d });
@@ -198,5 +198,35 @@ describe('fixtures', () => {
 
   it('is clash-free', () => {
     for (const e of entries) expect(findConflicts(e, entries, ctx)).toEqual([]);
+  });
+});
+
+describe('newClashes', () => {
+  // The first period of the school default runs into the second period of Short Friday.
+  const longer = { ...defaultTemplate, rows: [{ type: 'period' as const, start: '07:45', end: '08:50' }, { type: 'period' as const, start: '08:50', end: '09:10' }, ...defaultTemplate.rows.slice(2)] };
+  const retimed = { ...ctx, templates: ctx.templates.map((t) => (t.id === TPL.default ? longer : t)) };
+  const on6A = entry('a1', 0, 1, [C.c6a], [[S.maths, T.bandara]]);
+
+  it('finds a teacher double-booked by new period times, once per pair of lessons', () => {
+    const list = [on6A, entry('c2', 0, 2, [C.c6c], [[S.maths, T.bandara]])];
+    expect(newClashes({ ctx, entries: list }, { ctx: retimed, entries: list })).toEqual([{ kind: 'teacher', id: T.bandara, entryIds: ['a1', 'c2'] }]);
+  });
+
+  it('leaves out clashes that were already there', () => {
+    const list = [on6A, entry('c1', 0, 1, [C.c6c], [[S.maths, T.bandara]])];
+    expect(newClashes({ ctx, entries: list }, { ctx: retimed, entries: list })).toEqual([]);
+  });
+
+  it('finds teacher and class clashes made by a new lesson', () => {
+    const added = entry('new', 0, 1, [C.c6a], [[S.english, T.bandara]]);
+    expect(newClashes({ ctx, entries: [on6A] }, { ctx, entries: [on6A, added] })).toEqual([
+      { kind: 'teacher', id: T.bandara, entryIds: ['a1', 'new'] },
+      { kind: 'class', id: C.c6a, entryIds: ['a1', 'new'] },
+    ]);
+  });
+
+  it('ignores the same time on another day and lessons outside the template', () => {
+    const list = [on6A, entry('tue', 1, 1, [C.c6b], [[S.maths, T.bandara]]), entry('none', 0, 20, [C.c6b], [[S.maths, T.bandara]])];
+    expect(newClashes({ ctx, entries: [] }, { ctx, entries: list })).toEqual([]);
   });
 });

@@ -19,14 +19,13 @@ export const saveEntry = onCall(callOpts, async (req): Promise<SaveEntryRes> => 
   const yid = docId(data.yearId, 'yearId');
   const draft = withTeacherIds(parseDraft(data.entry));
 
-  const ctx = await loadContext(sid);
-  validateDraft(ctx, draft);
-
   const yearRef = db.doc(`${paths.years(sid)}/${yid}`);
   const entries = db.collection(paths.entries(sid, yid));
   const ref = draft.id !== undefined ? entries.doc(draft.id) : entries.doc();
 
   await runTx(async (tx) => {
+    const ctx = await loadContext(sid, tx);
+    validateDraft(ctx, draft);
     const year = await tx.get(yearRef);
     if (!year.exists) invalid('Unknown year');
     assertNotApplying(year);

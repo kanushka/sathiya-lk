@@ -159,6 +159,7 @@ function TemplateDetail({ template, readOnly, dialog, setDialog }: DetailProps) 
   const [errors, setErrors] = useState<ValidationError[]>([]);
   const [pending, setPending] = useState<'save' | 'default' | null>(null);
   const [inUse, setInUse] = useState(0);
+  const [clashes, setClashes] = useState(0);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -173,6 +174,7 @@ function TemplateDetail({ template, readOnly, dialog, setDialog }: DetailProps) 
     const e = toApiError(err);
     const count = (e.details as { count?: unknown } | undefined)?.count;
     if (e.code === 'template-in-use' && typeof count === 'number') setInUse(count);
+    else if (e.code === 'clash' && typeof count === 'number') setClashes(count);
     else toast.show(t(e.code === 'template-too-many-moves' ? 'page.tooManyMoves' : 'page.saveFailed'), 'error');
   }
 
@@ -204,6 +206,7 @@ function TemplateDetail({ template, readOnly, dialog, setDialog }: DetailProps) 
         return await check();
       }
       if (res.blocked > 0) setInUse(res.blocked);
+      else if (res.clashes > 0) setClashes(res.clashes);
       else if (res.orphaned > 0) {
         checked.current = p;
         setDialog({ kind: 'shrink', count: res.orphaned });
@@ -222,6 +225,7 @@ function TemplateDetail({ template, readOnly, dialog, setDialog }: DetailProps) 
     const found = validateTemplate(draft);
     setErrors(found);
     setInUse(0);
+    setClashes(0);
     if (found.length > 0) return;
     if (classes > 0) void check();
     else void persist(patchOf(draft));
@@ -274,6 +278,11 @@ function TemplateDetail({ template, readOnly, dialog, setDialog }: DetailProps) 
       {inUse > 0 && (
         <Alert tone="danger" role="alert" className="mt-4">
           {t('page.inUse', { count: inUse })}
+        </Alert>
+      )}
+      {clashes > 0 && (
+        <Alert tone="danger" role="alert" className="mt-4">
+          {t('page.clashes', { count: clashes })}
         </Alert>
       )}
 
